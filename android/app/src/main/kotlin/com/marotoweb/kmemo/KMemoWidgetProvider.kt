@@ -317,19 +317,14 @@ class KMemoWidgetProvider : AppWidgetProvider() {
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.kmemo_widget_item_more)
         views.setTextViewText(R.id.widget_item_more, label)
-        val cardColor = if (isDarkMode) 0xFF1E1E1E.toInt() else 0xFFFFFFFF.toInt()
-        views.setInt(R.id.widget_item_more_bg, "setColorFilter", cardColor)
-        views.setFloat(R.id.widget_item_more_bg, "setAlpha", cardOpacity)
+        // No card behind it: the row is an action, not a note, and the window
+        // background shows through.
         views.setTextColor(
             R.id.widget_item_more,
             if (isDarkMode) 0xB3FFFFFF.toInt() else 0xDE000000.toInt()
         )
         views.setOnClickFillInIntent(
             R.id.widget_item_more,
-            Intent().putExtra("open_home", true)
-        )
-        views.setOnClickFillInIntent(
-            R.id.widget_item_more_bg,
             Intent().putExtra("open_home", true)
         )
         return views
@@ -499,6 +494,6 @@ class KMemoWidgetProvider : AppWidgetProvider() {
 
         // Bump this whenever the widget item layout changes so existing widgets
         // are rebuilt after an app update (the payload version may not change).
-        private const val WIDGET_LAYOUT_VERSION = 10L
+        private const val WIDGET_LAYOUT_VERSION = 11L
     }
 }
