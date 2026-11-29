@@ -72,7 +72,7 @@ void main() {
     expect(themeProvider.imageResizeMode, ImageResizeMode.never);
 
     // Unused photos wait 24 hours by default, and the choice is stored.
-    expect(find.text('Delete unused photos'), findsOneWidget);
+    expect(find.text('Delete unused images'), findsOneWidget);
     expect(find.text('24 hours'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('24 hours'), 200);
     await tester.tap(find.text('24 hours'));
@@ -82,7 +82,7 @@ void main() {
     expect(themeProvider.imageOrphanRetention, ImageOrphanRetention.week);
 
     // The manual cleanup sits next to the delay and asks before deleting.
-    expect(find.text('Delete unused photos now'), findsOneWidget);
+    expect(find.text('Delete unused images now'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('image_max_side'), 1280);

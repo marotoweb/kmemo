@@ -344,10 +344,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get syncPhaseUploading => 'Invio delle note';
 
   @override
-  String get syncPhaseReceivingPhotos => 'Ricezione delle foto';
+  String get syncPhaseReceivingPhotos => 'Ricezione delle immagini';
 
   @override
-  String get syncPhaseSendingPhotos => 'Invio delle foto';
+  String get syncPhaseSendingPhotos => 'Invio delle immagini';
 
   @override
   String syncUndecryptableNotes(int count) {
@@ -889,10 +889,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get imageMaxSizeSubtitle =>
-      'Le foto più grandi vengono ridimensionate prima di essere allegate.';
+      'Le immagini più grandi vengono ridimensionate prima di essere allegate.';
 
   @override
-  String get imageResizeMode => 'Foto grandi';
+  String get imageResizeMode => 'Immagini grandi';
 
   @override
   String get imageResizeModeSubtitle =>
@@ -908,11 +908,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get imageResizeNever => 'Non ridurre mai';
 
   @override
-  String get imageOrphanRetention => 'Elimina le foto non usate';
+  String get imageOrphanRetention => 'Elimina le immagini non usate';
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Solo dopo una sincronizzazione completa e quando nessuna nota la usa. Fino ad allora la foto resta sul server.';
+      'Solo dopo una sincronizzazione completa e quando nessuna nota la usa. Fino ad allora l\'immagine resta sul server.';
 
   @override
   String get imageOrphanRetentionNever => 'Mai';
@@ -927,22 +927,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get imageOrphanRetentionMonth => '30 giorni';
 
   @override
-  String get imageCleanupNow => 'Elimina subito le foto non usate';
+  String get imageCleanupNow => 'Elimina subito le immagini non usate';
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Elimina subito le foto che nessuna nota usa, senza attendere il termine indicato sopra.';
+      'Elimina subito le immagini che nessuna nota usa, senza attendere il termine indicato sopra.';
 
   @override
-  String get imageCleanupConfirmTitle => 'Eliminare le foto non usate?';
+  String get imageCleanupConfirmTitle => 'Eliminare le immagini non usate?';
 
   @override
   String get imageCleanupConfirmBody =>
-      'Le foto che nessuna nota usa vengono rimosse dal server e dal dispositivo. L\'operazione non può essere annullata.';
+      'Le immagini che nessuna nota usa vengono rimosse dal server e dal dispositivo. L\'operazione non può essere annullata.';
 
   @override
   String imageCleanupDone(int count) {
-    return 'Foto eliminate: $count.';
+    return 'Immagini eliminate: $count.';
   }
 
   @override
@@ -950,7 +950,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get imageCleanupBlocked =>
-      'Alcune note non sono state lette da questo dispositivo. Risolvi la sincronizzazione prima di eliminare le foto.';
+      'Alcune note non sono state lette da questo dispositivo. Risolvi la sincronizzazione prima di eliminare le immagini.';
 
   @override
   String get resizeImageTitle => 'Immagine grande';

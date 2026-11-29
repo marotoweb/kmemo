@@ -745,13 +745,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncPhaseReceivingPhotos.
   ///
   /// In pt, this message translates to:
-  /// **'A receber as fotos'**
+  /// **'A receber as imagens'**
   String get syncPhaseReceivingPhotos;
 
   /// No description provided for @syncPhaseSendingPhotos.
   ///
   /// In pt, this message translates to:
-  /// **'A enviar as fotos'**
+  /// **'A enviar as imagens'**
   String get syncPhaseSendingPhotos;
 
   /// No description provided for @syncUndecryptableNotes.
@@ -1663,13 +1663,13 @@ abstract class AppLocalizations {
   /// No description provided for @imageMaxSizeSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'As fotos maiores são reduzidas antes de serem anexadas.'**
+  /// **'As imagens maiores são reduzidas antes de serem anexadas.'**
   String get imageMaxSizeSubtitle;
 
   /// No description provided for @imageResizeMode.
   ///
   /// In pt, this message translates to:
-  /// **'Fotos grandes'**
+  /// **'Imagens grandes'**
   String get imageResizeMode;
 
   /// No description provided for @imageResizeModeSubtitle.
@@ -1699,13 +1699,13 @@ abstract class AppLocalizations {
   /// No description provided for @imageOrphanRetention.
   ///
   /// In pt, this message translates to:
-  /// **'Apagar fotos não usadas'**
+  /// **'Apagar imagens não usadas'**
   String get imageOrphanRetention;
 
   /// No description provided for @imageOrphanRetentionSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Só depois de uma sincronização completa e quando nenhuma nota a usa. A foto fica no servidor até esse prazo.'**
+  /// **'Só depois de uma sincronização completa e quando nenhuma nota a usa. A imagem fica no servidor até esse prazo.'**
   String get imageOrphanRetentionSubtitle;
 
   /// No description provided for @imageOrphanRetentionNever.
@@ -1735,43 +1735,43 @@ abstract class AppLocalizations {
   /// No description provided for @imageCleanupNow.
   ///
   /// In pt, this message translates to:
-  /// **'Limpar fotos não usadas agora'**
+  /// **'Limpar imagens não usadas agora'**
   String get imageCleanupNow;
 
   /// No description provided for @imageCleanupNowSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Apaga de imediato as fotos que nenhuma nota usa, sem esperar o prazo acima.'**
+  /// **'Apaga de imediato as imagens que nenhuma nota usa, sem esperar o prazo acima.'**
   String get imageCleanupNowSubtitle;
 
   /// No description provided for @imageCleanupConfirmTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Limpar fotos não usadas?'**
+  /// **'Limpar imagens não usadas?'**
   String get imageCleanupConfirmTitle;
 
   /// No description provided for @imageCleanupConfirmBody.
   ///
   /// In pt, this message translates to:
-  /// **'As fotos que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.'**
+  /// **'As imagens que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.'**
   String get imageCleanupConfirmBody;
 
   /// No description provided for @imageCleanupDone.
   ///
   /// In pt, this message translates to:
-  /// **'Fotos apagadas: {count}.'**
+  /// **'Imagens apagadas: {count}.'**
   String imageCleanupDone(int count);
 
   /// No description provided for @imageCleanupNothing.
   ///
   /// In pt, this message translates to:
-  /// **'Não há fotos para apagar.'**
+  /// **'Não há imagens para apagar.'**
   String get imageCleanupNothing;
 
   /// No description provided for @imageCleanupBlocked.
   ///
   /// In pt, this message translates to:
-  /// **'Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar fotos.'**
+  /// **'Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar imagens.'**
   String get imageCleanupBlocked;
 
   /// No description provided for @resizeImageTitle.
