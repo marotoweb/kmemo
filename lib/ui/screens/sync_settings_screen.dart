@@ -719,6 +719,11 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     try {
       final decryptionFailures = await _runSyncWithPrompts(force: true);
       if (!mounted) return;
+      // The cycle can adopt the encryption of the folder (it asks for the
+      // passphrase when a downloaded note is encrypted), so the switch and the
+      // status card have to follow what the backend now holds instead of the
+      // value read when the page opened. The kDrive path already did this.
+      _loadWebdavValues();
       setState(() => _isSyncing = false);
       final l10n = AppLocalizations.of(context)!;
       if (decryptionFailures > 0) {
