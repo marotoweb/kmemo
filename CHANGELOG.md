@@ -10,21 +10,20 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## Unreleased
 
 ### ✨ New
-- [All] **Images in notes:** the attachment menu now takes a photo with the camera or picks an image from the gallery. The image is stored inside the app with a thumbnail, and a large one asks whether to resize it to 1280 or 1920 pixels. The size and the behaviour live in Settings, Notes, Images, with "ask" as the default. Every imported image is re-encoded, which removes GPS and other metadata, and the original file is never kept.
-- [All] **The images sync with the note:** each image is uploaded next to its note and downloaded on the devices that miss it, encrypted like the note when a passphrase is set. A device that receives the note before the file shows a marker until it arrives, and removing an image from a note no longer deletes the file while another copy of the note still uses it.
-- [All] **Cleanup on demand:** Settings, Notes, Images has a "Delete unused images now" action that removes the images no note uses without waiting for the chosen delay. It asks for confirmation and says how many files were deleted.
-- [All] **Unused images are cleaned up:** Settings, Notes, Images decides how long an image that no note uses any more stays on the server: 24 hours (the default), 7 days, 30 days or never. The cleanup only runs after a complete synchronization, and the delay gives a device that is offline the time to publish the note that still uses the image. If it stays away longer and its note keeps the image, the next sync puts the file back on the server instead of leaving a note that points at nothing.
-- [All] **A sync button on the home screen:** the pull gesture follows a drag, so a touchscreen finger or a two-finger trackpad scroll starts it, while a mouse cannot drag the list. With only a mouse there was no manual sync. The top bar now has a cloud button that runs the same manual pass and reports how many notes were synced, or that everything is up to date.
+- [All] **Images in notes:** attach an image from the camera or the gallery. Large ones can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Notes, Images.
+- [All] **Images sync with their note:** each image travels next to its note and is encrypted like it when a passphrase is set. Removing an image from one note no longer deletes the file while another copy still uses it.
+- [All] **Unused images are cleaned up:** Settings, Notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" does it at once. The cleanup waits for a complete sync, so an offline device can still publish the note that uses the image.
+- [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
 
 ### 🐛 Fixes
-- [All] **An image removed while another device was offline is restored:** when the sweep of one device deletes a file that another device still references, the returning device now checks (one listing, only when it publishes a note with images) and uploads the file again, instead of leaving a note that points at an image only it has.
-- [All] **An image added to an edited note is uploaded right away:** the file was registered for the sync only when the app started, so an image added afterwards stayed on the device even though the note itself was sent, and only a restart published it.
-- [All] **The WebDAV encryption switch follows the folder:** when a downloaded note was encrypted, the app asked for the passphrase, adopted it and from then on wrote encrypted files, but the switch and the status card still said encryption was off until the page was reopened. Saving the form in that state marked every note and image for a full re-upload, which the adoption is meant to avoid.
-- [All] **The sync progress names the images:** while the image files were transferred, the progress card said "reading the notes" a second time, which made the sync look like it was restarting. It now says "receiving the images" and "sending the images".
-- [All] **The WebDAV folder is chosen by the user:** the destination folder is no longer filled in with "kmemo/notes". A new configuration starts with an empty field (the example is only a hint) and cannot be saved without it, so a note library is never created in a folder nobody picked. Existing configurations keep their folder.
-- [All] **A server that does not answer is reported:** every sync request now gives up after 20 seconds. A closed port or a Synology account blocked after failed logins does not refuse the connection, it stays silent, so "Test connection" and the sync waited for minutes and looked frozen. They now say that the server did not answer.
-- [All] **Delete all app data also removes the diagnostics:** the sync log and the widget debug log stayed on the device after a full reset, although the action promises a fresh install. Both are deleted now.
-- [All] **The update dialog renders the release notes:** the notes come from the GitHub release body, so the dialog used to show their Markdown markers (`###`, `**`, `[...](...)`). Headings, bullets, bold and links are rendered now, a link opens in the browser, and the dialog uses almost the full width of the screen. The platform tags (`[All]`, `[Android]`, `[Desktop]`, `[CI]`) are hidden, since they only decide what reaches the store releases.
+- [All] **The sync progress names the images:** the card said "reading the notes" twice in a row. It says "receiving the images" and "sending the images".
+- [All] **An image added to a note is uploaded right away:** it used to wait for an app restart.
+- [All] **An image removed on another device, while this one was offline, comes back:** the returning device uploads it again, so the note never points at a missing file.
+- [All] **The WebDAV folder is chosen by the user:** a new configuration starts with an empty field and cannot be saved without it.
+- [All] **The WebDAV encryption switch follows the folder:** after the app adopts a passphrase from an encrypted folder, the switch and the status card show encryption as on.
+- [All] **A server that does not answer is reported:** a request gives up after 20 seconds with a clear message, instead of waiting for minutes.
+- [All] **Delete all app data also removes the diagnostics:** the sync log and the widget debug log are deleted too.
+- [All] **The update dialog renders the release notes:** headings, bold and links are formatted, and the platform tags are hidden.
 
 ## 0.3.3
 
