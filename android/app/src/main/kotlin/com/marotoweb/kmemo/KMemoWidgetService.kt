@@ -2,10 +2,10 @@
 package com.marotoweb.kmemo
 
 import android.content.Context
-import androidx.core.content.FileProvider
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
 import android.util.Log
@@ -65,7 +65,7 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         val previewLines = note.preview.count { it == '\n' } + 1
         val previewMaxLines = previewLines.coerceAtLeast(1).coerceAtMost(PREVIEW_MAX_LINES)
         val hasImage = note.imagePath.isNotEmpty()
-        val stripUri = stripUri(context, note.imagePath)
+        val stripBitmap = loadStripBitmap(context, note.imagePath)
         val layoutId = itemLayoutFor(previewMaxLines, hasImage)
         val views = RemoteViews(context.packageName, layoutId)
 
@@ -84,8 +84,8 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             views.setTextColor(R.id.widget_item_preview, previewColor)
 
             if (hasImage) {
-                if (stripUri != null) {
-                    views.setImageViewUri(R.id.widget_item_image, stripUri)
+                if (stripBitmap != null) {
+                    views.setImageViewBitmap(R.id.widget_item_image, stripBitmap)
                 } else {
                     // The file is not there yet: blend the strip area with the
                     // card instead of showing a hole.
@@ -247,17 +247,32 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         else -> if (hasImage) R.layout.kmemo_widget_item_8_img else R.layout.kmemo_widget_item_8
     }
 
-    /// Content URI of a generated strip. The launcher reads the file through
-    /// the FileProvider, so the bitmap never travels inside the RemoteViews.
-    private fun stripUri(context: Context, path: String): Uri? {
+
+    /// Loads a card strip as a small bitmap for the item.
+    ///
+    /// The strip is composed on the Dart side at 640 px wide; the card never
+    /// needs that many, so the bitmap is decoded subsampled and as RGB_565.
+    /// A content URI would avoid the bytes entirely, but the widget host has to
+    /// be able to read it, and an apply failure shows the launcher's error card
+    /// in place of the note.
+    private fun loadStripBitmap(context: Context, path: String): Bitmap? {
         if (path.isEmpty()) return null
         return try {
             val file = File(context.filesDir, path)
             if (!file.exists()) return null
-            FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= STRIP_BITMAP_WIDTH) {
+                sample *= 2
+            }
+            BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
             )
         } catch (_: Exception) {
             null
@@ -290,7 +305,8 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         private const val TITLE_MAX_LINES = 1
         private const val PREVIEW_MAX_LINES = 8
         private const val TITLE_LINE_HEIGHT_DP = 22
-        private const val STRIP_HEIGHT_DP = 72
+        private const val STRIP_BITMAP_WIDTH = 480
+    private const val STRIP_HEIGHT_DP = 72
         private const val PREVIEW_LINE_HEIGHT_DP = 18
         private const val CARD_PADDING_DP = 24
     }
