@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
 import '../database/database.dart';
+import '../models/attachment_paths.dart';
 import 'encryption_service.dart';
 import 'memo_serialization.dart';
 import 'secret_store.dart';
@@ -126,7 +127,9 @@ class WebDAVStorage extends StorageRepository {
       );
       if (passphrase != null && passphrase.isNotEmpty) {
         EncryptionService.instance.enable(passphrase);
-        debugPrint('[WebDAVStorage] init(): passphrase loaded from secure storage');
+        debugPrint(
+          '[WebDAVStorage] init(): passphrase loaded from secure storage',
+        );
       } else {
         // The upload guard refuses to write plain text until the passphrase
         // is provided again in the sync settings.
@@ -161,14 +164,16 @@ class WebDAVStorage extends StorageRepository {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final normalizedUrl = normalizeWebdavUrl(baseUrl);
-    final normalizedFolder = (folder ?? _folder)
-        .trim()
-        .replaceAll(RegExp(r'^/+|/+$'), '');
+    final normalizedFolder = (folder ?? _folder).trim().replaceAll(
+      RegExp(r'^/+|/+$'),
+      '',
+    );
 
     _baseUrl = normalizedUrl;
     _username = username.trim();
     _folder = normalizedFolder.isEmpty ? _defaultFolder : normalizedFolder;
     _folderReady = false;
+    _attachmentFolderReady = false;
 
     if (password != null && password.isNotEmpty) {
       _password = password;
@@ -233,6 +238,7 @@ class WebDAVStorage extends StorageRepository {
     _folder = _defaultFolder;
     _encryptionEnabled = false;
     _folderReady = false;
+    _attachmentFolderReady = false;
     _lastSync = null;
     // EncryptionService is intentionally left alone: the caller may have just
     // enabled the passphrase of the backend replacing this one.
@@ -258,10 +264,8 @@ class WebDAVStorage extends StorageRepository {
   void markSyncedNow() {
     _lastSync = DateTime.now();
     SharedPreferences.getInstance().then(
-      (prefs) => prefs.setInt(
-        _prefsLastSync,
-        _lastSync!.millisecondsSinceEpoch,
-      ),
+      (prefs) =>
+          prefs.setInt(_prefsLastSync, _lastSync!.millisecondsSinceEpoch),
     );
   }
 
@@ -279,8 +283,9 @@ class WebDAVStorage extends StorageRepository {
     _folderPath.isEmpty ? _baseWithSlash : '$_baseWithSlash$_folderPath/',
   );
 
-  Uri _remoteUri(String relativePath) =>
-      Uri.parse('$_baseWithSlash${relativePath.replaceAll(RegExp(r'^/+'), '')}');
+  Uri _remoteUri(String relativePath) => Uri.parse(
+    '$_baseWithSlash${relativePath.replaceAll(RegExp(r'^/+'), '')}',
+  );
 
   /// Whether another attempt can succeed. Network errors and 5xx are
   /// transient; a 4xx (wrong password, wrong folder) is not, and retrying it
@@ -342,19 +347,17 @@ class WebDAVStorage extends StorageRepository {
       throw StateError('No password configured');
     }
     final base = normalizeWebdavUrl(baseUrl);
-    final folderPath = (folder ?? _folder)
-        .trim()
-        .replaceAll(RegExp(r'^/+|/+$'), '');
+    final folderPath = (folder ?? _folder).trim().replaceAll(
+      RegExp(r'^/+|/+$'),
+      '',
+    );
     final uri = Uri.parse(folderPath.isEmpty ? base : '$base$folderPath/');
     final credentials = base64Encode(utf8.encode('$username:$pw'));
 
     final response = await _davRequest(
       'PROPFIND',
       uri,
-      headers: {
-        'Authorization': 'Basic $credentials',
-        'Depth': '0',
-      },
+      headers: {'Authorization': 'Basic $credentials', 'Depth': '0'},
     );
     if (response.statusCode == 401 || response.statusCode == 403) {
       throw Exception('Authentication failed (${response.statusCode})');
@@ -595,7 +598,10 @@ class WebDAVStorage extends StorageRepository {
 
     final document = XmlDocument.parse(response.body);
     final notes = <RemoteMemoInfo>[];
-    for (final element in document.findAllElements('response', namespace: '*')) {
+    for (final element in document.findAllElements(
+      'response',
+      namespace: '*',
+    )) {
       if (element.findAllElements('collection', namespace: '*').isNotEmpty) {
         continue; // the folder itself or a subfolder
       }
@@ -662,5 +668,163 @@ class WebDAVStorage extends StorageRepository {
       );
     }
     return result;
+  }
+
+  // ---------------------------------------------------------------------
+  // Attachments
+  // ---------------------------------------------------------------------
+
+  bool _attachmentFolderReady = false;
+
+  /// Folder that holds the photo files, inside the notes folder.
+  ///
+  /// A subfolder keeps the notes listing clean: it is one entry, and the
+  /// `.json` filter ignores it.
+  String get _attachmentFolderPath =>
+      _folderPath.isEmpty ? 'attachments' : '$_folderPath/attachments';
+
+  String _attachmentRelativePath(String attachmentId) =>
+      '$_attachmentFolderPath/${attachmentRemoteName(attachmentId)}';
+
+  /// Creates the notes folder and then the `attachments` folder inside it.
+  Future<void> _ensureAttachmentFolder() async {
+    await _ensureFolders();
+    if (_attachmentFolderReady) return;
+    final response = await _davRequest(
+      'MKCOL',
+      Uri.parse('$_baseWithSlash$_attachmentFolderPath/'),
+      headers: _authHeaders(),
+    );
+    if (response.statusCode == 201 ||
+        response.statusCode == 405 || // already exists
+        response.statusCode == 301) {
+      _attachmentFolderReady = true;
+      return;
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw Exception('Authentication failed (${response.statusCode})');
+    }
+    throw Exception(
+      'Cannot create the attachments folder (${response.statusCode})',
+    );
+  }
+
+  @override
+  Future<String?> uploadAttachment(String attachmentId, List<int> bytes) async {
+    if (!isConfigured) {
+      debugPrint(
+        '[WebDAVStorage] uploadAttachment($attachmentId): NOT CONFIGURED',
+      );
+      return null;
+    }
+    final relativePath = _attachmentRelativePath(attachmentId);
+    var attempt = 0;
+    var backoff = const Duration(seconds: 2);
+    while (true) {
+      attempt++;
+      try {
+        await _ensureAttachmentFolder();
+        final response = await _client.put(
+          _remoteUri(relativePath),
+          headers: {
+            ..._authHeaders(),
+            'Content-Type': 'application/octet-stream',
+          },
+          body: bytes,
+        );
+        if (response.statusCode == 200 ||
+            response.statusCode == 201 ||
+            response.statusCode == 204) {
+          debugPrint(
+            '[WebDAVStorage] uploadAttachment($attachmentId): '
+            '${response.statusCode}, size=${bytes.length}',
+          );
+          return relativePath;
+        }
+        throw RemoteHttpException(response.statusCode, response.body);
+      } catch (e) {
+        debugPrint(
+          '[WebDAVStorage] uploadAttachment($attachmentId): attempt '
+          '$attempt failed: $e',
+        );
+        if (!_canRetry(e) || attempt >= 3) rethrow;
+        await Future.delayed(backoff);
+        backoff *= 2;
+      }
+    }
+  }
+
+  @override
+  Future<List<int>> downloadAttachment(String attachmentId) async {
+    if (!isConfigured) throw StateError('WebDAV is not configured');
+    final response = await _client.get(
+      _remoteUri(_attachmentRelativePath(attachmentId)),
+      headers: _authHeaders(),
+    );
+    if (response.statusCode != 200) {
+      throw RemoteHttpException(response.statusCode, response.body);
+    }
+    return response.bodyBytes;
+  }
+
+  @override
+  Future<List<RemoteAttachmentInfo>> listRemoteAttachments() async {
+    if (!isConfigured) return const [];
+    final response = await _davRequest(
+      'PROPFIND',
+      Uri.parse('$_baseWithSlash$_attachmentFolderPath/'),
+      headers: {..._authHeaders(), 'Depth': '1'},
+    );
+    // 404: no photo was ever uploaded to this folder.
+    if (response.statusCode == 404) return const [];
+    if (response.statusCode != 207 && response.statusCode != 200) {
+      throw Exception(
+        'Failed to list remote attachments (${response.statusCode})',
+      );
+    }
+
+    final document = XmlDocument.parse(response.body);
+    final result = <RemoteAttachmentInfo>[];
+    for (final element in document.findAllElements(
+      'response',
+      namespace: '*',
+    )) {
+      if (element.findAllElements('collection', namespace: '*').isNotEmpty) {
+        continue; // the folder itself
+      }
+      final hrefs = element.findAllElements('href', namespace: '*');
+      if (hrefs.isEmpty) continue;
+      final name = _fileNameFromHref(hrefs.first.innerText.trim());
+      if (name == null || attachmentIdFromRemoteName(name) == null) continue;
+      result.add(
+        RemoteAttachmentInfo(
+          remoteFileId: '$_attachmentFolderPath/$name',
+          name: name,
+        ),
+      );
+    }
+    return result;
+  }
+
+  @override
+  Future<void> deleteAttachment(String remoteFileId) async {
+    if (!isConfigured) return;
+    try {
+      final response = await _client.delete(
+        _remoteUri(remoteFileId),
+        headers: _authHeaders(),
+      );
+      // 404 means it was already removed, which is the desired end state.
+      if (response.statusCode != 204 &&
+          response.statusCode != 200 &&
+          response.statusCode != 404) {
+        debugPrint(
+          '[WebDAVStorage] deleteAttachment($remoteFileId): '
+          '${response.statusCode}',
+        );
+      }
+    } catch (e) {
+      debugPrint('[WebDAVStorage] error deleting attachment $remoteFileId: $e');
+    }
   }
 }

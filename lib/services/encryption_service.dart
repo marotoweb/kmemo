@@ -1,6 +1,8 @@
 // lib/services/encryption_service.dart
 
 import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter/foundation.dart' show debugPrint;
 
@@ -94,5 +96,75 @@ class EncryptionService {
   String decrypt(String ciphertext) {
     final result = tryDecrypt(ciphertext);
     return result ?? ciphertext;
+  }
+
+  // ---------------------------------------------------------------------
+  // Binary payloads (photo attachments)
+  // ---------------------------------------------------------------------
+
+  /// Header of an encrypted attachment file.
+  ///
+  /// An attachment is a JPEG/PNG, so the `iv:ciphertext` text shape of a note
+  /// cannot be used. A fixed six-byte magic lets a reader tell an encrypted
+  /// file from a plain image without the passphrase; the 16-byte IV follows it
+  /// and the AES-CBC ciphertext comes after that.
+  static const List<int> attachmentMagic = <int>[
+    0x4B, // K
+    0x4D, // M
+    0x45, // E
+    0x4D, // M
+    0x4F, // O
+    0x31, // 1
+  ];
+
+  static const int _attachmentIvLength = 16;
+
+  /// Whether [data] carries the header written by [encryptBytes].
+  static bool looksEncryptedBytes(List<int> data) {
+    if (data.length <= attachmentMagic.length + _attachmentIvLength) {
+      return false;
+    }
+    for (var i = 0; i < attachmentMagic.length; i++) {
+      if (data[i] != attachmentMagic[i]) return false;
+    }
+    return true;
+  }
+
+  /// Encrypts [data] for the remote storage. Returns it untouched when
+  /// encryption is disabled.
+  List<int> encryptBytes(List<int> data) {
+    if (!_enabled || _encrypter == null) return data;
+    final iv = enc.IV.fromSecureRandom(_attachmentIvLength);
+    final encrypted = _encrypter!.encryptBytes(data, iv: iv);
+    return <int>[...attachmentMagic, ...iv.bytes, ...encrypted.bytes];
+  }
+
+  /// Decrypts an attachment file.
+  ///
+  /// Returns [data] untouched when it is not encrypted. Returns null when it is
+  /// encrypted and the passphrase is missing or wrong: the caller must keep the
+  /// file out of the note and retry later instead of storing garbage.
+  List<int>? tryDecryptBytes(List<int> data) {
+    if (!looksEncryptedBytes(data)) return data;
+    if (!_enabled || _encrypter == null) return null;
+    try {
+      final iv = enc.IV(
+        Uint8List.fromList(
+          data.sublist(
+            attachmentMagic.length,
+            attachmentMagic.length + _attachmentIvLength,
+          ),
+        ),
+      );
+      final ciphertext = enc.Encrypted(
+        Uint8List.fromList(
+          data.sublist(attachmentMagic.length + _attachmentIvLength),
+        ),
+      );
+      return _encrypter!.decryptBytes(ciphertext, iv: iv);
+    } catch (e) {
+      debugPrint('[EncryptionService] Failed to decrypt attachment: $e');
+      return null;
+    }
   }
 }

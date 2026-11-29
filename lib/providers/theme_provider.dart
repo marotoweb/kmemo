@@ -5,6 +5,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// What to do with a photo that is larger than the configured maximum.
 enum ImageResizeMode { ask, always, never }
 
+/// SharedPreferences key holding the delay, in days, before a photo no note
+/// references any more is deleted.
+///
+/// Written by [ThemeProvider] and read by the sync sweep, so the two never
+/// disagree about the key name. `0` means "never delete".
+const String kImageOrphanRetentionDaysKey = 'image_orphan_retention_days';
+
+/// How long an unused photo waits before it is deleted from the server and the
+/// device.
+///
+/// The sweep builds its reference set from what this device can see, so a photo
+/// that looks unused here may still be used by a note another device has not
+/// uploaded yet. The delay is what keeps that case from deleting the file.
+enum ImageOrphanRetention {
+  never(0),
+  day(1),
+  week(7),
+  month(30);
+
+  const ImageOrphanRetention(this.days);
+
+  /// Days the file waits, `0` for "never".
+  final int days;
+}
+
 class ThemeProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   Locale? _locale;
@@ -16,6 +41,7 @@ class ThemeProvider extends ChangeNotifier {
   bool _showLastSyncHint = true;
   int _imageMaxSide = 1920;
   ImageResizeMode _imageResizeMode = ImageResizeMode.ask;
+  ImageOrphanRetention _imageOrphanRetention = ImageOrphanRetention.day;
 
 
   ThemeMode get themeMode => _themeMode;
@@ -28,6 +54,7 @@ class ThemeProvider extends ChangeNotifier {
   bool get showLastSyncHint => _showLastSyncHint;
   int get imageMaxSide => _imageMaxSide;
   ImageResizeMode get imageResizeMode => _imageResizeMode;
+  ImageOrphanRetention get imageOrphanRetention => _imageOrphanRetention;
 
   ThemeProvider() {
     _loadThemePreference();
@@ -47,6 +74,11 @@ class ThemeProvider extends ChangeNotifier {
     _imageResizeMode = ImageResizeMode.values.firstWhere(
       (mode) => mode.name == prefs.getString('image_resize_mode'),
       orElse: () => ImageResizeMode.ask,
+    );
+    final retentionDays = prefs.getInt(kImageOrphanRetentionDaysKey);
+    _imageOrphanRetention = ImageOrphanRetention.values.firstWhere(
+      (mode) => mode.days == (retentionDays ?? 1),
+      orElse: () => ImageOrphanRetention.day,
     );
     if (lang != null && lang.isNotEmpty) {
       _locale = Locale(lang);
@@ -77,6 +109,7 @@ class ThemeProvider extends ChangeNotifier {
     _showLastSyncHint = true;
     _imageMaxSide = 1920;
     _imageResizeMode = ImageResizeMode.ask;
+    _imageOrphanRetention = ImageOrphanRetention.day;
     notifyListeners();
   }
 
@@ -141,6 +174,13 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('image_resize_mode', value.name);
+  }
+
+  Future<void> setImageOrphanRetention(ImageOrphanRetention value) async {
+    _imageOrphanRetention = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(kImageOrphanRetentionDaysKey, value.days);
   }
 
   Future<void> setShowLastSyncHint(bool value) async {

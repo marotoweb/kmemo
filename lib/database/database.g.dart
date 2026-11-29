@@ -1824,12 +1824,543 @@ class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstone> {
   }
 }
 
+class $AttachmentSyncTable extends AttachmentSync
+    with TableInfo<$AttachmentSyncTable, AttachmentSyncData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttachmentSyncTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _attachmentIdMeta = const VerificationMeta(
+    'attachmentId',
+  );
+  @override
+  late final GeneratedColumn<String> attachmentId = GeneratedColumn<String>(
+    'attachment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _memoUuidMeta = const VerificationMeta(
+    'memoUuid',
+  );
+  @override
+  late final GeneratedColumn<String> memoUuid = GeneratedColumn<String>(
+    'memo_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _relativePathMeta = const VerificationMeta(
+    'relativePath',
+  );
+  @override
+  late final GeneratedColumn<String> relativePath = GeneratedColumn<String>(
+    'relative_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remoteFileIdMeta = const VerificationMeta(
+    'remoteFileId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteFileId = GeneratedColumn<String>(
+    'remote_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isUploadedMeta = const VerificationMeta(
+    'isUploaded',
+  );
+  @override
+  late final GeneratedColumn<bool> isUploaded = GeneratedColumn<bool>(
+    'is_uploaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_uploaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isEncryptedMeta = const VerificationMeta(
+    'isEncrypted',
+  );
+  @override
+  late final GeneratedColumn<bool> isEncrypted = GeneratedColumn<bool>(
+    'is_encrypted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_encrypted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _firstUnreferencedAtMeta =
+      const VerificationMeta('firstUnreferencedAt');
+  @override
+  late final GeneratedColumn<DateTime> firstUnreferencedAt =
+      GeneratedColumn<DateTime>(
+        'first_unreferenced_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    attachmentId,
+    memoUuid,
+    relativePath,
+    remoteFileId,
+    isUploaded,
+    isEncrypted,
+    firstUnreferencedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attachment_sync';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttachmentSyncData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('attachment_id')) {
+      context.handle(
+        _attachmentIdMeta,
+        attachmentId.isAcceptableOrUnknown(
+          data['attachment_id']!,
+          _attachmentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attachmentIdMeta);
+    }
+    if (data.containsKey('memo_uuid')) {
+      context.handle(
+        _memoUuidMeta,
+        memoUuid.isAcceptableOrUnknown(data['memo_uuid']!, _memoUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memoUuidMeta);
+    }
+    if (data.containsKey('relative_path')) {
+      context.handle(
+        _relativePathMeta,
+        relativePath.isAcceptableOrUnknown(
+          data['relative_path']!,
+          _relativePathMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_relativePathMeta);
+    }
+    if (data.containsKey('remote_file_id')) {
+      context.handle(
+        _remoteFileIdMeta,
+        remoteFileId.isAcceptableOrUnknown(
+          data['remote_file_id']!,
+          _remoteFileIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_uploaded')) {
+      context.handle(
+        _isUploadedMeta,
+        isUploaded.isAcceptableOrUnknown(data['is_uploaded']!, _isUploadedMeta),
+      );
+    }
+    if (data.containsKey('is_encrypted')) {
+      context.handle(
+        _isEncryptedMeta,
+        isEncrypted.isAcceptableOrUnknown(
+          data['is_encrypted']!,
+          _isEncryptedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('first_unreferenced_at')) {
+      context.handle(
+        _firstUnreferencedAtMeta,
+        firstUnreferencedAt.isAcceptableOrUnknown(
+          data['first_unreferenced_at']!,
+          _firstUnreferencedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {attachmentId};
+  @override
+  AttachmentSyncData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttachmentSyncData(
+      attachmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachment_id'],
+      )!,
+      memoUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memo_uuid'],
+      )!,
+      relativePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relative_path'],
+      )!,
+      remoteFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_file_id'],
+      ),
+      isUploaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_uploaded'],
+      )!,
+      isEncrypted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_encrypted'],
+      )!,
+      firstUnreferencedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}first_unreferenced_at'],
+      ),
+    );
+  }
+
+  @override
+  $AttachmentSyncTable createAlias(String alias) {
+    return $AttachmentSyncTable(attachedDatabase, alias);
+  }
+}
+
+class AttachmentSyncData extends DataClass
+    implements Insertable<AttachmentSyncData> {
+  /// File name without the extension, shared by every note that uses the file.
+  final String attachmentId;
+
+  /// Note the file was imported for. Informational: the real references are
+  /// read from every note's `imageAttachments` list.
+  final String memoUuid;
+
+  /// Path relative to the app support folder, as stored in the note.
+  final String relativePath;
+
+  /// Remote id of the uploaded file (a path on WebDAV, a file id on kDrive).
+  /// Null until this device uploads it, and for a file it only downloaded.
+  final String? remoteFileId;
+
+  /// Whether the remote copy matches the current file and encryption setting.
+  final bool isUploaded;
+
+  /// Whether the remote copy was written encrypted. A different value from the
+  /// backend's current setting is what makes the file be uploaded again, the
+  /// same rule the note payload follows.
+  final bool isEncrypted;
+
+  /// First sync cycle that found no note referencing the file.
+  ///
+  /// The reference set is only what this device can see, so a file is not
+  /// deleted at the first sighting: it waits for the configured delay, which
+  /// covers a device that still holds a note using it. Cleared as soon as a
+  /// note references the file again.
+  final DateTime? firstUnreferencedAt;
+  const AttachmentSyncData({
+    required this.attachmentId,
+    required this.memoUuid,
+    required this.relativePath,
+    this.remoteFileId,
+    required this.isUploaded,
+    required this.isEncrypted,
+    this.firstUnreferencedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['attachment_id'] = Variable<String>(attachmentId);
+    map['memo_uuid'] = Variable<String>(memoUuid);
+    map['relative_path'] = Variable<String>(relativePath);
+    if (!nullToAbsent || remoteFileId != null) {
+      map['remote_file_id'] = Variable<String>(remoteFileId);
+    }
+    map['is_uploaded'] = Variable<bool>(isUploaded);
+    map['is_encrypted'] = Variable<bool>(isEncrypted);
+    if (!nullToAbsent || firstUnreferencedAt != null) {
+      map['first_unreferenced_at'] = Variable<DateTime>(firstUnreferencedAt);
+    }
+    return map;
+  }
+
+  AttachmentSyncCompanion toCompanion(bool nullToAbsent) {
+    return AttachmentSyncCompanion(
+      attachmentId: Value(attachmentId),
+      memoUuid: Value(memoUuid),
+      relativePath: Value(relativePath),
+      remoteFileId: remoteFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteFileId),
+      isUploaded: Value(isUploaded),
+      isEncrypted: Value(isEncrypted),
+      firstUnreferencedAt: firstUnreferencedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstUnreferencedAt),
+    );
+  }
+
+  factory AttachmentSyncData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttachmentSyncData(
+      attachmentId: serializer.fromJson<String>(json['attachmentId']),
+      memoUuid: serializer.fromJson<String>(json['memoUuid']),
+      relativePath: serializer.fromJson<String>(json['relativePath']),
+      remoteFileId: serializer.fromJson<String?>(json['remoteFileId']),
+      isUploaded: serializer.fromJson<bool>(json['isUploaded']),
+      isEncrypted: serializer.fromJson<bool>(json['isEncrypted']),
+      firstUnreferencedAt: serializer.fromJson<DateTime?>(
+        json['firstUnreferencedAt'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'attachmentId': serializer.toJson<String>(attachmentId),
+      'memoUuid': serializer.toJson<String>(memoUuid),
+      'relativePath': serializer.toJson<String>(relativePath),
+      'remoteFileId': serializer.toJson<String?>(remoteFileId),
+      'isUploaded': serializer.toJson<bool>(isUploaded),
+      'isEncrypted': serializer.toJson<bool>(isEncrypted),
+      'firstUnreferencedAt': serializer.toJson<DateTime?>(firstUnreferencedAt),
+    };
+  }
+
+  AttachmentSyncData copyWith({
+    String? attachmentId,
+    String? memoUuid,
+    String? relativePath,
+    Value<String?> remoteFileId = const Value.absent(),
+    bool? isUploaded,
+    bool? isEncrypted,
+    Value<DateTime?> firstUnreferencedAt = const Value.absent(),
+  }) => AttachmentSyncData(
+    attachmentId: attachmentId ?? this.attachmentId,
+    memoUuid: memoUuid ?? this.memoUuid,
+    relativePath: relativePath ?? this.relativePath,
+    remoteFileId: remoteFileId.present ? remoteFileId.value : this.remoteFileId,
+    isUploaded: isUploaded ?? this.isUploaded,
+    isEncrypted: isEncrypted ?? this.isEncrypted,
+    firstUnreferencedAt: firstUnreferencedAt.present
+        ? firstUnreferencedAt.value
+        : this.firstUnreferencedAt,
+  );
+  AttachmentSyncData copyWithCompanion(AttachmentSyncCompanion data) {
+    return AttachmentSyncData(
+      attachmentId: data.attachmentId.present
+          ? data.attachmentId.value
+          : this.attachmentId,
+      memoUuid: data.memoUuid.present ? data.memoUuid.value : this.memoUuid,
+      relativePath: data.relativePath.present
+          ? data.relativePath.value
+          : this.relativePath,
+      remoteFileId: data.remoteFileId.present
+          ? data.remoteFileId.value
+          : this.remoteFileId,
+      isUploaded: data.isUploaded.present
+          ? data.isUploaded.value
+          : this.isUploaded,
+      isEncrypted: data.isEncrypted.present
+          ? data.isEncrypted.value
+          : this.isEncrypted,
+      firstUnreferencedAt: data.firstUnreferencedAt.present
+          ? data.firstUnreferencedAt.value
+          : this.firstUnreferencedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentSyncData(')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('memoUuid: $memoUuid, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('remoteFileId: $remoteFileId, ')
+          ..write('isUploaded: $isUploaded, ')
+          ..write('isEncrypted: $isEncrypted, ')
+          ..write('firstUnreferencedAt: $firstUnreferencedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    attachmentId,
+    memoUuid,
+    relativePath,
+    remoteFileId,
+    isUploaded,
+    isEncrypted,
+    firstUnreferencedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttachmentSyncData &&
+          other.attachmentId == this.attachmentId &&
+          other.memoUuid == this.memoUuid &&
+          other.relativePath == this.relativePath &&
+          other.remoteFileId == this.remoteFileId &&
+          other.isUploaded == this.isUploaded &&
+          other.isEncrypted == this.isEncrypted &&
+          other.firstUnreferencedAt == this.firstUnreferencedAt);
+}
+
+class AttachmentSyncCompanion extends UpdateCompanion<AttachmentSyncData> {
+  final Value<String> attachmentId;
+  final Value<String> memoUuid;
+  final Value<String> relativePath;
+  final Value<String?> remoteFileId;
+  final Value<bool> isUploaded;
+  final Value<bool> isEncrypted;
+  final Value<DateTime?> firstUnreferencedAt;
+  final Value<int> rowid;
+  const AttachmentSyncCompanion({
+    this.attachmentId = const Value.absent(),
+    this.memoUuid = const Value.absent(),
+    this.relativePath = const Value.absent(),
+    this.remoteFileId = const Value.absent(),
+    this.isUploaded = const Value.absent(),
+    this.isEncrypted = const Value.absent(),
+    this.firstUnreferencedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttachmentSyncCompanion.insert({
+    required String attachmentId,
+    required String memoUuid,
+    required String relativePath,
+    this.remoteFileId = const Value.absent(),
+    this.isUploaded = const Value.absent(),
+    this.isEncrypted = const Value.absent(),
+    this.firstUnreferencedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : attachmentId = Value(attachmentId),
+       memoUuid = Value(memoUuid),
+       relativePath = Value(relativePath);
+  static Insertable<AttachmentSyncData> custom({
+    Expression<String>? attachmentId,
+    Expression<String>? memoUuid,
+    Expression<String>? relativePath,
+    Expression<String>? remoteFileId,
+    Expression<bool>? isUploaded,
+    Expression<bool>? isEncrypted,
+    Expression<DateTime>? firstUnreferencedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (attachmentId != null) 'attachment_id': attachmentId,
+      if (memoUuid != null) 'memo_uuid': memoUuid,
+      if (relativePath != null) 'relative_path': relativePath,
+      if (remoteFileId != null) 'remote_file_id': remoteFileId,
+      if (isUploaded != null) 'is_uploaded': isUploaded,
+      if (isEncrypted != null) 'is_encrypted': isEncrypted,
+      if (firstUnreferencedAt != null)
+        'first_unreferenced_at': firstUnreferencedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttachmentSyncCompanion copyWith({
+    Value<String>? attachmentId,
+    Value<String>? memoUuid,
+    Value<String>? relativePath,
+    Value<String?>? remoteFileId,
+    Value<bool>? isUploaded,
+    Value<bool>? isEncrypted,
+    Value<DateTime?>? firstUnreferencedAt,
+    Value<int>? rowid,
+  }) {
+    return AttachmentSyncCompanion(
+      attachmentId: attachmentId ?? this.attachmentId,
+      memoUuid: memoUuid ?? this.memoUuid,
+      relativePath: relativePath ?? this.relativePath,
+      remoteFileId: remoteFileId ?? this.remoteFileId,
+      isUploaded: isUploaded ?? this.isUploaded,
+      isEncrypted: isEncrypted ?? this.isEncrypted,
+      firstUnreferencedAt: firstUnreferencedAt ?? this.firstUnreferencedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (attachmentId.present) {
+      map['attachment_id'] = Variable<String>(attachmentId.value);
+    }
+    if (memoUuid.present) {
+      map['memo_uuid'] = Variable<String>(memoUuid.value);
+    }
+    if (relativePath.present) {
+      map['relative_path'] = Variable<String>(relativePath.value);
+    }
+    if (remoteFileId.present) {
+      map['remote_file_id'] = Variable<String>(remoteFileId.value);
+    }
+    if (isUploaded.present) {
+      map['is_uploaded'] = Variable<bool>(isUploaded.value);
+    }
+    if (isEncrypted.present) {
+      map['is_encrypted'] = Variable<bool>(isEncrypted.value);
+    }
+    if (firstUnreferencedAt.present) {
+      map['first_unreferenced_at'] = Variable<DateTime>(
+        firstUnreferencedAt.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentSyncCompanion(')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('memoUuid: $memoUuid, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('remoteFileId: $remoteFileId, ')
+          ..write('isUploaded: $isUploaded, ')
+          ..write('isEncrypted: $isEncrypted, ')
+          ..write('firstUnreferencedAt: $firstUnreferencedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $MemosTable memos = $MemosTable(this);
   late final $BlocksTable blocks = $BlocksTable(this);
   late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
+  late final $AttachmentSyncTable attachmentSync = $AttachmentSyncTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1838,6 +2369,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     memos,
     blocks,
     syncTombstones,
+    attachmentSync,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2950,6 +3482,262 @@ typedef $$SyncTombstonesTableProcessedTableManager =
       SyncTombstone,
       PrefetchHooks Function()
     >;
+typedef $$AttachmentSyncTableCreateCompanionBuilder =
+    AttachmentSyncCompanion Function({
+      required String attachmentId,
+      required String memoUuid,
+      required String relativePath,
+      Value<String?> remoteFileId,
+      Value<bool> isUploaded,
+      Value<bool> isEncrypted,
+      Value<DateTime?> firstUnreferencedAt,
+      Value<int> rowid,
+    });
+typedef $$AttachmentSyncTableUpdateCompanionBuilder =
+    AttachmentSyncCompanion Function({
+      Value<String> attachmentId,
+      Value<String> memoUuid,
+      Value<String> relativePath,
+      Value<String?> remoteFileId,
+      Value<bool> isUploaded,
+      Value<bool> isEncrypted,
+      Value<DateTime?> firstUnreferencedAt,
+      Value<int> rowid,
+    });
+
+class $$AttachmentSyncTableFilterComposer
+    extends Composer<_$AppDatabase, $AttachmentSyncTable> {
+  $$AttachmentSyncTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memoUuid => $composableBuilder(
+    column: $table.memoUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteFileId => $composableBuilder(
+    column: $table.remoteFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isEncrypted => $composableBuilder(
+    column: $table.isEncrypted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get firstUnreferencedAt => $composableBuilder(
+    column: $table.firstUnreferencedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AttachmentSyncTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttachmentSyncTable> {
+  $$AttachmentSyncTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memoUuid => $composableBuilder(
+    column: $table.memoUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteFileId => $composableBuilder(
+    column: $table.remoteFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isEncrypted => $composableBuilder(
+    column: $table.isEncrypted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get firstUnreferencedAt => $composableBuilder(
+    column: $table.firstUnreferencedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AttachmentSyncTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttachmentSyncTable> {
+  $$AttachmentSyncTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get memoUuid =>
+      $composableBuilder(column: $table.memoUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteFileId => $composableBuilder(
+    column: $table.remoteFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isEncrypted => $composableBuilder(
+    column: $table.isEncrypted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get firstUnreferencedAt => $composableBuilder(
+    column: $table.firstUnreferencedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AttachmentSyncTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttachmentSyncTable,
+          AttachmentSyncData,
+          $$AttachmentSyncTableFilterComposer,
+          $$AttachmentSyncTableOrderingComposer,
+          $$AttachmentSyncTableAnnotationComposer,
+          $$AttachmentSyncTableCreateCompanionBuilder,
+          $$AttachmentSyncTableUpdateCompanionBuilder,
+          (
+            AttachmentSyncData,
+            BaseReferences<
+              _$AppDatabase,
+              $AttachmentSyncTable,
+              AttachmentSyncData
+            >,
+          ),
+          AttachmentSyncData,
+          PrefetchHooks Function()
+        > {
+  $$AttachmentSyncTableTableManager(
+    _$AppDatabase db,
+    $AttachmentSyncTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttachmentSyncTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AttachmentSyncTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AttachmentSyncTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> attachmentId = const Value.absent(),
+                Value<String> memoUuid = const Value.absent(),
+                Value<String> relativePath = const Value.absent(),
+                Value<String?> remoteFileId = const Value.absent(),
+                Value<bool> isUploaded = const Value.absent(),
+                Value<bool> isEncrypted = const Value.absent(),
+                Value<DateTime?> firstUnreferencedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttachmentSyncCompanion(
+                attachmentId: attachmentId,
+                memoUuid: memoUuid,
+                relativePath: relativePath,
+                remoteFileId: remoteFileId,
+                isUploaded: isUploaded,
+                isEncrypted: isEncrypted,
+                firstUnreferencedAt: firstUnreferencedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String attachmentId,
+                required String memoUuid,
+                required String relativePath,
+                Value<String?> remoteFileId = const Value.absent(),
+                Value<bool> isUploaded = const Value.absent(),
+                Value<bool> isEncrypted = const Value.absent(),
+                Value<DateTime?> firstUnreferencedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttachmentSyncCompanion.insert(
+                attachmentId: attachmentId,
+                memoUuid: memoUuid,
+                relativePath: relativePath,
+                remoteFileId: remoteFileId,
+                isUploaded: isUploaded,
+                isEncrypted: isEncrypted,
+                firstUnreferencedAt: firstUnreferencedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AttachmentSyncTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttachmentSyncTable,
+      AttachmentSyncData,
+      $$AttachmentSyncTableFilterComposer,
+      $$AttachmentSyncTableOrderingComposer,
+      $$AttachmentSyncTableAnnotationComposer,
+      $$AttachmentSyncTableCreateCompanionBuilder,
+      $$AttachmentSyncTableUpdateCompanionBuilder,
+      (
+        AttachmentSyncData,
+        BaseReferences<_$AppDatabase, $AttachmentSyncTable, AttachmentSyncData>,
+      ),
+      AttachmentSyncData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2960,4 +3748,6 @@ class $AppDatabaseManager {
       $$BlocksTableTableManager(_db, _db.blocks);
   $$SyncTombstonesTableTableManager get syncTombstones =>
       $$SyncTombstonesTableTableManager(_db, _db.syncTombstones);
+  $$AttachmentSyncTableTableManager get attachmentSync =>
+      $$AttachmentSyncTableTableManager(_db, _db.attachmentSync);
 }

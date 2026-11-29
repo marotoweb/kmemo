@@ -2498,10 +2498,12 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                   right: 2,
                   child: GestureDetector(
                     onTap: () async {
-                      final removed = stored;
+                      // The file is not deleted here: a conflict copy or a
+                      // duplicate may share this exact id, and the other note
+                      // would lose its photo. The sync sweep deletes it once no
+                      // note references it any more.
                       setState(() => _imageAttachments.removeAt(index));
                       await _persistData();
-                      await _imageAttachmentService.delete(removed);
                     },
                     child: Container(
                       decoration: BoxDecoration(

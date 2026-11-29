@@ -102,6 +102,78 @@ class ImageAttachmentService {
     return _probeBytes(bytes);
   }
 
+  /// The image format of [bytes], from its header: `jpg`, `png`, or null when
+  /// it is neither.
+  ///
+  /// Used after a download, where the remote file name is neutral
+  /// (`<id>.kmemo`) and the real format is only known from the bytes.
+  static String? extensionFor(List<int> bytes) {
+    if (_hasPngSignature(bytes)) return 'png';
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return 'jpg';
+    }
+    return null;
+  }
+
+  /// Stores a photo downloaded from the remote storage, with its thumbnail.
+  ///
+  /// [relativePath] is the value the note already carries, so the file lands
+  /// exactly where the note looks for it. This matters for a duplicate or a
+  /// conflict copy: their paths keep the folder of the note the photo was
+  /// imported for, which is not their own uuid. Writing the file under the
+  /// note's own uuid would leave the reference pointing at nothing and the
+  /// download would repeat on every cycle.
+  ///
+  /// Only the full file travels between devices, so the thumbnail is built
+  /// here. A path outside the attachments folder is rejected: it comes from a
+  /// remote payload.
+  Future<String> storeDownloaded({
+    required String relativePath,
+    required List<int> bytes,
+  }) async {
+    final base = await ensureBaseDir();
+    final attachmentsRoot = p.normalize(p.join(base, 'attachments'));
+    var stored = p.normalize(relativePath);
+    if (!p.isWithin(attachmentsRoot, p.normalize(p.join(base, stored))) ||
+        p.isAbsolute(stored)) {
+      throw const ImageAttachmentException(ImageAttachmentError.unsupported);
+    }
+    if (p.extension(stored).isEmpty) {
+      final extension = extensionFor(bytes);
+      if (extension == null) {
+        throw const ImageAttachmentException(ImageAttachmentError.unsupported);
+      }
+      stored = '$stored.$extension';
+    }
+
+    final absolute = p.join(base, stored);
+    await Directory(p.dirname(absolute)).create(recursive: true);
+    await File(absolute).writeAsBytes(bytes, flush: true);
+    try {
+      final decoded = await _decode(Uint8List.fromList(bytes));
+      try {
+        final thumb = _thumbnail(decoded);
+        await File(thumbnailPath(stored)).writeAsBytes(
+          Uint8List.fromList(img.encodeJpg(thumb, quality: 80)),
+          flush: true,
+        );
+      } finally {
+        decoded.clear();
+      }
+    } catch (_) {
+      // A photo without a thumbnail is still shown by the viewer.
+    }
+    return stored;
+  }
+
+  /// Raw bytes of a stored photo, for the upload.
+  Future<Uint8List> readStored(String stored) async {
+    return File(resolve(stored)).readAsBytes();
+  }
+
   /// Validates, re-encodes and stores the photo of [sourcePath].
   ///
   /// [resize] is decided by the caller from the settings and from the dialog,
@@ -123,13 +195,9 @@ class ImageAttachmentService {
     try {
       final encoded = isPng
           ? Uint8List.fromList(img.encodePng(decoded))
-          : Uint8List.fromList(
-              img.encodeJpg(decoded, quality: jpegQuality),
-            );
+          : Uint8List.fromList(img.encodeJpg(decoded, quality: jpegQuality));
       final thumb = _thumbnail(decoded);
-      final thumbBytes = Uint8List.fromList(
-        img.encodeJpg(thumb, quality: 80),
-      );
+      final thumbBytes = Uint8List.fromList(img.encodeJpg(thumb, quality: 80));
 
       final base = await ensureBaseDir();
       final folder = Directory(p.join(base, 'attachments', memoUuid));
@@ -223,8 +291,7 @@ class ImageAttachmentService {
     var width = info.width;
     var height = info.height;
     if (isJpeg) {
-      final orientation =
-          img.decodeJpgExif(bytes)?.imageIfd.orientation ?? 1;
+      final orientation = img.decodeJpgExif(bytes)?.imageIfd.orientation ?? 1;
       if (orientation >= 5 && orientation <= 8) {
         final storedWidth = width;
         width = height;
@@ -234,7 +301,7 @@ class ImageAttachmentService {
     return ImageProbe(width: width, height: height, isPng: isPng);
   }
 
-  bool _hasPngSignature(Uint8List bytes) {
+  static bool _hasPngSignature(List<int> bytes) {
     if (bytes.length < _pngSignature.length) return false;
     for (var i = 0; i < _pngSignature.length; i++) {
       if (bytes[i] != _pngSignature[i]) return false;
@@ -262,9 +329,7 @@ class ImageAttachmentService {
       final frame = await codec.getNextFrame();
       final image = frame.image;
       try {
-        final data = await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        );
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
         if (data == null) {
           throw const ImageAttachmentException(
             ImageAttachmentError.unsupported,
@@ -304,9 +369,7 @@ class ImageAttachmentService {
   }
 
   img.Image _thumbnail(img.Image source) {
-    final longest = source.width > source.height
-        ? source.width
-        : source.height;
+    final longest = source.width > source.height ? source.width : source.height;
     if (longest <= thumbnailSide) return source;
     // One side only, so the ratio never depends on rounding.
     return img.copyResize(

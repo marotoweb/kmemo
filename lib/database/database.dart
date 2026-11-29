@@ -7,6 +7,8 @@ import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
+import '../models/attachment_paths.dart';
+
 part 'database.g.dart';
 
 class Memos extends Table {
@@ -122,7 +124,53 @@ class SyncTombstones extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
-@DriftDatabase(tables: [Memos, Blocks, SyncTombstones])
+/// Attachment files this device knows about.
+///
+/// A photo is stored as a file next to the database and as a path inside the
+/// note's `imageAttachments` list, but the note payload is not enough to sync
+/// it: the binary needs its own upload state. One row per attachment file, not
+/// per note, because a duplicate or a conflict copy shares the same file.
+///
+/// There is deliberately no foreign key to [Memos]: the row has to outlive the
+/// note (a permanently deleted note keeps its photos until the reference
+/// sweep is sure no other device still uses them), and the same id is shared by
+/// several notes.
+class AttachmentSync extends Table {
+  /// File name without the extension, shared by every note that uses the file.
+  TextColumn get attachmentId => text()();
+
+  /// Note the file was imported for. Informational: the real references are
+  /// read from every note's `imageAttachments` list.
+  TextColumn get memoUuid => text()();
+
+  /// Path relative to the app support folder, as stored in the note.
+  TextColumn get relativePath => text()();
+
+  /// Remote id of the uploaded file (a path on WebDAV, a file id on kDrive).
+  /// Null until this device uploads it, and for a file it only downloaded.
+  TextColumn get remoteFileId => text().nullable()();
+
+  /// Whether the remote copy matches the current file and encryption setting.
+  BoolColumn get isUploaded => boolean().withDefault(const Constant(false))();
+
+  /// Whether the remote copy was written encrypted. A different value from the
+  /// backend's current setting is what makes the file be uploaded again, the
+  /// same rule the note payload follows.
+  BoolColumn get isEncrypted => boolean().withDefault(const Constant(false))();
+
+  /// First sync cycle that found no note referencing the file.
+  ///
+  /// The reference set is only what this device can see, so a file is not
+  /// deleted at the first sighting: it waits for the configured delay, which
+  /// covers a device that still holds a note using it. Cleared as soon as a
+  /// note references the file again.
+  DateTimeColumn get firstUnreferencedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {attachmentId};
+}
+
+@DriftDatabase(tables: [Memos, Blocks, SyncTombstones, AttachmentSync])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -132,8 +180,9 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   // v6 adds the remote sync bookkeeping columns; v7 adds the tombstones that
-  // make a permanent deletion propagate to the other devices.
-  int get schemaVersion => 7;
+  // make a permanent deletion propagate to the other devices; v8 adds the
+  // attachment rows that let the photo files sync and be swept.
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -158,6 +207,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await m.createTable(syncTombstones);
+      }
+      if (from < 8) {
+        await m.createTable(attachmentSync);
       }
       if (from < 6) {
         await m.addColumn(memos, memos.remoteUpdatedAt);
@@ -309,8 +361,12 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Tombstones are kept: they describe deletions this device still has to
   /// publish, and they are not notes. The remote copies are not touched.
+  ///
+  /// Attachment rows go with the notes: the action also empties the attachments
+  /// folder, so a row would point at a file that no longer exists.
   Future<void> wipeNotes() async {
     await transaction(() async {
+      await delete(attachmentSync).go();
       await delete(blocks).go();
       await delete(memos).go();
     });
@@ -323,6 +379,7 @@ class AppDatabase extends _$AppDatabase {
   /// told that notes already synced stay on the server.
   Future<void> wipeAllData() async {
     await transaction(() async {
+      await delete(attachmentSync).go();
       await delete(syncTombstones).go();
       await delete(blocks).go();
       await delete(memos).go();
@@ -349,6 +406,115 @@ class AppDatabase extends _$AppDatabase {
         isUploaded: Value(isUploaded),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // Attachments
+  // ---------------------------------------------------------------------
+
+  /// Every attachment row, read by the sync and by the reference sweep.
+  Future<List<AttachmentSyncData>> getAttachmentRows() =>
+      select(attachmentSync).get();
+
+  /// Inserts a row for an attachment that is not known yet.
+  ///
+  /// Called at startup for every path the notes already store, so a photo
+  /// imported before this table existed is uploaded once instead of looking
+  /// like an orphan to the sweep.
+  Future<void> insertAttachmentRowIfMissing({
+    required String attachmentId,
+    required String memoUuid,
+    required String relativePath,
+  }) {
+    return into(attachmentSync).insert(
+      AttachmentSyncCompanion.insert(
+        attachmentId: attachmentId,
+        memoUuid: memoUuid,
+        relativePath: relativePath,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  /// Records that the remote copy now matches the local file.
+  ///
+  /// [remoteFileId] is left untouched when it is null, which is the case for a
+  /// file this device only downloaded.
+  Future<void> markAttachmentUploaded(
+    String attachmentId, {
+    String? remoteFileId,
+    required bool encrypted,
+  }) async {
+    await (update(
+      attachmentSync,
+    )..where((t) => t.attachmentId.equals(attachmentId))).write(
+      AttachmentSyncCompanion(
+        isUploaded: const Value(true),
+        isEncrypted: Value(encrypted),
+        remoteFileId: remoteFileId == null
+            ? const Value.absent()
+            : Value(remoteFileId),
+      ),
+    );
+  }
+
+  /// Marks every attachment as not uploaded, so the next cycle writes them all
+  /// to the current backend with its current encryption setting.
+  Future<void> markAllAttachmentsForUpload() async {
+    await update(
+      attachmentSync,
+    ).write(const AttachmentSyncCompanion(isUploaded: Value(false)));
+  }
+
+  /// Marks as not uploaded the attachments whose remote copy was written with a
+  /// different encryption setting from [encrypted].
+  ///
+  /// Same rule as the note payload: enabling the passphrase must replace the
+  /// plain-text copies on the server, and disabling it rewrites them plain.
+  Future<void> markAttachmentsWithDifferentEncryption(bool encrypted) async {
+    await (update(attachmentSync)
+          ..where((t) => t.isEncrypted.equals(!encrypted)))
+        .write(const AttachmentSyncCompanion(isUploaded: Value(false)));
+  }
+
+  /// Sets or clears the first sync cycle that found no note using the file.
+  Future<void> setAttachmentUnreferencedAt(
+    String attachmentId,
+    DateTime? value,
+  ) async {
+    await (update(attachmentSync)
+          ..where((t) => t.attachmentId.equals(attachmentId)))
+        .write(AttachmentSyncCompanion(firstUnreferencedAt: Value(value)));
+  }
+
+  Future<void> deleteAttachmentRow(String attachmentId) async {
+    await (delete(
+      attachmentSync,
+    )..where((t) => t.attachmentId.equals(attachmentId))).go();
+  }
+
+  /// Creates the missing attachment rows from the paths the notes already store.
+  ///
+  /// Idempotent: it only inserts what is not known yet, so it is safe to run on
+  /// every start.
+  Future<void> backfillAttachmentRows() async {
+    final known = (await select(
+      attachmentSync,
+    ).get()).map((row) => row.attachmentId).toSet();
+    final withImages = await (select(
+      memos,
+    )..where((t) => t.imageAttachments.equals('[]').not())).get();
+    for (final memo in withImages) {
+      for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+        final id = attachmentIdFromPath(path);
+        if (id.isEmpty || !known.add(id)) continue;
+        await insertAttachmentRowIfMissing(
+          attachmentId: id,
+          memoUuid: memo.uuid,
+          relativePath: path,
+        );
+      }
+    }
   }
 }
 

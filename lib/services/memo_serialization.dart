@@ -119,6 +119,38 @@ List<int> encodeTombstone(
   );
 }
 
+/// Encodes an attachment file (a photo) for the remote storage.
+///
+/// Same rule as the note payload: an encrypted folder never receives a plain
+/// file, and a missing passphrase fails the upload instead of publishing the
+/// photo. A plain file is written as it is, so a reader can sniff its format
+/// from the header.
+List<int> encodeAttachment(
+  List<int> bytes, {
+  required bool encryptionRequired,
+}) {
+  if (encryptionRequired && !EncryptionService.instance.isEnabled) {
+    throw StateError(
+      'Encryption is enabled but the passphrase is not loaded; '
+      'refusing to upload an attachment in plain text',
+    );
+  }
+  return EncryptionService.instance.encryptBytes(bytes);
+}
+
+/// Reads an attachment file downloaded from the remote storage.
+///
+/// Returns the bytes untouched when the file is plain, and null when it is
+/// encrypted and cannot be decrypted with the loaded passphrase.
+List<int>? decodeAttachment(List<int> bytes) {
+  return EncryptionService.instance.tryDecryptBytes(bytes);
+}
+
+/// Whether [bytes] carries the header of an encrypted attachment.
+bool attachmentLooksEncrypted(List<int> bytes) {
+  return EncryptionService.looksEncryptedBytes(bytes);
+}
+
 List<int> _encode(
   Map<String, dynamic> payload, {
   required String uuid,
