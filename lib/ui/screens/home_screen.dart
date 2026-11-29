@@ -112,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       untitled: l10n.widgetUntitled,
       empty: l10n.widgetEmptyNote,
       listItem: l10n.listItem,
+      more: l10n.widgetMore,
     );
   }
 

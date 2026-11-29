@@ -35,6 +35,14 @@ class WidgetService {
   static const String _labelUntitledKey = 'widget_label_untitled';
   static const String _labelEmptyKey = 'widget_label_empty';
   static const String _labelListItemKey = 'widget_label_list_item';
+  static const String _labelMoreKey = 'widget_label_more';
+
+  /// Notes the widget lists before the "more" row.
+  ///
+  /// It is a quick view of the library, not a second home screen: the payload,
+  /// the collection transaction and the per-card image strips stay bounded,
+  /// and the rest is one tap away in the app.
+  static const int maxNotes = 30;
 
   /// Folder of the image strips the widget shows at the top of a card.
   ///
@@ -56,11 +64,13 @@ class WidgetService {
     required String untitled,
     required String empty,
     required String listItem,
+    required String more,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_labelUntitledKey, untitled);
     await prefs.setString(_labelEmptyKey, empty);
     await prefs.setString(_labelListItemKey, listItem);
+    await prefs.setString(_labelMoreKey, more);
   }
 
   static const List<int> _lightColorsHex = [
@@ -165,21 +175,28 @@ class WidgetService {
         return;
       }
 
-      final memos =
+      final allMemos =
           await (db.select(db.memos)
                 ..where((t) => t.isArchived.equals(false))
                 ..where((t) => t.isDeleted.equals(false)))
               .get();
 
-      debugPrint('[WidgetService] Active memos found: ${memos.length}');
-
       final prefs = await SharedPreferences.getInstance();
       // Use the same ordering rule as the home screen (pinned notes first).
       final sortMode = homeSortModeFromName(prefs.getString(kHomeSortModeKey));
       final sortAscending = prefs.getBool(kHomeSortAscendingKey) ?? false;
-      memos.sort((a, b) => compareMemosForSort(a, b, sortMode, sortAscending));
+      allMemos.sort(
+        (a, b) => compareMemosForSort(a, b, sortMode, sortAscending),
+      );
+      final hasMore = allMemos.length > maxNotes;
+      final memos = allMemos.take(maxNotes).toList();
+      debugPrint(
+        '[WidgetService] Active memos: ${allMemos.length}, '
+        'shown: ${memos.length}, more: $hasMore',
+      );
 
       final untitledLabel = prefs.getString(_labelUntitledKey) ?? 'Untitled';
+      final moreLabel = prefs.getString(_labelMoreKey) ?? 'See more';
       final emptyLabel = prefs.getString(_labelEmptyKey) ?? 'Empty note';
       final listItemLabel =
           prefs.getString(_labelListItemKey) ?? 'Item de lista';
@@ -293,7 +310,12 @@ class WidgetService {
         'previews': previewsList,
         'colors': colorsList,
         'images': imagesList,
-        'labels': {'untitled': untitledLabel, 'empty': emptyLabel},
+        'labels': {
+          'untitled': untitledLabel,
+          'empty': emptyLabel,
+          'more': moreLabel,
+        },
+        'hasMore': hasMore,
         'settings': {
           'autoWrap': autoWrap,
           'strikethroughChecked': strikethroughChecked,

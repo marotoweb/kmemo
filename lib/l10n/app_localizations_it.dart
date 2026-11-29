@@ -566,6 +566,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get widgetEmptyNote => 'Nota vuota';
 
   @override
+  String get widgetMore => 'Vedi altro';
+
+  @override
   String get emptyNoteRejected => 'Nota vuota rifiutata';
 
   @override

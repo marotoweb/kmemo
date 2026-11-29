@@ -169,6 +169,7 @@
   "decryptionFailuresCount": "{count} fichier(s) n’ont pas pu être déchiffrés. Vérifiez la phrase secrète.",
   "widgetUntitled": "Sans titre",
   "widgetEmptyNote": "Note vide",
+  "widgetMore": "Voir plus",
   "emptyNoteRejected": "Note vide rejetée",
   "languageSetting": "Langue",
   "system": "Système",

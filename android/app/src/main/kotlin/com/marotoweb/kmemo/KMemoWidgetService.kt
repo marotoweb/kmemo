@@ -29,6 +29,9 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
     private var autoWrap = true
     private var strikethroughChecked = true
     private var cardOpacity = 1f
+    private var hasMore = false
+    private var userDarkTheme = false
+    private var moreLabel = "See more"
 
     private data class NoteData(
         val uuid: String,
@@ -49,9 +52,12 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
 
     override fun onDestroy() {}
 
-    override fun getCount(): Int = notes.size
+    override fun getCount(): Int = notes.size + if (hasMore) 1 else 0
 
     override fun getViewAt(position: Int): RemoteViews {
+        if (position == notes.size && hasMore) {
+            return buildMoreViews()
+        }
         if (position >= notes.size) {
             return RemoteViews(context.packageName, R.layout.kmemo_widget_item_1)
         }
@@ -149,11 +155,12 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
     // RemoteViewsAdapter maps each item layout ID to its own view type; without
     // this, items with a different layout ID are rejected and show the loading
     // view, and the ListView recycles views between heights (scroll jump).
-    override fun getViewTypeCount(): Int = 16
+    override fun getViewTypeCount(): Int = 17
 
     // Stable IDs let the widget keep its scroll position anchored to the same
     // note when the data is reloaded, instead of using the list position.
     override fun getItemId(position: Int): Long {
+        if (position == notes.size && hasMore) return Long.MIN_VALUE
         val uuid = notes.getOrNull(position)?.uuid ?: return position.toLong()
         return uuid.hashCode().toLong()
     }
@@ -182,7 +189,13 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
                 emptyLabel = it.optString("empty", emptyLabel)
             }
 
+            hasMore = data.optBoolean("hasMore", false)
+            moreLabel = data.optJSONObject("labels")
+                ?.optString("more", moreLabel)
+                ?.takeIf { it.isNotBlank() } ?: moreLabel
+
             data.optJSONObject("settings")?.let {
+                userDarkTheme = it.optBoolean("dark", userDarkTheme)
                 autoWrap = it.optBoolean("autoWrap", autoWrap)
                 strikethroughChecked = it.optBoolean("strikethroughChecked", strikethroughChecked)
                 cardOpacity = it.optDouble("widgetCardOpacity", cardOpacity.toDouble())
@@ -242,6 +255,19 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
     /// Maps the number of preview lines to a wrapper layout with a fixed height.
     /// The layout ID is also the view type used by RemoteViewsAdapter, so these
     /// layouts give the ListView one view type per height.
+    /// Last row: opens the app on the home screen with an empty fillInIntent.
+    private fun buildMoreViews(): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.kmemo_widget_item_more)
+        views.setTextViewText(R.id.widget_item_more, moreLabel)
+        views.setTextColor(
+            R.id.widget_item_more,
+            if (userDarkTheme) 0xB3FFFFFF.toInt() else 0xDE000000.toInt()
+        )
+        views.setOnClickFillInIntent(R.id.widget_item_more, Intent())
+        views.setOnClickFillInIntent(R.id.widget_item_more_bg, Intent())
+        return views
+    }
+
     private fun itemLayoutFor(previewLines: Int, hasImage: Boolean): Int = when (previewLines) {
         1 -> if (hasImage) R.layout.kmemo_widget_item_1_img else R.layout.kmemo_widget_item_1
         2 -> if (hasImage) R.layout.kmemo_widget_item_2_img else R.layout.kmemo_widget_item_2

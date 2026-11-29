@@ -1078,6 +1078,12 @@ abstract class AppLocalizations {
   /// **'Nota vazia'**
   String get widgetEmptyNote;
 
+  /// No description provided for @widgetMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver mais'**
+  String get widgetMore;
+
   /// No description provided for @emptyNoteRejected.
   ///
   /// In pt, this message translates to:

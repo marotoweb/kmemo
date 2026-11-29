@@ -169,6 +169,7 @@
   "decryptionFailuresCount": "{count} archivo(s) no se pudieron descifrar. Comprueba la passphrase.",
   "widgetUntitled": "Sin título",
   "widgetEmptyNote": "Nota vacía",
+  "widgetMore": "Ver más",
   "emptyNoteRejected": "Nota vacía rechazada",
   "languageSetting": "Idioma",
   "system": "Sistema",

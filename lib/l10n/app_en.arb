@@ -169,6 +169,7 @@
   "decryptionFailuresCount": "{count} file(s) could not be decrypted. Check the passphrase.",
   "widgetUntitled": "Untitled",
   "widgetEmptyNote": "Empty note",
+  "widgetMore": "See more",
   "emptyNoteRejected": "Empty note rejected",
   "languageSetting": "Language",
   "system": "System",
