@@ -1173,7 +1173,7 @@ class MemoProvider extends ChangeNotifier {
       }
     }
 
-    _syncPhase = SyncPhase.reading;
+    _syncPhase = SyncPhase.downloadingPhotos;
     var done = 0;
     onProgress?.call(0, missing.length);
     for (final item in missing) {
@@ -1247,7 +1247,7 @@ class MemoProvider extends ChangeNotifier {
       _db.attachmentSync,
     )..where((t) => t.isUploaded.equals(false))).get();
 
-    _syncPhase = SyncPhase.uploading;
+    _syncPhase = SyncPhase.uploadingPhotos;
     done = 0;
     onProgress?.call(0, pending.length);
     for (final row in pending) {
@@ -1999,4 +1999,4 @@ class _PassphraseSession {
 }
 
 /// Which part of a cycle is running, for the progress card.
-enum SyncPhase { idle, reading, uploading }
+enum SyncPhase { idle, reading, uploading, downloadingPhotos, uploadingPhotos }

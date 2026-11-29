@@ -344,6 +344,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncPhaseUploading => 'Uploading the notes';
 
   @override
+  String get syncPhaseReceivingPhotos => 'Receiving the photos';
+
+  @override
+  String get syncPhaseSendingPhotos => 'Sending the photos';
+
+  @override
   String syncUndecryptableNotes(int count) {
     return 'Some notes could not be decrypted ($count). Check the passphrase in the sync settings.';
   }

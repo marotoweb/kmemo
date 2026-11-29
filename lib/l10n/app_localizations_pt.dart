@@ -343,6 +343,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get syncPhaseUploading => 'A enviar as notas';
 
   @override
+  String get syncPhaseReceivingPhotos => 'A receber as fotos';
+
+  @override
+  String get syncPhaseSendingPhotos => 'A enviar as fotos';
+
+  @override
   String syncUndecryptableNotes(int count) {
     return 'Há notas que não foi possível decifrar ($count). Verifica a passphrase nas definições de sincronização.';
   }

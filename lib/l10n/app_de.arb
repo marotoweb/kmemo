@@ -113,6 +113,8 @@
   "remoteOverwriteConfirm": "Ersetzen",
   "syncPhaseReading": "Notizen werden gelesen",
   "syncPhaseUploading": "Notizen werden gesendet",
+  "syncPhaseReceivingPhotos": "Fotos werden empfangen",
+  "syncPhaseSendingPhotos": "Fotos werden gesendet",
   "syncUndecryptableNotes": "Einige Notizen konnten nicht entschlüsselt werden ({count}). Prüfe die Passphrase in den Synchronisierungseinstellungen.",
   "secretStoreUnavailable": "Das Passwort konnte nicht im Systemschlüsselbund gespeichert werden. Entsperre gnome-keyring oder KWallet und versuche es erneut.",
   "syncBlockedNoPassphrase": "Die Synchronisierung ist blockiert: Die Verschlüsselung ist aktiv, aber die Passphrase fehlt. Neue Notizen bleiben nur auf diesem Gerät.",

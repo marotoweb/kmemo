@@ -113,6 +113,8 @@
   "remoteOverwriteConfirm": "Substituir",
   "syncPhaseReading": "A ler as notas",
   "syncPhaseUploading": "A enviar as notas",
+  "syncPhaseReceivingPhotos": "A receber as fotos",
+  "syncPhaseSendingPhotos": "A enviar as fotos",
   "syncUndecryptableNotes": "Há notas que não foi possível decifrar ({count}). Verifica a passphrase nas definições de sincronização.",
   "secretStoreUnavailable": "Não foi possível guardar a palavra-passe no gestor de segredos do sistema. Desbloqueia o gnome-keyring ou o KWallet e tenta outra vez.",
   "syncBlockedNoPassphrase": "A sincronização está bloqueada: a cifra está ativa mas falta a passphrase. As notas novas ficam só neste dispositivo.",

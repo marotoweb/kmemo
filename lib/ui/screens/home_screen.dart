@@ -59,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Bottom progress card while the confirmed replacement of remote copies
   // runs, identical to the one in the sync settings page.
   bool _isSyncing = false;
+
   /// True while the list is being pulled down: the last-sync hint is shown.
   bool _showLastSync = false;
   int _syncDone = 0;
@@ -1030,28 +1031,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ? const Color(0xFF3B2E1E)
                   : Colors.amber.shade100,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: foreground.withValues(alpha: 0.25),
-              ),
+              border: Border.all(color: foreground.withValues(alpha: 0.25)),
             ),
             child: Row(
-            children: [
-              Icon(icon, size: 18, color: foreground),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  message,
-                  style: TextStyle(fontSize: 12, color: foreground),
-                ),
-              ),
-              if (actionLabel != null && onAction != null)
-                TextButton(
-                  onPressed: onAction,
+              children: [
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    actionLabel,
-                    style: TextStyle(color: foreground),
+                    message,
+                    style: TextStyle(fontSize: 12, color: foreground),
                   ),
                 ),
+                if (actionLabel != null && onAction != null)
+                  TextButton(
+                    onPressed: onAction,
+                    child: Text(
+                      actionLabel,
+                      style: TextStyle(color: foreground),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1135,10 +1134,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        buildAppSnackBar(
-          context,
-          message: l10n.syncErrorWithDetail('$error'),
-        ),
+        buildAppSnackBar(context, message: l10n.syncErrorWithDetail('$error')),
       );
       return;
     }
@@ -1166,7 +1162,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-
   /// Warns that encryption is on but the passphrase is not loaded.
   ///
   /// The automatic sync swallows the refusal (it would log it and stop), so
@@ -1179,7 +1174,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onAction: _openSyncSettings,
     );
   }
-
 
   /// Shows the last sync while the list is being pulled down.
   ///
@@ -1295,43 +1289,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.only(top: _bannerHeight, bottom: 220.0),
             buildDefaultDragHandles: false,
-          itemCount: items.length,
-          onReorder: (oldIndex, newIndex) =>
-              _handleReorder(provider, items, oldIndex, newIndex),
-          // A long-press that never moves the card ends with the same drop
-          // index, so treat it as a multi-selection toggle. A real reorder
-          // changes the index and is handled by onReorder.
-          onReorderStart: (index) {
-            _dragStartIndex = index;
-          },
-          onReorderEnd: (index) {
-            final startIndex = _dragStartIndex;
-            _dragStartIndex = null;
-            if (startIndex == null || startIndex != index) return;
-            if (startIndex < items.length) {
-              _toggleSelection(items[startIndex].uuid);
-            }
-          },
-          // The default proxy wraps the dragged item in a rectangular
-          // Material, which shows as a dark box behind the rounded card. Keep
-          // the lift animation but make the proxy transparent so the card
-          // shape wins.
-          proxyDecorator: (child, index, animation) {
-            return AnimatedBuilder(
-              animation: animation,
-              builder: (context, child) {
-                final t = Curves.easeInOut.transform(animation.value);
-                return Transform.scale(
-                  scale: 1 + 0.02 * t,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: child,
-                  ),
-                );
-              },
-              child: child,
-            );
-          },
+            itemCount: items.length,
+            onReorder: (oldIndex, newIndex) =>
+                _handleReorder(provider, items, oldIndex, newIndex),
+            // A long-press that never moves the card ends with the same drop
+            // index, so treat it as a multi-selection toggle. A real reorder
+            // changes the index and is handled by onReorder.
+            onReorderStart: (index) {
+              _dragStartIndex = index;
+            },
+            onReorderEnd: (index) {
+              final startIndex = _dragStartIndex;
+              _dragStartIndex = null;
+              if (startIndex == null || startIndex != index) return;
+              if (startIndex < items.length) {
+                _toggleSelection(items[startIndex].uuid);
+              }
+            },
+            // The default proxy wraps the dragged item in a rectangular
+            // Material, which shows as a dark box behind the rounded card. Keep
+            // the lift animation but make the proxy transparent so the card
+            // shape wins.
+            proxyDecorator: (child, index, animation) {
+              return AnimatedBuilder(
+                animation: animation,
+                builder: (context, child) {
+                  final t = Curves.easeInOut.transform(animation.value);
+                  return Transform.scale(
+                    scale: 1 + 0.02 * t,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: child,
+                    ),
+                  );
+                },
+                child: child,
+              );
+            },
             itemBuilder: (context, index) => _buildMemoItem(
               provider,
               items[index],
@@ -1984,8 +1978,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 right: 16,
                 bottom: _kFabBottomOffset,
                 child: FloatingActionButton(
-                  backgroundColor:
-                      isDarkMode ? Color(0xFF3B2E1E) : Colors.amber,
+                  backgroundColor: isDarkMode
+                      ? Color(0xFF3B2E1E)
+                      : Colors.amber,
                   onPressed: () async {
                     final newMemo = await provider.createNewMemo();
                     if (context.mounted) {
@@ -2013,10 +2008,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 bottom: 0,
                 child: SyncProgressBar(
                   title: switch (provider.syncPhase) {
-                    SyncPhase.reading =>
-                      AppLocalizations.of(context)!.syncPhaseReading,
-                    SyncPhase.uploading =>
-                      AppLocalizations.of(context)!.syncPhaseUploading,
+                    SyncPhase.reading => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseReading,
+                    SyncPhase.uploading => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseUploading,
+                    SyncPhase.downloadingPhotos => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseReceivingPhotos,
+                    SyncPhase.uploadingPhotos => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseSendingPhotos,
                     SyncPhase.idle => AppLocalizations.of(context)!.syncingNow,
                   },
                   done: _syncDone,
