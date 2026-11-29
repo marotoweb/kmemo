@@ -19,6 +19,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
 
 ### 🐛 Fixes
+- [CI] **The workflows use Node 24 actions:** `actions/checkout` and `actions/upload-artifact` moved to v5, which removes the runner warning about the deprecated Node 20 runtime.
 - [All] **The sync progress names the images:** the card said "reading the notes" twice in a row. It says "receiving the images" and "sending the images".
 - [All] **An image added to a note is uploaded right away:** it used to wait for an app restart.
 - [All] **An image removed on another device, while this one was offline, comes back:** the returning device uploads it again, so the note never points at a missing file.
