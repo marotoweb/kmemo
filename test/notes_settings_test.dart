@@ -71,8 +71,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(themeProvider.imageResizeMode, ImageResizeMode.never);
 
+    // Unused photos wait 24 hours by default, and the choice is stored.
+    expect(find.text('Delete unused photos'), findsOneWidget);
+    expect(find.text('24 hours'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('24 hours'), 200);
+    await tester.tap(find.text('24 hours'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('7 days').last);
+    await tester.pumpAndSettle();
+    expect(themeProvider.imageOrphanRetention, ImageOrphanRetention.week);
+
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('image_max_side'), 1280);
     expect(prefs.getString('image_resize_mode'), 'never');
+    expect(prefs.getInt(kImageOrphanRetentionDaysKey), 7);
   });
 }

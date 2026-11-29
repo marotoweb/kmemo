@@ -138,6 +138,41 @@ class NotesSettingsScreen extends StatelessWidget {
                     },
                   ),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  title: Text(l10n.imageOrphanRetention),
+                  subtitle: Text(
+                    l10n.imageOrphanRetentionSubtitle,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  trailing: DropdownButton<ImageOrphanRetention>(
+                    value: themeProvider.imageOrphanRetention,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      DropdownMenuItem(
+                        value: ImageOrphanRetention.never,
+                        child: Text(l10n.imageOrphanRetentionNever),
+                      ),
+                      DropdownMenuItem(
+                        value: ImageOrphanRetention.day,
+                        child: Text(l10n.imageOrphanRetentionDay),
+                      ),
+                      DropdownMenuItem(
+                        value: ImageOrphanRetention.week,
+                        child: Text(l10n.imageOrphanRetentionWeek),
+                      ),
+                      DropdownMenuItem(
+                        value: ImageOrphanRetention.month,
+                        child: Text(l10n.imageOrphanRetentionMonth),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        themeProvider.setImageOrphanRetention(value);
+                      }
+                    },
+                  ),
+                ),
               ],
             ),
           ),

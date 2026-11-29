@@ -1672,6 +1672,42 @@ abstract class AppLocalizations {
   /// **'Nunca reduzir'**
   String get imageResizeNever;
 
+  /// No description provided for @imageOrphanRetention.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar fotos não usadas'**
+  String get imageOrphanRetention;
+
+  /// No description provided for @imageOrphanRetentionSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só depois de uma sincronização completa e quando nenhuma nota a usa. A foto fica no servidor até esse prazo.'**
+  String get imageOrphanRetentionSubtitle;
+
+  /// No description provided for @imageOrphanRetentionNever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca'**
+  String get imageOrphanRetentionNever;
+
+  /// No description provided for @imageOrphanRetentionDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'24 horas'**
+  String get imageOrphanRetentionDay;
+
+  /// No description provided for @imageOrphanRetentionWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'7 dias'**
+  String get imageOrphanRetentionWeek;
+
+  /// No description provided for @imageOrphanRetentionMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'30 dias'**
+  String get imageOrphanRetentionMonth;
+
   /// No description provided for @resizeImageTitle.
   ///
   /// In pt, this message translates to:

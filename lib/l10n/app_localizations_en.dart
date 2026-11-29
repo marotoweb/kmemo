@@ -889,6 +889,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageResizeNever => 'Never resize';
 
   @override
+  String get imageOrphanRetention => 'Delete unused photos';
+
+  @override
+  String get imageOrphanRetentionSubtitle =>
+      'Only after a full sync and when no note uses it. The photo stays on the server until then.';
+
+  @override
+  String get imageOrphanRetentionNever => 'Never';
+
+  @override
+  String get imageOrphanRetentionDay => '24 hours';
+
+  @override
+  String get imageOrphanRetentionWeek => '7 days';
+
+  @override
+  String get imageOrphanRetentionMonth => '30 days';
+
+  @override
   String get resizeImageTitle => 'Large image';
 
   @override
