@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
-/// What went wrong while importing a photo.
+/// What went wrong while importing an image.
 enum ImageAttachmentError { unsupported, tooLarge, unreadable }
 
 class ImageAttachmentException implements Exception {
@@ -31,7 +31,7 @@ class ImageProbe {
   final bool isPng;
 }
 
-/// A photo already stored inside the app.
+/// An image already stored inside the app.
 class ImportedImage {
   const ImportedImage({
     required this.relativePath,
@@ -47,7 +47,7 @@ class ImportedImage {
   final int height;
 }
 
-/// Imports photos into the app: validates, sanitises with a re-encode and
+/// Imports images into the app: validates, sanitises with a re-encode and
 /// stores the result with a thumbnail.
 ///
 /// Every image is decoded and re-encoded even when it is not resized: the
@@ -118,11 +118,11 @@ class ImageAttachmentService {
     return null;
   }
 
-  /// Stores a photo downloaded from the remote storage, with its thumbnail.
+  /// Stores an image downloaded from the remote storage, with its thumbnail.
   ///
   /// [relativePath] is the value the note already carries, so the file lands
   /// exactly where the note looks for it. This matters for a duplicate or a
-  /// conflict copy: their paths keep the folder of the note the photo was
+  /// conflict copy: their paths keep the folder of the note the image was
   /// imported for, which is not their own uuid. Writing the file under the
   /// note's own uuid would leave the reference pointing at nothing and the
   /// download would repeat on every cycle.
@@ -164,20 +164,20 @@ class ImageAttachmentService {
         decoded.clear();
       }
     } catch (_) {
-      // A photo without a thumbnail is still shown by the viewer.
+      // An image without a thumbnail is still shown by the viewer.
     }
     return stored;
   }
 
-  /// Raw bytes of a stored photo, for the upload.
+  /// Raw bytes of a stored image, for the upload.
   Future<Uint8List> readStored(String stored) async {
     return File(resolve(stored)).readAsBytes();
   }
 
-  /// Validates, re-encodes and stores the photo of [sourcePath].
+  /// Validates, re-encodes and stores the image of [sourcePath].
   ///
   /// [resize] is decided by the caller from the settings and from the dialog,
-  /// so this method never asks anything. When the photo fits the maximum side
+  /// so this method never asks anything. When the image fits the maximum side
   /// the value is ignored.
   Future<ImportedImage> import({
     required String sourcePath,
@@ -189,7 +189,7 @@ class ImageAttachmentService {
     final probe = _probeBytes(bytes);
     final isPng = probe.isPng;
 
-    // The header is not a reliable shape for a rotated photo, so the decoder
+    // The header is not a reliable shape for a rotated image, so the decoder
     // gets one side only and the maximum is enforced on the decoded image.
     final decoded = await _decode(bytes, maxSide: resize ? maxSide : null);
     try {
@@ -235,7 +235,7 @@ class ImageAttachmentService {
     }
   }
 
-  /// Removes the photo and its thumbnail.
+  /// Removes the image and its thumbnail.
   Future<void> delete(String stored) async {
     for (final file in <String>[resolve(stored), thumbnailPath(stored)]) {
       try {
@@ -276,7 +276,7 @@ class ImageAttachmentService {
     if (decoder == null || info == null) {
       throw const ImageAttachmentException(ImageAttachmentError.unsupported);
     }
-    // Animated files are rejected: a note photo is a still image, and the
+    // Animated files are rejected: a note image is a still image, and the
     // re-encode would silently keep only the first frame.
     if (info.numFrames > 1) {
       throw const ImageAttachmentException(ImageAttachmentError.unsupported);
@@ -285,7 +285,7 @@ class ImageAttachmentService {
       throw const ImageAttachmentException(ImageAttachmentError.tooLarge);
     }
 
-    // The header keeps the stored shape, which a rotated photo transposes. The
+    // The header keeps the stored shape, which a rotated image transposes. The
     // engine applies that rotation when it decodes, so the probe reports the
     // shape the user sees and the dialog can name the real dimensions.
     var width = info.width;
@@ -313,9 +313,9 @@ class ImageAttachmentService {
   /// aspect ratio.
   ///
   /// Only one side is given to the engine: with both, it scales the image to
-  /// exactly those dimensions, and a rotated photo, whose decoded shape is the
+  /// exactly those dimensions, and a rotated image, whose decoded shape is the
   /// transpose of its header, comes out stretched. The single side is the
-  /// width; a portrait photo can still exceed [maxSide] on the height, so the
+  /// width; a portrait image can still exceed [maxSide] on the height, so the
   /// result is reduced once more after the decode.
   ///
   /// [maxSide] null keeps the original resolution.

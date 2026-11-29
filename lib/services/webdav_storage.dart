@@ -704,7 +704,7 @@ class WebDAVStorage extends StorageRepository {
 
   bool _attachmentFolderReady = false;
 
-  /// Folder that holds the photo files, inside the notes folder.
+  /// Folder that holds the image files, inside the notes folder.
   ///
   /// A subfolder keeps the notes listing clean: it is one entry, and the
   /// `.json` filter ignores it.
@@ -803,7 +803,7 @@ class WebDAVStorage extends StorageRepository {
       Uri.parse('$_baseWithSlash$_attachmentFolderPath/'),
       headers: {..._authHeaders(), 'Depth': '1'},
     );
-    // 404: no photo was ever uploaded to this folder.
+    // 404: no image was ever uploaded to this folder.
     if (response.statusCode == 404) return const [];
     if (response.statusCode != 207 && response.statusCode != 200) {
       throw Exception(

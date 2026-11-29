@@ -841,11 +841,11 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     );
   }
 
-  /// Imports one photo picked from the camera or the gallery.
+  /// Imports one image picked from the camera or the gallery.
   ///
-  /// The photo is validated and re-encoded by [ImageAttachmentService]; the
+  /// The image is validated and re-encoded by [ImageAttachmentService]; the
   /// resize decision comes from the image settings, and "ask" shows the
-  /// confirmation dialog only for a photo larger than the maximum side.
+  /// confirmation dialog only for an image larger than the maximum side.
   Future<void> _pickImage(ImageSourceKind source) async {
     if (_isImportingImage) return;
     final l10n = AppLocalizations.of(context)!;
@@ -2500,7 +2500,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                     onTap: () async {
                       // The file is not deleted here: a conflict copy or a
                       // duplicate may share this exact id, and the other note
-                      // would lose its photo. The sync sweep deletes it once no
+                      // would lose its image. The sync sweep deletes it once no
                       // note references it any more.
                       setState(() => _imageAttachments.removeAt(index));
                       await _persistData();

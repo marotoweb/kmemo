@@ -90,9 +90,9 @@ class MemoProvider extends ChangeNotifier {
   /// Whether the attachment rows were created from the notes already stored.
   bool _attachmentsAdopted = false;
 
-  /// Creates the attachment rows for the photos the notes already reference.
+  /// Creates the attachment rows for the images the notes already reference.
   ///
-  /// Runs once per app run, at the start of the first cycle: a photo imported
+  /// Runs once per app run, at the start of the first cycle: an image imported
   /// before the rows existed (or after a database restore) is uploaded once and
   /// becomes visible to the reference sweep, instead of looking like an orphan
   /// or never reaching the other device. It is deliberately not started from
@@ -392,9 +392,9 @@ class MemoProvider extends ChangeNotifier {
             .go();
       }
 
-      // A photo added to the note gets its sync row here, so the cycle the edit
+      // An image added to the note gets its sync row here, so the cycle the edit
       // schedules uploads it. The startup backfill runs once per app run, so
-      // without this a photo added afterwards stayed unknown to the upload pass
+      // without this an image added afterwards stayed unknown to the upload pass
       // and waited for a restart (the file looked pending forever).
       for (final path in attachmentPathsFromJson(
         updatedMemo.imageAttachments,
@@ -595,7 +595,7 @@ class MemoProvider extends ChangeNotifier {
     // Rate-limit guard (ignored if force=true)
     if (!force && !storage.syncAllowed) return 0;
 
-    // Photos imported before the attachment rows existed are adopted once,
+    // Images imported before the attachment rows existed are adopted once,
     // before the plan, so the cycle can upload them and the sweep can see them.
     await _adoptStoredAttachments();
 
@@ -986,9 +986,9 @@ class MemoProvider extends ChangeNotifier {
     _syncPhase = SyncPhase.uploading;
     processed = 0;
     total = toUpload.length;
-    // Photos of the notes published in this cycle: their remote file may have
+    // Images of the notes published in this cycle: their remote file may have
     // been deleted by another device's sweep, and the note now points at it.
-    final publishedPhotoIds = <String>{};
+    final publishedImageIds = <String>{};
     reportProgress();
     _syncLog(
       '[MemoProvider] plan: ${toUpload.length} upload, '
@@ -1008,7 +1008,7 @@ class MemoProvider extends ChangeNotifier {
         final remoteId = await storage.uploadMemo(memo, blocks);
         for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
           final attachmentId = attachmentIdFromPath(path);
-          if (attachmentId.isNotEmpty) publishedPhotoIds.add(attachmentId);
+          if (attachmentId.isNotEmpty) publishedImageIds.add(attachmentId);
         }
 
         // Record the payload that was just written even if the note changed
@@ -1088,17 +1088,17 @@ class MemoProvider extends ChangeNotifier {
         pendingOverwrite.length + (toOverwrite.length - replaced);
 
     // ---------------------------------------------------------------
-    // ATTACHMENTS: publish the new photo files, fetch the missing ones and
+    // ATTACHMENTS: publish the new image files, fetch the missing ones and
     // delete what no note references any more.
     // ---------------------------------------------------------------
-    // Wrapped so an unexpected failure in the photo pass can never abort the
+    // Wrapped so an unexpected failure in the image pass can never abort the
     // cycle with the progress phase still marked as running.
     var attachmentFailures = 0;
     try {
       attachmentFailures = await _syncAttachments(
         storage,
         onProgress: onProgress,
-        publishedPhotoIds: publishedPhotoIds,
+        publishedImageIds: publishedImageIds,
       );
     } catch (e) {
       _syncLog('[MemoProvider] attachments: sync failed ($e)');
@@ -1129,7 +1129,7 @@ class MemoProvider extends ChangeNotifier {
     return decryptionFailures;
   }
 
-  /// Publishes the new photo files and fetches the ones this device misses.
+  /// Publishes the new image files and fetches the ones this device misses.
   ///
   /// Returns the number of files that could not be read (a missing passphrase
   /// or a corrupted file), which also tells the sweep that the reference set of
@@ -1137,7 +1137,7 @@ class MemoProvider extends ChangeNotifier {
   Future<int> _syncAttachments(
     StorageRepository storage, {
     void Function(int done, int total)? onProgress,
-    Set<String> publishedPhotoIds = const {},
+    Set<String> publishedImageIds = const {},
   }) async {
     if (!storage.supportsAttachments) return 0;
 
@@ -1148,7 +1148,7 @@ class MemoProvider extends ChangeNotifier {
     );
     // Nothing to publish and nothing to fetch: leave the filesystem alone. The
     // path provider call is the expensive part of this pass, and a library
-    // without photos must not pay for it on every sync.
+    // without images must not pay for it on every sync.
     if (known.isEmpty && !hasReferences) return 0;
 
     final service = ImageAttachmentService();
@@ -1175,14 +1175,14 @@ class MemoProvider extends ChangeNotifier {
         final id = attachmentIdFromPath(path);
         if (id.isEmpty) continue;
         if (await File(service.resolve(path)).exists()) continue;
-        // Two notes can share a photo (a duplicate or a conflict copy): the
+        // Two notes can share an image (a duplicate or a conflict copy): the
         // file is downloaded once, not once per reference.
         if (!alreadyQueued.add(id)) continue;
         missing.add((memoUuid: memo.uuid, attachmentId: id, path: path));
       }
     }
 
-    _syncPhase = SyncPhase.downloadingPhotos;
+    _syncPhase = SyncPhase.downloadingImages;
     var done = 0;
     onProgress?.call(0, missing.length);
     for (final item in missing) {
@@ -1207,7 +1207,7 @@ class MemoProvider extends ChangeNotifier {
         }
         // Stored where the note already points, not under the note's own
         // uuid: a duplicate or a conflict copy keeps the folder of the note
-        // the photo was imported for.
+        // the image was imported for.
         final stored = await service.storeDownloaded(
           relativePath: item.path,
           bytes: bytes,
@@ -1248,11 +1248,11 @@ class MemoProvider extends ChangeNotifier {
       onProgress?.call(done, missing.length);
     }
 
-    // ---- Repair the photos of the notes just published ----
+    // ---- Repair the images of the notes just published ----
     // The remote file may have been deleted by another device's sweep while
-    // this one kept the note. Without this, the note would reference a photo
+    // this one kept the note. Without this, the note would reference an image
     // that only exists here, and every other device would show a broken slot.
-    await _restorePublishedPhotos(storage, publishedPhotoIds);
+    await _restorePublishedImages(storage, publishedImageIds);
 
     // ---- Upload ----
     // A file whose remote copy was written with a different encryption setting
@@ -1262,7 +1262,7 @@ class MemoProvider extends ChangeNotifier {
       _db.attachmentSync,
     )..where((t) => t.isUploaded.equals(false))).get();
 
-    _syncPhase = SyncPhase.uploadingPhotos;
+    _syncPhase = SyncPhase.uploadingImages;
     done = 0;
     onProgress?.call(0, pending.length);
     for (final row in pending) {
@@ -1315,18 +1315,18 @@ class MemoProvider extends ChangeNotifier {
     return failures;
   }
 
-  /// Puts back the photos of the notes published in this cycle that the server
+  /// Puts back the images of the notes published in this cycle that the server
   /// no longer holds.
   ///
-  /// One listing, only when a note with photos was uploaded: the sweep of
+  /// One listing, only when a note with images was uploaded: the sweep of
   /// another device may have deleted the file during this one's offline
   /// period, and the note that still references it must not point at nothing.
   /// A file this device never published is left to the normal pass.
-  Future<void> _restorePublishedPhotos(
+  Future<void> _restorePublishedImages(
     StorageRepository storage,
-    Set<String> publishedPhotoIds,
+    Set<String> publishedImageIds,
   ) async {
-    if (publishedPhotoIds.isEmpty) return;
+    if (publishedImageIds.isEmpty) return;
     final remoteIds = <String>{};
     try {
       for (final info in await storage.listRemoteAttachments()) {
@@ -1338,7 +1338,7 @@ class MemoProvider extends ChangeNotifier {
       _syncLog('[MemoProvider] attachment repair: cannot list: $e');
       return;
     }
-    for (final id in publishedPhotoIds) {
+    for (final id in publishedImageIds) {
       if (remoteIds.contains(id)) continue;
       await _db.markAttachmentForUpload(id);
       _syncLog(
@@ -1348,11 +1348,11 @@ class MemoProvider extends ChangeNotifier {
     }
   }
 
-  /// Deletes the photo files no note references any more.
+  /// Deletes the image files no note references any more.
   ///
   /// [complete] is false when the cycle could not read a note (or left one
   /// waiting for a decision): the reference set would then be incomplete, and
-  /// deleting on it would destroy a photo another device still uses.
+  /// deleting on it would destroy an image another device still uses.
   ///
   /// A file is only deleted after it stayed unreferenced for the configured
   /// delay (Settings, Notes, Images), which covers a device that has not synced
@@ -1456,7 +1456,7 @@ class MemoProvider extends ChangeNotifier {
     return deleted;
   }
 
-  /// Deletes every photo no note uses, ignoring the configured delay.
+  /// Deletes every image no note uses, ignoring the configured delay.
   ///
   /// The manual cleanup in Settings, which is also how the sweep can be checked
   /// without waiting a day. Returns the number of files deleted, -1 when no
@@ -1584,10 +1584,10 @@ class MemoProvider extends ChangeNotifier {
   ) async {
     if (storage.encryptionEnabled) return;
     final stored = await storage.adoptEncryption(passphrase);
-    // The folder is encrypted from now on: mark the tombstones and the photo
+    // The folder is encrypted from now on: mark the tombstones and the image
     // files for rewriting too, so anything written while the backend had no
     // passphrase is replaced by an encrypted copy on the next cycle (same rule
-    // as the settings change). Leaving a photo plain would publish it.
+    // as the settings change). Leaving an image plain would publish it.
     await _db.customStatement('UPDATE sync_tombstones SET is_uploaded = 0');
     await _db.customStatement('UPDATE attachment_sync SET is_uploaded = 0');
     _syncLog(
@@ -1840,7 +1840,7 @@ class MemoProvider extends ChangeNotifier {
       // tombstone published by a backend configured without a passphrase stays
       // in plain text inside an encrypted folder.
       await _db.customStatement('UPDATE sync_tombstones SET is_uploaded = 0');
-      // The photo files belong to the previous destination as well: the new
+      // The image files belong to the previous destination as well: the new
       // backend or folder has no copies of them.
       await _db.customStatement('UPDATE attachment_sync SET is_uploaded = 0');
     });
@@ -2047,4 +2047,4 @@ class _PassphraseSession {
 }
 
 /// Which part of a cycle is running, for the progress card.
-enum SyncPhase { idle, reading, uploading, downloadingPhotos, uploadingPhotos }
+enum SyncPhase { idle, reading, uploading, downloadingImages, uploadingImages }

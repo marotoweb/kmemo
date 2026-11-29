@@ -57,7 +57,7 @@ class RemoteMemoInfo {
   });
 }
 
-/// A photo file stored next to the notes.
+/// An image file stored next to the notes.
 class RemoteAttachmentInfo {
   /// Backend id of the file: a path on WebDAV, a file id on kDrive.
   final String remoteFileId;
@@ -211,13 +211,13 @@ abstract class StorageRepository {
   Future<RemoteMemo?> downloadMemo(String remoteFileId);
 
   // ---------------------------------------------------------------------
-  // Attachments (photo files)
+  // Attachments (image files)
   // ---------------------------------------------------------------------
 
   /// Whether the backend stores attachment files next to the notes.
   ///
   /// The files live in an `attachments` folder inside the notes folder, so a
-  /// backend that can write a note can write a photo too.
+  /// backend that can write a note can write an image too.
   bool get supportsAttachments => true;
 
   /// Uploads (or overwrites) the attachment [attachmentId] with [bytes].

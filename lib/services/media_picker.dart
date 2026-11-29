@@ -6,10 +6,10 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Where a photo comes from.
+/// Where an image comes from.
 enum ImageSourceKind { camera, gallery }
 
-/// Picks one photo from the camera or the system picker.
+/// Picks one image from the camera or the system picker.
 ///
 /// No permission is requested by the app: on Android the camera is opened by
 /// the system camera app and the gallery by the system photo picker, and on the

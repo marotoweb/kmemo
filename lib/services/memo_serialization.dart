@@ -119,11 +119,11 @@ List<int> encodeTombstone(
   );
 }
 
-/// Encodes an attachment file (a photo) for the remote storage.
+/// Encodes an attachment file (an image) for the remote storage.
 ///
 /// Same rule as the note payload: an encrypted folder never receives a plain
 /// file, and a missing passphrase fails the upload instead of publishing the
-/// photo. A plain file is written as it is, so a reader can sniff its format
+/// image. A plain file is written as it is, so a reader can sniff its format
 /// from the header.
 List<int> encodeAttachment(
   List<int> bytes, {

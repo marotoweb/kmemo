@@ -1042,8 +1042,8 @@ class KDriveStorage extends StorageRepository {
 
   /// Last listing of the attachments folder, with its age.
   ///
-  /// A sync downloads every missing photo of every note, and kDrive resolves a
-  /// download by file id, not by name: without this cache each photo would cost
+  /// A sync downloads every missing image of every note, and kDrive resolves a
+  /// download by file id, not by name: without this cache each image would cost
   /// an extra listing against the 60 requests per minute limit.
   List<Map<String, dynamic>>? _attachmentsListing;
   DateTime? _attachmentsListingAt;

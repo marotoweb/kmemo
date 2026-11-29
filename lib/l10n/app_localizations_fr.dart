@@ -344,10 +344,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncPhaseUploading => 'Envoi des notes';
 
   @override
-  String get syncPhaseReceivingPhotos => 'Réception des images';
+  String get syncPhaseReceivingImages => 'Réception des images';
 
   @override
-  String get syncPhaseSendingPhotos => 'Envoi des images';
+  String get syncPhaseSendingImages => 'Envoi des images';
 
   @override
   String syncUndecryptableNotes(int count) {

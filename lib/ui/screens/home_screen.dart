@@ -2014,12 +2014,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     SyncPhase.uploading => AppLocalizations.of(
                       context,
                     )!.syncPhaseUploading,
-                    SyncPhase.downloadingPhotos => AppLocalizations.of(
+                    SyncPhase.downloadingImages => AppLocalizations.of(
                       context,
-                    )!.syncPhaseReceivingPhotos,
-                    SyncPhase.uploadingPhotos => AppLocalizations.of(
+                    )!.syncPhaseReceivingImages,
+                    SyncPhase.uploadingImages => AppLocalizations.of(
                       context,
-                    )!.syncPhaseSendingPhotos,
+                    )!.syncPhaseSendingImages,
                     SyncPhase.idle => AppLocalizations.of(context)!.syncingNow,
                   },
                   done: _syncDone,

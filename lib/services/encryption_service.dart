@@ -99,7 +99,7 @@ class EncryptionService {
   }
 
   // ---------------------------------------------------------------------
-  // Binary payloads (photo attachments)
+  // Binary payloads (image attachments)
   // ---------------------------------------------------------------------
 
   /// Header of an encrypted attachment file.

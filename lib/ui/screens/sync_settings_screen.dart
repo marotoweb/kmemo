@@ -1519,12 +1519,12 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                         SyncPhase.uploading => AppLocalizations.of(
                           context,
                         )!.syncPhaseUploading,
-                        SyncPhase.downloadingPhotos => AppLocalizations.of(
+                        SyncPhase.downloadingImages => AppLocalizations.of(
                           context,
-                        )!.syncPhaseReceivingPhotos,
-                        SyncPhase.uploadingPhotos => AppLocalizations.of(
+                        )!.syncPhaseReceivingImages,
+                        SyncPhase.uploadingImages => AppLocalizations.of(
                           context,
-                        )!.syncPhaseSendingPhotos,
+                        )!.syncPhaseSendingImages,
                         SyncPhase.idle => AppLocalizations.of(
                           context,
                         )!.syncingNow,

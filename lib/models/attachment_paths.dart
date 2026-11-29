@@ -7,7 +7,7 @@ import 'dart:convert';
 /// A stored value is a path relative to the app support folder,
 /// `attachments/<memoUuid>/<attachmentId>.jpg` (or `.png`). The attachment id
 /// is the file name without the extension: it is what identifies the file on
-/// the remote storage (`<attachmentId>.kmemo`), so two notes that share a photo
+/// the remote storage (`<attachmentId>.kmemo`), so two notes that share an image
 /// (a duplicate or a conflict copy) point at the same remote file.
 ///
 /// Kept free of `dart:io` and `dart:ui` so the database and the sync can use it

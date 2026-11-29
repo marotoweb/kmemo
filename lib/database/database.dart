@@ -126,13 +126,13 @@ class SyncTombstones extends Table {
 
 /// Attachment files this device knows about.
 ///
-/// A photo is stored as a file next to the database and as a path inside the
+/// An image is stored as a file next to the database and as a path inside the
 /// note's `imageAttachments` list, but the note payload is not enough to sync
 /// it: the binary needs its own upload state. One row per attachment file, not
 /// per note, because a duplicate or a conflict copy shares the same file.
 ///
 /// There is deliberately no foreign key to [Memos]: the row has to outlive the
-/// note (a permanently deleted note keeps its photos until the reference
+/// note (a permanently deleted note keeps its images until the reference
 /// sweep is sure no other device still uses them), and the same id is shared by
 /// several notes.
 class AttachmentSync extends Table {
@@ -181,7 +181,7 @@ class AppDatabase extends _$AppDatabase {
   @override
   // v6 adds the remote sync bookkeeping columns; v7 adds the tombstones that
   // make a permanent deletion propagate to the other devices; v8 adds the
-  // attachment rows that let the photo files sync and be swept.
+  // attachment rows that let the image files sync and be swept.
   int get schemaVersion => 8;
 
   @override
@@ -418,7 +418,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Inserts a row for an attachment that is not known yet.
   ///
-  /// Called at startup for every path the notes already store, so a photo
+  /// Called at startup for every path the notes already store, so an image
   /// imported before this table existed is uploaded once instead of looking
   /// like an orphan to the sweep.
   Future<void> insertAttachmentRowIfMissing({

@@ -181,7 +181,7 @@ class NotesSettingsScreen extends StatelessWidget {
                     l10n.imageCleanupNowSubtitle,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  onTap: () => _cleanupUnusedPhotos(context, l10n),
+                  onTap: () => _cleanupUnusedImages(context, l10n),
                 ),
               ],
             ),
@@ -191,12 +191,12 @@ class NotesSettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Deletes the photos no note uses, right away.
+  /// Deletes the images no note uses, right away.
   ///
   /// The automatic sweep waits for the configured delay; this action is the way
   /// to free the space at once, and the way to check the cleanup without
   /// waiting a day. It asks first: the deletion cannot be undone.
-  Future<void> _cleanupUnusedPhotos(
+  Future<void> _cleanupUnusedImages(
     BuildContext context,
     AppLocalizations l10n,
   ) async {

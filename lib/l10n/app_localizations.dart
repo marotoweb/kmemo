@@ -742,17 +742,17 @@ abstract class AppLocalizations {
   /// **'A enviar as notas'**
   String get syncPhaseUploading;
 
-  /// No description provided for @syncPhaseReceivingPhotos.
+  /// No description provided for @syncPhaseReceivingImages.
   ///
   /// In pt, this message translates to:
   /// **'A receber as imagens'**
-  String get syncPhaseReceivingPhotos;
+  String get syncPhaseReceivingImages;
 
-  /// No description provided for @syncPhaseSendingPhotos.
+  /// No description provided for @syncPhaseSendingImages.
   ///
   /// In pt, this message translates to:
   /// **'A enviar as imagens'**
-  String get syncPhaseSendingPhotos;
+  String get syncPhaseSendingImages;
 
   /// No description provided for @syncUndecryptableNotes.
   ///

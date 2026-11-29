@@ -2,20 +2,20 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// What to do with a photo that is larger than the configured maximum.
+/// What to do with an image that is larger than the configured maximum.
 enum ImageResizeMode { ask, always, never }
 
-/// SharedPreferences key holding the delay, in days, before a photo no note
+/// SharedPreferences key holding the delay, in days, before an image no note
 /// references any more is deleted.
 ///
 /// Written by [ThemeProvider] and read by the sync sweep, so the two never
 /// disagree about the key name. `0` means "never delete".
 const String kImageOrphanRetentionDaysKey = 'image_orphan_retention_days';
 
-/// How long an unused photo waits before it is deleted from the server and the
+/// How long an unused image waits before it is deleted from the server and the
 /// device.
 ///
-/// The sweep builds its reference set from what this device can see, so a photo
+/// The sweep builds its reference set from what this device can see, so an image
 /// that looks unused here may still be used by a note another device has not
 /// uploaded yet. The delay is what keeps that case from deleting the file.
 enum ImageOrphanRetention {
