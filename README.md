@@ -24,7 +24,7 @@
 - **Offline-first persistence:** All data management is local through SQLite (via Drift), ensuring instant speed and absolute privacy.
 - **Automatic dark theme (Dark Mode):** Full, dynamic support adapted to system settings, including dark, deep and desaturated color palettes for note and card backgrounds across all views.
 - **Reactive ecosystem:** Uses `Provider` combined with native Drift streams for real-time updates in the UI and the home screen widget.
-- **Home screen widget (4×3):** Native Android widget that shows the latest notes directly on the home screen, with a colored background per note, text preview and checkbox icons for lists. Background and card transparency can be adjusted in Settings → Widgets.
+- **Home screen widget (4×3):** Native Android widget that shows the latest notes directly on the home screen, with a colored background per note, the note's image strip, text preview and checkbox icons for lists. It is limited to a preview of the first 30 notes; the full list is in the app. Background and card transparency can be adjusted in Settings → Widgets.
 - **Internationalization:** Support for Portuguese, English, French, German, Italian and Spanish, with a "System" option to follow the device language.
 - **Text sharing:** Receives text shared from other apps (Share Plus) and automatically creates a new note, or shares your notes with external apps.
 - **Empty note rejection:** Notes created but left empty are automatically deleted on exit, avoiding the accumulation of empty notes.
@@ -104,8 +104,9 @@ The app organizes persistence through two relational tables with automatic casca
 The native Android widget shows active notes directly on the home screen:
 
 - **Size:** 4×3 cells.
-- **Content:** Note title and content preview.
-- **Ordering:** follows the home list order — pinned notes first, then the selected sort mode.
+- **Content:** Note title, content preview and the note's image strip at the top of the card.
+- **Ordering:** follows the home list order: pinned notes first, then the selected sort mode.
+- **Limit:** a preview of the first 30 notes; the full list is in the app.
 - **Colors:** Each card uses the background color defined for each note, respecting the color palette of each theme defined in Settings (Light and Dark). The widget window uses its own background color, so neutral cards never blend into it.
 - **Transparency:** Settings → Widgets has two sliders for the widget window background and the cards (0% = fully opaque, 100% = fully transparent). Adjustments are debounced, so the widget is rebuilt once the value settles.
 - **Editing:** Tapping a note in the widget opens the app in edit mode for the selected note.

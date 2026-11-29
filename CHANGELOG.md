@@ -7,14 +7,15 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
-## Unreleased
+## 0.4.0
 
 ### ✨ New
 - [All] **Images in notes:** attach an image from the camera or the gallery. Large ones can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Notes, Images.
 - [All] **Images sync with their note:** each image travels next to its note and is encrypted like it when a passphrase is set. Removing an image from one note no longer deletes the file while another copy still uses it.
 - [All] **Unused images are cleaned up:** Settings, Notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" does it at once. The cleanup waits for a complete sync, so an offline device can still publish the note that uses the image.
+- [All] **The images need this version on both devices:** an older kMemo shows the note without its pictures, and the files arrive when it is updated.
 - [All] **Images at the top of the home card:** a note with images shows them above the title: one fills the card width, several share it as small previews, and the rest are summed up in a "+N". The background image stays behind the text.
-- [Android] **The widget ends with "See more":** it lists the first 30 notes, pinned ones first, and the last row opens the app on the home screen.
+- [Android] **The widget previews the first 30 notes:** pinned ones come first, and the full list stays in the app.
 - [Android] **The widget shows the images too:** each widget card opens with the same strip, with the text below it.
 - [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
 
