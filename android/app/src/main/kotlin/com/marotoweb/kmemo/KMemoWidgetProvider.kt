@@ -251,6 +251,12 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         // title and preview text stay fully opaque.
         views.setFloat(R.id.widget_item_bg, "setAlpha", cardOpacity)
 
+        views.setInt(
+            R.id.widget_item_image,
+            "setBackgroundResource",
+            R.drawable.widget_image_clip
+        )
+        views.setBoolean(R.id.widget_item_image, "setClipToOutline", true)
         if (hasImage) {
             if (stripBitmap != null) {
                 views.setImageViewBitmap(R.id.widget_item_image, stripBitmap)

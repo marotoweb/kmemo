@@ -83,6 +83,12 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             views.setTextColor(R.id.widget_item_title, titleColor)
             views.setTextColor(R.id.widget_item_preview, previewColor)
 
+            views.setInt(
+                R.id.widget_item_image,
+                "setBackgroundResource",
+                R.drawable.widget_image_clip
+            )
+            views.setBoolean(R.id.widget_item_image, "setClipToOutline", true)
             if (hasImage) {
                 if (stripBitmap != null) {
                     views.setImageViewBitmap(R.id.widget_item_image, stripBitmap)

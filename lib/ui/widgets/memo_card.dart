@@ -397,44 +397,53 @@ class _CardImagesPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    // The card also clips its content, but the strip gets its own rounded top
+    // corners so it does not depend on the decoration's clip behaviour.
+    const topCorners = BorderRadius.vertical(top: Radius.circular(12));
     if (paths.length == 1) {
-      return SizedBox(
-        height: _singleHeight,
-        width: double.infinity,
-        child: _tile(paths.first, isDarkMode),
+      return ClipRRect(
+        borderRadius: topCorners,
+        child: SizedBox(
+          height: _singleHeight,
+          width: double.infinity,
+          child: _tile(paths.first, isDarkMode),
+        ),
       );
     }
 
     final visible = paths.take(_maxTiles).toList();
     final hidden = paths.length - visible.length;
-    return SizedBox(
-      height: _stripHeight,
-      child: Row(
-        children: [
-          for (var i = 0; i < visible.length; i++)
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _tile(visible[i], isDarkMode),
-                  if (i == visible.length - 1 && hidden > 0)
-                    ColoredBox(
-                      color: Colors.black54,
-                      child: Center(
-                        child: Text(
-                          '+$hidden',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+    return ClipRRect(
+      borderRadius: topCorners,
+      child: SizedBox(
+        height: _stripHeight,
+        child: Row(
+          children: [
+            for (var i = 0; i < visible.length; i++)
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _tile(visible[i], isDarkMode),
+                    if (i == visible.length - 1 && hidden > 0)
+                      ColoredBox(
+                        color: Colors.black54,
+                        child: Center(
+                          child: Text(
+                            '+$hidden',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
