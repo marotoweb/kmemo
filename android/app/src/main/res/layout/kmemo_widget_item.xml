@@ -21,6 +21,19 @@
         android:orientation="vertical"
         android:padding="12dp">
 
+        <!-- Image strip (one file composed on the Dart side). Hidden when the
+             note has no image; the wrapper height accounts for it. -->
+        <ImageView
+            android:id="@+id/widget_item_image"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginStart="-12dp"
+            android:layout_marginTop="-12dp"
+            android:layout_marginEnd="-12dp"
+            android:layout_marginBottom="8dp"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/widget_item_title"
             android:layout_width="match_parent"
