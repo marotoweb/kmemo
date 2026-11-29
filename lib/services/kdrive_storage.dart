@@ -10,6 +10,7 @@ import '../../database/database.dart';
 import 'encryption_service.dart';
 import '../../models/attachment_paths.dart';
 import 'memo_serialization.dart';
+import 'remote_http_client.dart';
 import 'secret_store.dart';
 import 'storage_repository.dart';
 
@@ -32,9 +33,19 @@ const String _defaultRemoteFolder = 'kmemo/notes';
 const Duration _minSyncInterval = Duration(seconds: 5);
 
 class KDriveStorage extends StorageRepository {
-  KDriveStorage({http.Client? client, FlutterSecureStorage? secureStorage})
-    : _client = client ?? http.Client(),
-      _secureStorage = SecretStore(secureStorage);
+  KDriveStorage({
+    http.Client? client,
+    FlutterSecureStorage? secureStorage,
+    this.requestTimeout = _defaultRequestTimeout,
+  }) : _client = TimeoutClient(
+         client ?? http.Client(),
+         timeout: requestTimeout,
+       ),
+       _secureStorage = SecretStore(secureStorage);
+
+  /// How long a request may wait for the server before it fails.
+  static const Duration _defaultRequestTimeout = Duration(seconds: 20);
+  final Duration requestTimeout;
 
   final http.Client _client;
   final SecretStore _secureStorage;

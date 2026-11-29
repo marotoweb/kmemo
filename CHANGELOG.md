@@ -17,6 +17,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **A sync button on the home screen:** the pull gesture follows a drag, so a touchscreen finger or a two-finger trackpad scroll starts it, while a mouse cannot drag the list. With only a mouse there was no manual sync. The top bar now has a cloud button that runs the same manual pass and reports how many notes were synced, or that everything is up to date.
 
 ### 🐛 Fixes
+- [All] **A server that does not answer is reported:** every sync request now gives up after 20 seconds. A closed port or a Synology account blocked after failed logins does not refuse the connection, it stays silent, so "Test connection" and the sync waited for minutes and looked frozen. They now say that the server did not answer.
 - [All] **Delete all app data also removes the diagnostics:** the sync log and the widget debug log stayed on the device after a full reset, although the action promises a fresh install. Both are deleted now.
 - [All] **The update dialog renders the release notes:** the notes come from the GitHub release body, so the dialog used to show their Markdown markers (`###`, `**`, `[...](...)`). Headings, bullets, bold and links are rendered now, a link opens in the browser, and the dialog uses almost the full width of the screen. The platform tags (`[All]`, `[Android]`, `[Desktop]`, `[CI]`) are hidden, since they only decide what reaches the store releases.
 

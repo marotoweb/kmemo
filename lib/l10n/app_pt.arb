@@ -464,6 +464,14 @@
   "webdavFolderLabel": "Pasta de destino",
   "webdavTestConnection": "Testar ligação",
   "webdavConnectionOk": "Ligação estabelecida",
+  "webdavConnectionTimeout": "O servidor não respondeu em {seconds} segundos. Confirma o endereço, a porta e se o serviço está acessível.",
+  "@webdavConnectionTimeout": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "webdavConnectionFailed": "Não foi possível ligar: {error}",
   "@webdavConnectionFailed": {
     "placeholders": {

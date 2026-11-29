@@ -255,6 +255,7 @@
   "webdavFolderLabel": "Carpeta de destino",
   "webdavTestConnection": "Probar conexión",
   "webdavConnectionOk": "Conexión establecida",
+  "webdavConnectionTimeout": "El servidor no respondió en {seconds} segundos. Comprueba la dirección, el puerto y que el servicio sea accesible.",
   "webdavConnectionFailed": "No se pudo conectar: {error}",
   "@webdavConnectionFailed": {
     "placeholders": {

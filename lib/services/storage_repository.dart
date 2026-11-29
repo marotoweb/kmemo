@@ -30,6 +30,20 @@ class RemoteHttpException implements Exception {
   String toString() => 'HTTP $statusCode: $body';
 }
 
+/// No response arrived within the configured time.
+///
+/// A closed port on the local network does not answer at all, so a request
+/// without a limit waits for the operating system timeout (minutes) and the
+/// app looks frozen.
+class RemoteTimeoutException implements Exception {
+  const RemoteTimeoutException(this.timeout);
+
+  final Duration timeout;
+
+  @override
+  String toString() => 'No response within ${timeout.inSeconds} seconds';
+}
+
 /// Result of remote note listing.
 class RemoteMemoInfo {
   final String remoteFileId;

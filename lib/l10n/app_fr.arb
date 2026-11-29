@@ -255,6 +255,7 @@
   "webdavFolderLabel": "Dossier de destination",
   "webdavTestConnection": "Tester la connexion",
   "webdavConnectionOk": "Connexion réussie",
+  "webdavConnectionTimeout": "Le serveur n'a pas répondu en {seconds} secondes. Vérifie l'adresse, le port et que le service est joignable.",
   "webdavConnectionFailed": "Impossible de se connecter : {error}",
   "@webdavConnectionFailed": {
     "placeholders": {

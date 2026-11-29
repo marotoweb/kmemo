@@ -1492,6 +1492,12 @@ abstract class AppLocalizations {
   /// **'Ligação estabelecida'**
   String get webdavConnectionOk;
 
+  /// No description provided for @webdavConnectionTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'O servidor não respondeu em {seconds} segundos. Confirma o endereço, a porta e se o serviço está acessível.'**
+  String webdavConnectionTimeout(int seconds);
+
   /// No description provided for @webdavConnectionFailed.
   ///
   /// In pt, this message translates to:

@@ -13,6 +13,7 @@ import '../database/database.dart';
 import '../models/attachment_paths.dart';
 import 'encryption_service.dart';
 import 'memo_serialization.dart';
+import 'remote_http_client.dart';
 import 'secret_store.dart';
 import 'storage_repository.dart';
 
@@ -51,9 +52,23 @@ String normalizeWebdavUrl(String input) {
 /// so a note can be moved between backends. Writes always overwrite the file:
 /// WebDAV has no version history, so there is nothing to clear afterwards.
 class WebDAVStorage extends StorageRepository {
-  WebDAVStorage({http.Client? client, FlutterSecureStorage? secureStorage})
-    : _client = client ?? http.Client(),
-      _secureStorage = SecretStore(secureStorage);
+  WebDAVStorage({
+    http.Client? client,
+    FlutterSecureStorage? secureStorage,
+    this.requestTimeout = _defaultRequestTimeout,
+  }) : _client = TimeoutClient(
+         client ?? http.Client(),
+         timeout: requestTimeout,
+       ),
+       _secureStorage = SecretStore(secureStorage);
+
+  /// How long a request may wait for the server before it fails.
+  ///
+  /// A closed or blocked port does not refuse the connection, it stays silent,
+  /// so without this the call waits for the operating system timeout and the
+  /// screen looks frozen.
+  static const Duration _defaultRequestTimeout = Duration(seconds: 20);
+  final Duration requestTimeout;
 
   final http.Client _client;
   final SecretStore _secureStorage;
@@ -290,8 +305,12 @@ class WebDAVStorage extends StorageRepository {
   /// Whether another attempt can succeed. Network errors and 5xx are
   /// transient; a 4xx (wrong password, wrong folder) is not, and retrying it
   /// made a misconfigured sync look extremely slow.
-  bool _canRetry(Object error) =>
-      error is! RemoteHttpException || error.isRetryable;
+  bool _canRetry(Object error) {
+    // Retrying a server that never answered only multiplies the wait; the
+    // next cycle tries again anyway.
+    if (error is RemoteTimeoutException) return false;
+    return error is! RemoteHttpException || error.isRetryable;
+  }
 
   Map<String, String> _authHeaders() {
     final credentials = base64Encode(utf8.encode('$_username:$_password'));

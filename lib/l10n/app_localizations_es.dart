@@ -794,6 +794,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get webdavConnectionOk => 'Conexión establecida';
 
   @override
+  String webdavConnectionTimeout(int seconds) {
+    return 'El servidor no respondió en $seconds segundos. Comprueba la dirección, el puerto y que el servicio sea accesible.';
+  }
+
+  @override
   String webdavConnectionFailed(String error) {
     return 'No se pudo conectar: $error';
   }

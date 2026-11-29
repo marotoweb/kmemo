@@ -1,5 +1,6 @@
 // test/webdav_storage_test.dart
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -444,6 +445,39 @@ void main() {
       username: server.user,
       password: server.password,
     );
+  });
+
+  group('request timeout', () {
+    test('a server that never answers fails with a clear error', () async {
+      // A blocked or closed port swallows the connection instead of refusing
+      // it: without a limit the call waits for the system timeout.
+      final storage = WebDAVStorage(
+        client: MockClient((_) => Completer<http.Response>().future),
+        requestTimeout: const Duration(milliseconds: 100),
+      );
+      await storage.configure(
+        baseUrl: 'https://silent.example.com/',
+        username: 'maria',
+        password: 'secret',
+        folder: 'kmemo/notes',
+        encryptionEnabled: false,
+      );
+
+      await expectLater(
+        storage.testConnectionWith(
+          baseUrl: 'https://silent.example.com/',
+          username: 'maria',
+          password: 'secret',
+        ),
+        throwsA(
+          isA<RemoteTimeoutException>().having(
+            (e) => e.timeout,
+            'timeout',
+            const Duration(milliseconds: 100),
+          ),
+        ),
+      );
+    });
   });
 
   group('attachments', () {

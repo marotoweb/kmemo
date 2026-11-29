@@ -255,6 +255,7 @@
   "webdavFolderLabel": "Zielordner",
   "webdavTestConnection": "Verbindung testen",
   "webdavConnectionOk": "Verbindung erfolgreich",
+  "webdavConnectionTimeout": "Der Server hat nicht innerhalb von {seconds} Sekunden geantwortet. Prüfe die Adresse, den Port und ob der Dienst erreichbar ist.",
   "webdavConnectionFailed": "Verbindung fehlgeschlagen: {error}",
   "@webdavConnectionFailed": {
     "placeholders": {
