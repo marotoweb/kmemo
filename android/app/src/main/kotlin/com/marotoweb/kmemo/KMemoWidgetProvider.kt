@@ -424,7 +424,7 @@ class KMemoWidgetProvider : AppWidgetProvider() {
 
         private const val PREVIEW_MAX_LINES = 8
         private const val ITEM_LAYOUT_COUNT = 16
-        private const val STRIP_BITMAP_WIDTH = 480
+        private const val STRIP_BITMAP_WIDTH = 320
 
         // Bump this whenever the widget item layout changes so existing widgets
         // are rebuilt after an app update (the payload version may not change).

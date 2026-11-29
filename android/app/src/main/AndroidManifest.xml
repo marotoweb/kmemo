@@ -34,18 +34,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/kmemo_widget_info" />
         </receiver>
-        <!-- The widget cards show the image strip of each note. The URI (not
-             the bitmap) travels in the RemoteViews, so a list of cards never
-             hits the binder limit; the launcher reads the file from here. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/widget_file_paths" />
-        </provider>
         <service android:name=".KMemoWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:

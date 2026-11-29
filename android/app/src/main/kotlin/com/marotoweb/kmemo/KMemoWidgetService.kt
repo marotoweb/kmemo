@@ -305,7 +305,7 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         private const val TITLE_MAX_LINES = 1
         private const val PREVIEW_MAX_LINES = 8
         private const val TITLE_LINE_HEIGHT_DP = 22
-        private const val STRIP_BITMAP_WIDTH = 480
+        private const val STRIP_BITMAP_WIDTH = 320
     private const val STRIP_HEIGHT_DP = 72
         private const val PREVIEW_LINE_HEIGHT_DP = 18
         private const val CARD_PADDING_DP = 24
