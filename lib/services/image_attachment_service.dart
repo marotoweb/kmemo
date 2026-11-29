@@ -117,13 +117,9 @@ class ImageAttachmentService {
     final probe = _probeBytes(bytes);
     final isPng = probe.isPng;
 
-    final longest = probe.width > probe.height ? probe.width : probe.height;
-    final shouldScale = resize && longest > maxSide;
-    final target = shouldScale
-        ? _fit(probe.width, probe.height, maxSide)
-        : (width: probe.width, height: probe.height);
-
-    final decoded = await _decode(bytes, target.width, target.height);
+    // The header is not a reliable shape for a rotated photo, so the decoder
+    // gets one side only and the maximum is enforced on the decoded image.
+    final decoded = await _decode(bytes, maxSide: resize ? maxSide : null);
     try {
       final encoded = isPng
           ? Uint8List.fromList(img.encodePng(decoded))
@@ -220,7 +216,22 @@ class ImageAttachmentService {
     if (info.width * info.height > maxPixels) {
       throw const ImageAttachmentException(ImageAttachmentError.tooLarge);
     }
-    return ImageProbe(width: info.width, height: info.height, isPng: isPng);
+
+    // The header keeps the stored shape, which a rotated photo transposes. The
+    // engine applies that rotation when it decodes, so the probe reports the
+    // shape the user sees and the dialog can name the real dimensions.
+    var width = info.width;
+    var height = info.height;
+    if (isJpeg) {
+      final orientation =
+          img.decodeJpgExif(bytes)?.imageIfd.orientation ?? 1;
+      if (orientation >= 5 && orientation <= 8) {
+        final storedWidth = width;
+        width = height;
+        height = storedWidth;
+      }
+    }
+    return ImageProbe(width: width, height: height, isPng: isPng);
   }
 
   bool _hasPngSignature(Uint8List bytes) {
@@ -231,22 +242,20 @@ class ImageAttachmentService {
     return true;
   }
 
-  ({int width, int height}) _fit(int width, int height, int maxSide) {
-    final longest = width > height ? width : height;
-    final scale = maxSide / longest;
-    return (
-      width: (width * scale).round().clamp(1, maxSide),
-      height: (height * scale).round().clamp(1, maxSide),
-    );
-  }
-
-  /// Decodes at the requested size, so a huge photo never allocates its full
-  /// pixel buffer. The engine also applies the EXIF orientation here.
-  Future<img.Image> _decode(Uint8List bytes, int width, int height) async {
+  /// Decodes [bytes] with the EXIF orientation applied, never forcing the
+  /// aspect ratio.
+  ///
+  /// Only one side is given to the engine: with both, it scales the image to
+  /// exactly those dimensions, and a rotated photo, whose decoded shape is the
+  /// transpose of its header, comes out stretched. The single side is the
+  /// width; a portrait photo can still exceed [maxSide] on the height, so the
+  /// result is reduced once more after the decode.
+  ///
+  /// [maxSide] null keeps the original resolution.
+  Future<img.Image> _decode(Uint8List bytes, {int? maxSide}) async {
     final codec = await ui.instantiateImageCodec(
       bytes,
-      targetWidth: width,
-      targetHeight: height,
+      targetWidth: maxSide,
       allowUpscaling: false,
     );
     try {
@@ -261,13 +270,29 @@ class ImageAttachmentService {
             ImageAttachmentError.unsupported,
           );
         }
-        return img.Image.fromBytes(
+        final decoded = img.Image.fromBytes(
           width: image.width,
           height: image.height,
           bytes: data.buffer,
+          bytesOffset: data.offsetInBytes,
           numChannels: 4,
           order: img.ChannelOrder.rgba,
         );
+        if (maxSide == null) return decoded;
+
+        final longest = decoded.width > decoded.height
+            ? decoded.width
+            : decoded.height;
+        if (longest <= maxSide) return decoded;
+
+        final resized = img.copyResize(
+          decoded,
+          width: decoded.width >= decoded.height ? maxSide : null,
+          height: decoded.height > decoded.width ? maxSide : null,
+          interpolation: img.Interpolation.average,
+        );
+        decoded.clear();
+        return resized;
       } finally {
         image.dispose();
       }
@@ -283,11 +308,11 @@ class ImageAttachmentService {
         ? source.width
         : source.height;
     if (longest <= thumbnailSide) return source;
-    final scale = thumbnailSide / longest;
+    // One side only, so the ratio never depends on rounding.
     return img.copyResize(
       source,
-      width: (source.width * scale).round().clamp(1, thumbnailSide),
-      height: (source.height * scale).round().clamp(1, thumbnailSide),
+      width: source.width >= source.height ? thumbnailSide : null,
+      height: source.height > source.width ? thumbnailSide : null,
       interpolation: img.Interpolation.average,
     );
   }

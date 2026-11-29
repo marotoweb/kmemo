@@ -13,10 +13,19 @@ Future<Directory> _tempDir() async {
   return dir;
 }
 
-Future<String> _writeJpeg(Directory dir, int width, int height) async {
+Future<String> _writeJpeg(
+  Directory dir,
+  int width,
+  int height, {
+  String name = 'source.jpg',
+  int? orientation,
+}) async {
   final image = img.Image(width: width, height: height);
   img.fill(image, color: img.ColorRgb8(180, 40, 40));
-  final file = File('${dir.path}/source.jpg');
+  if (orientation != null) {
+    image.exif.imageIfd.orientation = orientation;
+  }
+  final file = File('${dir.path}/$name');
   await file.writeAsBytes(img.encodeJpg(image, quality: 90));
   return file.path;
 }
@@ -97,6 +106,68 @@ void main() {
     )!;
     expect(stored.width, 800);
     expect(stored.height, 600);
+  });
+
+  test('keeps a portrait photo portrait when resized', () async {
+    final source = await _writeJpeg(supportDir, 1200, 2400);
+
+    final imported = await service.import(
+      sourcePath: source,
+      memoUuid: 'memo-portrait',
+      maxSide: 1920,
+      resize: true,
+    );
+
+    final stored = img.decodeImage(
+      File(service.resolve(imported.relativePath)).readAsBytesSync(),
+    )!;
+    expect(stored.width, 960);
+    expect(stored.height, 1920);
+  });
+
+  test('applies the EXIF orientation before resizing', () async {
+    // Stored landscape, shown portrait: forcing the stored shape on the
+    // rotated image is what stretched the photo.
+    final source = await _writeJpeg(
+      supportDir,
+      400,
+      200,
+      orientation: 6,
+    );
+
+    final probe = await service.probe(source);
+    expect(probe.width, 200);
+    expect(probe.height, 400);
+
+    final imported = await service.import(
+      sourcePath: source,
+      memoUuid: 'memo-rotated',
+      maxSide: 100,
+      resize: true,
+    );
+
+    final stored = img.decodeImage(
+      File(service.resolve(imported.relativePath)).readAsBytesSync(),
+    )!;
+    expect(stored.width, 50);
+    expect(stored.height, 100);
+  });
+
+  test('keeps the thumbnail ratio', () async {
+    final source = await _writeJpeg(supportDir, 1200, 400);
+
+    final imported = await service.import(
+      sourcePath: source,
+      memoUuid: 'memo-thumb',
+      maxSide: 1920,
+      resize: false,
+    );
+
+    final thumb = img.decodeImage(
+      File(service.thumbnailPath(imported.relativePath)).readAsBytesSync(),
+    )!;
+    expect(thumb.width, 300);
+    expect(thumb.height, 100);
   });
 
   test('rejects a file that is not an image', () async {
