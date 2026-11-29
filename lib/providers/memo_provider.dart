@@ -78,6 +78,16 @@ class MemoProvider extends ChangeNotifier {
   int _overwritePending = 0;
   int get overwritePending => _overwritePending;
 
+  /// Notes this device downloaded from a newer kMemo.
+  ///
+  /// They carry fields or block types this build does not know, so it never
+  /// publishes over them: the remote copy stays as the newer version wrote it,
+  /// and an edit made here waits for the app to be updated. The home screen
+  /// shows a warning while this is greater than zero.
+  int get newerPayloadNotes => _memos
+      .where((m) => !m.isDeleted && (m.remoteSchema ?? 0) > remotePayloadSchema)
+      .length;
+
   /// Phase of the cycle that is running, so the progress card can name it.
   SyncPhase _syncPhase = SyncPhase.idle;
   SyncPhase get syncPhase => _syncPhase;
@@ -837,6 +847,7 @@ class MemoProvider extends ChangeNotifier {
           payload.memo.updatedAt,
           memo.remoteUpdatedAt,
         );
+        final remoteNewer = payload.schema > remotePayloadSchema;
         final decision = decideSyncAction(
           localDirty: !memo.isSynced,
           remoteExists: true,
@@ -858,6 +869,7 @@ class MemoProvider extends ChangeNotifier {
               payload,
               remote: remote,
               sortIndex: memo.sortIndex,
+              existing: memo,
             );
             if (reupload != null) toUpload.add(reupload);
             touched.add(memo.uuid);
@@ -867,6 +879,20 @@ class MemoProvider extends ChangeNotifier {
             );
             break;
           case SyncAction.conflict:
+            if (remoteNewer) {
+              // A newer kMemo wrote the remote copy and this device changed the
+              // note too. Neither version is published: the copy cannot be
+              // stored without dropping what this build cannot read, and the
+              // local edit must not replace a newer payload. The revision is
+              // recorded so the next cycle does not download it again; the
+              // local note stays dirty and is held by the push guard.
+              await _setRemoteRevision(memo.uuid, remote.updatedAt);
+              _syncLog(
+                '[MemoProvider] Conflict on ${memo.uuid} left alone: remote '
+                'payload is schema ${payload.schema}',
+              );
+              break;
+            }
             final copy = await _saveConflictCopy(
               payload,
               sortIndex: nextSortIndex--,
@@ -936,10 +962,17 @@ class MemoProvider extends ChangeNotifier {
         );
         if (reupload != null) toUpload.add(reupload);
         touched.add(memoUuid);
-        _syncLog(
-          '[MemoProvider] Pull OK: $memoUuid downloaded from '
-          '${storage.storageName}',
-        );
+        if (payload.schema > remotePayloadSchema) {
+          _syncLog(
+            '[MemoProvider] Pull OK: $memoUuid downloaded from '
+            '${storage.storageName} (newer payload, schema ${payload.schema})',
+          );
+        } else {
+          _syncLog(
+            '[MemoProvider] Pull OK: $memoUuid downloaded from '
+            '${storage.storageName}',
+          );
+        }
       } catch (e) {
         _syncLog('[MemoProvider] error downloading memo $memoUuid: $e');
       }
@@ -972,6 +1005,16 @@ class MemoProvider extends ChangeNotifier {
         if (payload == null) {
           // Unreadable: keep both sides as they are instead of destroying a
           // copy this device could not even read.
+          continue;
+        }
+        if (payload.schema > remotePayloadSchema) {
+          // The remote copy was written by a newer kMemo: replacing it would
+          // drop what this build cannot read, even with the user's consent.
+          // It stays pending, and the home banner asks for an app update.
+          _syncLog(
+            '[MemoProvider] Overwrite refused for ${memo.uuid}: remote payload '
+            'is schema ${payload.schema}',
+          );
           continue;
         }
         toUpload.add(memo);
@@ -1009,6 +1052,16 @@ class MemoProvider extends ChangeNotifier {
     for (final memo in toUpload) {
       processed++;
       reportProgress();
+      if ((memo.remoteSchema ?? 0) > remotePayloadSchema) {
+        // The remote copy was written by a newer kMemo. Publishing this one
+        // would claim an older format and could drop fields this build does
+        // not read, so the note stays local until the app is updated.
+        _syncLog(
+          '[MemoProvider] Push skipped (newer payload): ${memo.uuid} '
+          '(schema ${memo.remoteSchema})',
+        );
+        continue;
+      }
       try {
         debugPrint(
           '[MemoProvider] Push: ${memo.uuid} (isSynced=${memo.isSynced}, '
@@ -1032,6 +1085,7 @@ class MemoProvider extends ChangeNotifier {
             remoteFileId: Value(remoteId ?? memo.remoteFileId),
             remoteUpdatedAt: Value(memo.updatedAt),
             remoteRevision: const Value(null),
+            remoteSchema: const Value(remotePayloadSchema),
           ),
         );
         // Clear the dirty flag only when the note did not change while it was
@@ -1559,6 +1613,7 @@ class MemoProvider extends ChangeNotifier {
     RemoteMemo payload, {
     required RemoteMemoInfo remote,
     required int sortIndex,
+    Memo? existing,
   }) async {
     // Only a plain remote copy is rewritten, when encryption is on now (the
     // user enabled it after the notes were uploaded). The opposite case — an
@@ -1566,13 +1621,47 @@ class MemoProvider extends ChangeNotifier {
     // re-encode: it is an encrypted folder that this device just met, and
     // rewriting it would publish every note in plain text. _adoptRemoteEncryption
     // turns encryption on instead, so that case no longer reaches this line.
-    final needsReencode = storage.encryptionEnabled && !payload.wasEncrypted;
+    //
+    // A payload written by a newer kMemo is never rewritten either: this build
+    // would write it back with an older schema, losing what it cannot read.
+    // The highest schema this device has seen for the note is kept, so an old
+    // client that edits it later cannot make the note look uploadable here.
+    final storedSchema = existing?.remoteSchema ?? 0;
+    final effectiveSchema = payload.schema > storedSchema
+        ? payload.schema
+        : storedSchema;
+    final newerPayload = effectiveSchema > remotePayloadSchema;
+    final needsReencode =
+        storage.encryptionEnabled && !payload.wasEncrypted && !newerPayload;
+    if (newerPayload && storage.encryptionEnabled && !payload.wasEncrypted) {
+      _syncLog(
+        '[MemoProvider] Re-encode skipped for ${payload.memo.uuid}: remote '
+        'payload is schema $effectiveSchema and was written in plain text',
+      );
+    }
+
+    // A payload written by an older client arrives without the fields that
+    // client did not know. They are kept from the copy this device already
+    // read, which is the only way an edit on the old device cannot erase a
+    // newer version's data.
+    String? extras = payload.memo.remoteExtras;
+    if (existing != null && payload.schema < storedSchema) {
+      extras = encodePayloadExtras(
+        mergePayloadExtras(
+          decodePayloadExtras(existing.remoteExtras),
+          decodePayloadExtras(extras),
+        ),
+      );
+    }
+
     final patched = payload.memo.copyWith(
       isSynced: !needsReencode,
       sortIndex: sortIndex,
       remoteFileId: Value(remote.remoteFileId),
       remoteUpdatedAt: Value(payload.memo.updatedAt),
       remoteRevision: Value(remote.updatedAt),
+      remoteSchema: Value(effectiveSchema),
+      remoteExtras: Value(extras),
     );
     await _db.saveMemoWithBlocks(
       patched,
@@ -1619,6 +1708,11 @@ class MemoProvider extends ChangeNotifier {
     final now = DateTime.now().toUtc();
     final suffix = await _localizedConflictSuffix();
     final title = payload.memo.title.trim();
+    // The copy gets new block ids; the unknown parts of the payload are
+    // re-keyed to them so a block type this build does not know survives.
+    final blockIds = <String, String>{
+      for (final b in payload.blocks) b.uuid: _uuid.v4(),
+    };
     final copy = payload.memo.copyWith(
       uuid: _uuid.v4(),
       title: title.isEmpty ? suffix : '$title $suffix',
@@ -1634,12 +1728,15 @@ class MemoProvider extends ChangeNotifier {
       remoteFileId: const Value(null),
       remoteUpdatedAt: const Value(null),
       remoteRevision: const Value(null),
+      remoteExtras: Value(
+        remapBlockExtras(payload.memo.remoteExtras, blockIds),
+      ),
     );
     final blocks = payload.blocks
         .map(
           (b) => Block(
             id: 0,
-            uuid: _uuid.v4(),
+            uuid: blockIds[b.uuid]!,
             memoUuid: copy.uuid,
             type: b.type,
             content: b.content,
@@ -2010,6 +2107,9 @@ class MemoProvider extends ChangeNotifier {
     for (var memo in targets) {
       final blocks = await _db.getBlocksForMemo(memo.uuid);
       final newUuid = _uuid.v4();
+      final blockIds = <String, String>{
+        for (final b in blocks) b.uuid: _uuid.v4(),
+      };
 
       final duplicatedMemo = memo.copyWith(
         uuid: newUuid,
@@ -2026,13 +2126,15 @@ class MemoProvider extends ChangeNotifier {
         remoteFileId: const Value(null),
         remoteUpdatedAt: const Value(null),
         remoteRevision: const Value(null),
+        // Fields and block types added by a newer kMemo travel with the copy.
+        remoteExtras: Value(remapBlockExtras(memo.remoteExtras, blockIds)),
       );
 
       final duplicatedBlocks = blocks
           .map(
             (b) => Block(
               id: 0,
-              uuid: _uuid.v4(),
+              uuid: blockIds[b.uuid]!,
               memoUuid: newUuid,
               type: b.type,
               content: b.content,

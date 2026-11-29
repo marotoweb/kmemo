@@ -355,6 +355,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String syncNewerVersionNotes(int count) {
+    return '$count nota(s) fueron creadas por una versión más reciente de kMemo. Actualiza la aplicación para sincronizarlas.';
+  }
+
+  @override
   String get secretStoreUnavailable =>
       'No se pudo guardar la contraseña en el llavero del sistema. Desbloquea gnome-keyring o KWallet e inténtalo de nuevo.';
 

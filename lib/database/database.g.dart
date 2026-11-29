@@ -99,6 +99,28 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _remoteSchemaMeta = const VerificationMeta(
+    'remoteSchema',
+  );
+  @override
+  late final GeneratedColumn<int> remoteSchema = GeneratedColumn<int>(
+    'remote_schema',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteExtrasMeta = const VerificationMeta(
+    'remoteExtras',
+  );
+  @override
+  late final GeneratedColumn<String> remoteExtras = GeneratedColumn<String>(
+    'remote_extras',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _colorIndexMeta = const VerificationMeta(
     'colorIndex',
   );
@@ -226,6 +248,8 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     remoteFileId,
     remoteUpdatedAt,
     remoteRevision,
+    remoteSchema,
+    remoteExtras,
     colorIndex,
     bgImageIndex,
     imageAttachments,
@@ -308,6 +332,24 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         remoteRevision.isAcceptableOrUnknown(
           data['remote_revision']!,
           _remoteRevisionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_schema')) {
+      context.handle(
+        _remoteSchemaMeta,
+        remoteSchema.isAcceptableOrUnknown(
+          data['remote_schema']!,
+          _remoteSchemaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_extras')) {
+      context.handle(
+        _remoteExtrasMeta,
+        remoteExtras.isAcceptableOrUnknown(
+          data['remote_extras']!,
+          _remoteExtrasMeta,
         ),
       );
     }
@@ -418,6 +460,14 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}remote_revision'],
       ),
+      remoteSchema: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_schema'],
+      ),
+      remoteExtras: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_extras'],
+      ),
       colorIndex: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}color_index'],
@@ -472,6 +522,8 @@ class Memo extends DataClass implements Insertable<Memo> {
   final String? remoteFileId;
   final DateTime? remoteUpdatedAt;
   final DateTime? remoteRevision;
+  final int? remoteSchema;
+  final String? remoteExtras;
   final int colorIndex;
   final int bgImageIndex;
   final String imageAttachments;
@@ -490,6 +542,8 @@ class Memo extends DataClass implements Insertable<Memo> {
     this.remoteFileId,
     this.remoteUpdatedAt,
     this.remoteRevision,
+    this.remoteSchema,
+    this.remoteExtras,
     required this.colorIndex,
     required this.bgImageIndex,
     required this.imageAttachments,
@@ -516,6 +570,12 @@ class Memo extends DataClass implements Insertable<Memo> {
     }
     if (!nullToAbsent || remoteRevision != null) {
       map['remote_revision'] = Variable<DateTime>(remoteRevision);
+    }
+    if (!nullToAbsent || remoteSchema != null) {
+      map['remote_schema'] = Variable<int>(remoteSchema);
+    }
+    if (!nullToAbsent || remoteExtras != null) {
+      map['remote_extras'] = Variable<String>(remoteExtras);
     }
     map['color_index'] = Variable<int>(colorIndex);
     map['bg_image_index'] = Variable<int>(bgImageIndex);
@@ -545,6 +605,12 @@ class Memo extends DataClass implements Insertable<Memo> {
       remoteRevision: remoteRevision == null && nullToAbsent
           ? const Value.absent()
           : Value(remoteRevision),
+      remoteSchema: remoteSchema == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteSchema),
+      remoteExtras: remoteExtras == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteExtras),
       colorIndex: Value(colorIndex),
       bgImageIndex: Value(bgImageIndex),
       imageAttachments: Value(imageAttachments),
@@ -571,6 +637,8 @@ class Memo extends DataClass implements Insertable<Memo> {
       remoteFileId: serializer.fromJson<String?>(json['remoteFileId']),
       remoteUpdatedAt: serializer.fromJson<DateTime?>(json['remoteUpdatedAt']),
       remoteRevision: serializer.fromJson<DateTime?>(json['remoteRevision']),
+      remoteSchema: serializer.fromJson<int?>(json['remoteSchema']),
+      remoteExtras: serializer.fromJson<String?>(json['remoteExtras']),
       colorIndex: serializer.fromJson<int>(json['colorIndex']),
       bgImageIndex: serializer.fromJson<int>(json['bgImageIndex']),
       imageAttachments: serializer.fromJson<String>(json['imageAttachments']),
@@ -594,6 +662,8 @@ class Memo extends DataClass implements Insertable<Memo> {
       'remoteFileId': serializer.toJson<String?>(remoteFileId),
       'remoteUpdatedAt': serializer.toJson<DateTime?>(remoteUpdatedAt),
       'remoteRevision': serializer.toJson<DateTime?>(remoteRevision),
+      'remoteSchema': serializer.toJson<int?>(remoteSchema),
+      'remoteExtras': serializer.toJson<String?>(remoteExtras),
       'colorIndex': serializer.toJson<int>(colorIndex),
       'bgImageIndex': serializer.toJson<int>(bgImageIndex),
       'imageAttachments': serializer.toJson<String>(imageAttachments),
@@ -615,6 +685,8 @@ class Memo extends DataClass implements Insertable<Memo> {
     Value<String?> remoteFileId = const Value.absent(),
     Value<DateTime?> remoteUpdatedAt = const Value.absent(),
     Value<DateTime?> remoteRevision = const Value.absent(),
+    Value<int?> remoteSchema = const Value.absent(),
+    Value<String?> remoteExtras = const Value.absent(),
     int? colorIndex,
     int? bgImageIndex,
     String? imageAttachments,
@@ -637,6 +709,8 @@ class Memo extends DataClass implements Insertable<Memo> {
     remoteRevision: remoteRevision.present
         ? remoteRevision.value
         : this.remoteRevision,
+    remoteSchema: remoteSchema.present ? remoteSchema.value : this.remoteSchema,
+    remoteExtras: remoteExtras.present ? remoteExtras.value : this.remoteExtras,
     colorIndex: colorIndex ?? this.colorIndex,
     bgImageIndex: bgImageIndex ?? this.bgImageIndex,
     imageAttachments: imageAttachments ?? this.imageAttachments,
@@ -663,6 +737,12 @@ class Memo extends DataClass implements Insertable<Memo> {
       remoteRevision: data.remoteRevision.present
           ? data.remoteRevision.value
           : this.remoteRevision,
+      remoteSchema: data.remoteSchema.present
+          ? data.remoteSchema.value
+          : this.remoteSchema,
+      remoteExtras: data.remoteExtras.present
+          ? data.remoteExtras.value
+          : this.remoteExtras,
       colorIndex: data.colorIndex.present
           ? data.colorIndex.value
           : this.colorIndex,
@@ -698,6 +778,8 @@ class Memo extends DataClass implements Insertable<Memo> {
           ..write('remoteFileId: $remoteFileId, ')
           ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
           ..write('remoteRevision: $remoteRevision, ')
+          ..write('remoteSchema: $remoteSchema, ')
+          ..write('remoteExtras: $remoteExtras, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('bgImageIndex: $bgImageIndex, ')
           ..write('imageAttachments: $imageAttachments, ')
@@ -721,6 +803,8 @@ class Memo extends DataClass implements Insertable<Memo> {
     remoteFileId,
     remoteUpdatedAt,
     remoteRevision,
+    remoteSchema,
+    remoteExtras,
     colorIndex,
     bgImageIndex,
     imageAttachments,
@@ -743,6 +827,8 @@ class Memo extends DataClass implements Insertable<Memo> {
           other.remoteFileId == this.remoteFileId &&
           other.remoteUpdatedAt == this.remoteUpdatedAt &&
           other.remoteRevision == this.remoteRevision &&
+          other.remoteSchema == this.remoteSchema &&
+          other.remoteExtras == this.remoteExtras &&
           other.colorIndex == this.colorIndex &&
           other.bgImageIndex == this.bgImageIndex &&
           other.imageAttachments == this.imageAttachments &&
@@ -763,6 +849,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
   final Value<String?> remoteFileId;
   final Value<DateTime?> remoteUpdatedAt;
   final Value<DateTime?> remoteRevision;
+  final Value<int?> remoteSchema;
+  final Value<String?> remoteExtras;
   final Value<int> colorIndex;
   final Value<int> bgImageIndex;
   final Value<String> imageAttachments;
@@ -782,6 +870,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.remoteFileId = const Value.absent(),
     this.remoteUpdatedAt = const Value.absent(),
     this.remoteRevision = const Value.absent(),
+    this.remoteSchema = const Value.absent(),
+    this.remoteExtras = const Value.absent(),
     this.colorIndex = const Value.absent(),
     this.bgImageIndex = const Value.absent(),
     this.imageAttachments = const Value.absent(),
@@ -802,6 +892,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.remoteFileId = const Value.absent(),
     this.remoteUpdatedAt = const Value.absent(),
     this.remoteRevision = const Value.absent(),
+    this.remoteSchema = const Value.absent(),
+    this.remoteExtras = const Value.absent(),
     this.colorIndex = const Value.absent(),
     this.bgImageIndex = const Value.absent(),
     this.imageAttachments = const Value.absent(),
@@ -824,6 +916,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Expression<String>? remoteFileId,
     Expression<DateTime>? remoteUpdatedAt,
     Expression<DateTime>? remoteRevision,
+    Expression<int>? remoteSchema,
+    Expression<String>? remoteExtras,
     Expression<int>? colorIndex,
     Expression<int>? bgImageIndex,
     Expression<String>? imageAttachments,
@@ -844,6 +938,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       if (remoteFileId != null) 'remote_file_id': remoteFileId,
       if (remoteUpdatedAt != null) 'remote_updated_at': remoteUpdatedAt,
       if (remoteRevision != null) 'remote_revision': remoteRevision,
+      if (remoteSchema != null) 'remote_schema': remoteSchema,
+      if (remoteExtras != null) 'remote_extras': remoteExtras,
       if (colorIndex != null) 'color_index': colorIndex,
       if (bgImageIndex != null) 'bg_image_index': bgImageIndex,
       if (imageAttachments != null) 'image_attachments': imageAttachments,
@@ -866,6 +962,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Value<String?>? remoteFileId,
     Value<DateTime?>? remoteUpdatedAt,
     Value<DateTime?>? remoteRevision,
+    Value<int?>? remoteSchema,
+    Value<String?>? remoteExtras,
     Value<int>? colorIndex,
     Value<int>? bgImageIndex,
     Value<String>? imageAttachments,
@@ -886,6 +984,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       remoteFileId: remoteFileId ?? this.remoteFileId,
       remoteUpdatedAt: remoteUpdatedAt ?? this.remoteUpdatedAt,
       remoteRevision: remoteRevision ?? this.remoteRevision,
+      remoteSchema: remoteSchema ?? this.remoteSchema,
+      remoteExtras: remoteExtras ?? this.remoteExtras,
       colorIndex: colorIndex ?? this.colorIndex,
       bgImageIndex: bgImageIndex ?? this.bgImageIndex,
       imageAttachments: imageAttachments ?? this.imageAttachments,
@@ -925,6 +1025,12 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     }
     if (remoteRevision.present) {
       map['remote_revision'] = Variable<DateTime>(remoteRevision.value);
+    }
+    if (remoteSchema.present) {
+      map['remote_schema'] = Variable<int>(remoteSchema.value);
+    }
+    if (remoteExtras.present) {
+      map['remote_extras'] = Variable<String>(remoteExtras.value);
     }
     if (colorIndex.present) {
       map['color_index'] = Variable<int>(colorIndex.value);
@@ -970,6 +1076,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
           ..write('remoteFileId: $remoteFileId, ')
           ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
           ..write('remoteRevision: $remoteRevision, ')
+          ..write('remoteSchema: $remoteSchema, ')
+          ..write('remoteExtras: $remoteExtras, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('bgImageIndex: $bgImageIndex, ')
           ..write('imageAttachments: $imageAttachments, ')
@@ -2393,6 +2501,8 @@ typedef $$MemosTableCreateCompanionBuilder =
       Value<String?> remoteFileId,
       Value<DateTime?> remoteUpdatedAt,
       Value<DateTime?> remoteRevision,
+      Value<int?> remoteSchema,
+      Value<String?> remoteExtras,
       Value<int> colorIndex,
       Value<int> bgImageIndex,
       Value<String> imageAttachments,
@@ -2414,6 +2524,8 @@ typedef $$MemosTableUpdateCompanionBuilder =
       Value<String?> remoteFileId,
       Value<DateTime?> remoteUpdatedAt,
       Value<DateTime?> remoteRevision,
+      Value<int?> remoteSchema,
+      Value<String?> remoteExtras,
       Value<int> colorIndex,
       Value<int> bgImageIndex,
       Value<String> imageAttachments,
@@ -2495,6 +2607,16 @@ class $$MemosTableFilterComposer extends Composer<_$AppDatabase, $MemosTable> {
 
   ColumnFilters<DateTime> get remoteRevision => $composableBuilder(
     column: $table.remoteRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteSchema => $composableBuilder(
+    column: $table.remoteSchema,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteExtras => $composableBuilder(
+    column: $table.remoteExtras,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2618,6 +2740,16 @@ class $$MemosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remoteSchema => $composableBuilder(
+    column: $table.remoteSchema,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteExtras => $composableBuilder(
+    column: $table.remoteExtras,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get colorIndex => $composableBuilder(
     column: $table.colorIndex,
     builder: (column) => ColumnOrderings(column),
@@ -2700,6 +2832,16 @@ class $$MemosTableAnnotationComposer
 
   GeneratedColumn<DateTime> get remoteRevision => $composableBuilder(
     column: $table.remoteRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remoteSchema => $composableBuilder(
+    column: $table.remoteSchema,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteExtras => $composableBuilder(
+    column: $table.remoteExtras,
     builder: (column) => column,
   );
 
@@ -2804,6 +2946,8 @@ class $$MemosTableTableManager
                 Value<String?> remoteFileId = const Value.absent(),
                 Value<DateTime?> remoteUpdatedAt = const Value.absent(),
                 Value<DateTime?> remoteRevision = const Value.absent(),
+                Value<int?> remoteSchema = const Value.absent(),
+                Value<String?> remoteExtras = const Value.absent(),
                 Value<int> colorIndex = const Value.absent(),
                 Value<int> bgImageIndex = const Value.absent(),
                 Value<String> imageAttachments = const Value.absent(),
@@ -2823,6 +2967,8 @@ class $$MemosTableTableManager
                 remoteFileId: remoteFileId,
                 remoteUpdatedAt: remoteUpdatedAt,
                 remoteRevision: remoteRevision,
+                remoteSchema: remoteSchema,
+                remoteExtras: remoteExtras,
                 colorIndex: colorIndex,
                 bgImageIndex: bgImageIndex,
                 imageAttachments: imageAttachments,
@@ -2844,6 +2990,8 @@ class $$MemosTableTableManager
                 Value<String?> remoteFileId = const Value.absent(),
                 Value<DateTime?> remoteUpdatedAt = const Value.absent(),
                 Value<DateTime?> remoteRevision = const Value.absent(),
+                Value<int?> remoteSchema = const Value.absent(),
+                Value<String?> remoteExtras = const Value.absent(),
                 Value<int> colorIndex = const Value.absent(),
                 Value<int> bgImageIndex = const Value.absent(),
                 Value<String> imageAttachments = const Value.absent(),
@@ -2863,6 +3011,8 @@ class $$MemosTableTableManager
                 remoteFileId: remoteFileId,
                 remoteUpdatedAt: remoteUpdatedAt,
                 remoteRevision: remoteRevision,
+                remoteSchema: remoteSchema,
+                remoteExtras: remoteExtras,
                 colorIndex: colorIndex,
                 bgImageIndex: bgImageIndex,
                 imageAttachments: imageAttachments,

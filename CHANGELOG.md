@@ -19,6 +19,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
 
 ### 🐛 Fixes
+- [All] **A note written by a newer kMemo is no longer damaged by an older one:** the payload carries a schema marker and the fields and block types a version does not know are kept and written back. A version that meets a newer note leaves it untouched and suggests updating the app.
 - [CI] **The AppImage build completes:** the bundling step asked `ldconfig` for the keyring libraries with a pipe that closed early, and the SIGPIPE ended the script before `appimagetool` ran. It also needs `file`, which a minimal system does not have.
 - [CI] **The workflows use Node 24 actions:** `actions/checkout` and `actions/upload-artifact` moved to v5, which removes the runner warning about the deprecated Node 20 runtime.
 - [All] **The sync progress names the images:** the card said "reading the notes" twice in a row. It says "receiving the images" and "sending the images".

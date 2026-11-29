@@ -354,6 +354,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String syncNewerVersionNotes(int count) {
+    return 'Há $count nota(s) criadas por uma versão mais recente do kMemo. Atualiza a aplicação para as sincronizar.';
+  }
+
+  @override
   String get secretStoreUnavailable =>
       'Não foi possível guardar a palavra-passe no gestor de segredos do sistema. Desbloqueia o gnome-keyring ou o KWallet e tenta outra vez.';
 

@@ -355,6 +355,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String syncNewerVersionNotes(int count) {
+    return '$count Notiz(en) wurden von einer neueren Version von kMemo erstellt. Aktualisiere die App, um sie zu synchronisieren.';
+  }
+
+  @override
   String get secretStoreUnavailable =>
       'Das Passwort konnte nicht im Systemschlüsselbund gespeichert werden. Entsperre gnome-keyring oder KWallet und versuche es erneut.';
 

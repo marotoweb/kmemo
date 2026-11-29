@@ -89,12 +89,20 @@ class RemoteMemo {
   /// When the note was permanently deleted, for a tombstone payload.
   final DateTime? deletedAt;
 
+  /// Version of the payload format the file was written with.
+  ///
+  /// 0 means a client that predates the marker (0.3.3 and older). A value above
+  /// [remotePayloadSchema] means a newer kMemo wrote it: this build reads the
+  /// note and keeps its unknown fields, but it never publishes over it.
+  final int schema;
+
   RemoteMemo({
     required this.memo,
     required this.blocks,
     this.wasEncrypted = false,
     this.tombstone = false,
     this.deletedAt,
+    this.schema = 0,
   });
 }
 

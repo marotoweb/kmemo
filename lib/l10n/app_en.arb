@@ -116,6 +116,7 @@
   "syncPhaseReceivingImages": "Receiving the images",
   "syncPhaseSendingImages": "Sending the images",
   "syncUndecryptableNotes": "Some notes could not be decrypted ({count}). Check the passphrase in the sync settings.",
+  "syncNewerVersionNotes": "{count} note(s) were created by a newer version of kMemo. Update the app to sync them.",
   "secretStoreUnavailable": "Could not save the password in the system keyring. Unlock gnome-keyring or KWallet and try again.",
   "syncBlockedNoPassphrase": "Sync is blocked: encryption is on but the passphrase is missing. New notes stay on this device only.",
   "syncLog": "Sync log",

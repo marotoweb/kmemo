@@ -760,6 +760,12 @@ abstract class AppLocalizations {
   /// **'Há notas que não foi possível decifrar ({count}). Verifica a passphrase nas definições de sincronização.'**
   String syncUndecryptableNotes(int count);
 
+  /// No description provided for @syncNewerVersionNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há {count} nota(s) criadas por uma versão mais recente do kMemo. Atualiza a aplicação para as sincronizar.'**
+  String syncNewerVersionNotes(int count);
+
   /// No description provided for @secretStoreUnavailable.
   ///
   /// In pt, this message translates to:

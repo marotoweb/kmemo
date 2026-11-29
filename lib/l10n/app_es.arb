@@ -116,6 +116,7 @@
   "syncPhaseReceivingImages": "Recibiendo las imágenes",
   "syncPhaseSendingImages": "Enviando las imágenes",
   "syncUndecryptableNotes": "Algunas notas no se pudieron descifrar ({count}). Comprueba la contraseña en los ajustes de sincronización.",
+  "syncNewerVersionNotes": "{count} nota(s) fueron creadas por una versión más reciente de kMemo. Actualiza la aplicación para sincronizarlas.",
   "secretStoreUnavailable": "No se pudo guardar la contraseña en el llavero del sistema. Desbloquea gnome-keyring o KWallet e inténtalo de nuevo.",
   "syncBlockedNoPassphrase": "La sincronización está bloqueada: el cifrado está activo pero falta la contraseña. Las notas nuevas se quedan solo en este dispositivo.",
   "syncLog": "Registro de sincronización",

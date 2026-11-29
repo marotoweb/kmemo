@@ -116,6 +116,7 @@
   "syncPhaseReceivingImages": "Bilder werden empfangen",
   "syncPhaseSendingImages": "Bilder werden gesendet",
   "syncUndecryptableNotes": "Einige Notizen konnten nicht entschlüsselt werden ({count}). Prüfe die Passphrase in den Synchronisierungseinstellungen.",
+  "syncNewerVersionNotes": "{count} Notiz(en) wurden von einer neueren Version von kMemo erstellt. Aktualisiere die App, um sie zu synchronisieren.",
   "secretStoreUnavailable": "Das Passwort konnte nicht im Systemschlüsselbund gespeichert werden. Entsperre gnome-keyring oder KWallet und versuche es erneut.",
   "syncBlockedNoPassphrase": "Die Synchronisierung ist blockiert: Die Verschlüsselung ist aktiv, aber die Passphrase fehlt. Neue Notizen bleiben nur auf diesem Gerät.",
   "syncLog": "Synchronisierungsprotokoll",

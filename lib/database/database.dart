@@ -29,6 +29,17 @@ class Memos extends Table {
   DateTimeColumn get remoteUpdatedAt => dateTime().nullable()();
   DateTimeColumn get remoteRevision => dateTime().nullable()();
 
+  // Compatibility with a newer kMemo.
+  //
+  // `remoteSchema` is the version of the payload format the remote copy was
+  // written with (null or 0 for a client that predates the marker), and
+  // `remoteExtras` keeps the parts of that payload this build does not know:
+  // unknown fields and unknown block types. Both are local-only and never
+  // serialised as such; the extras are merged back when the note is written
+  // again, so a field added by a newer version is not dropped by this one.
+  IntColumn get remoteSchema => integer().nullable()();
+  TextColumn get remoteExtras => text().nullable()();
+
   // Visual customization and local attachments
   IntColumn get colorIndex => integer().withDefault(const Constant(0))();
   IntColumn get bgImageIndex => integer().withDefault(const Constant(-1))();
@@ -181,8 +192,10 @@ class AppDatabase extends _$AppDatabase {
   @override
   // v6 adds the remote sync bookkeeping columns; v7 adds the tombstones that
   // make a permanent deletion propagate to the other devices; v8 adds the
-  // attachment rows that let the image files sync and be swept.
-  int get schemaVersion => 8;
+  // attachment rows that let the image files sync and be swept; v9 adds the
+  // payload schema and the unknown parts of the remote payload, so a note
+  // written by a newer kMemo keeps what this build cannot read.
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -210,6 +223,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await m.createTable(attachmentSync);
+      }
+      if (from < 9) {
+        await m.addColumn(memos, memos.remoteSchema);
+        await m.addColumn(memos, memos.remoteExtras);
       }
       if (from < 6) {
         await m.addColumn(memos, memos.remoteUpdatedAt);

@@ -1182,6 +1182,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Warns that some notes were written by a newer kMemo.
+  ///
+  /// The sync keeps them as they are instead of publishing a version that
+  /// would drop what this build cannot read, so an edit made here stays local
+  /// until the app is updated. There is no action to offer: the update comes
+  /// from the store.
+  Widget _buildNewerPayloadBanner(int count) {
+    return _buildSyncBanner(
+      icon: Icons.system_update_alt,
+      message: AppLocalizations.of(context)!.syncNewerVersionNotes(count),
+    );
+  }
+
   /// Shows the last sync while the list is being pulled down.
   ///
   /// The hint appears with the first overscroll at the top and goes away when
@@ -1615,6 +1628,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final hasBanner =
         provider.syncBlockedNoPassphrase ||
         provider.undecryptableNotes > 0 ||
+        provider.newerPayloadNotes > 0 ||
         (provider.overwritePending > 0 && !_isSyncing);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1957,6 +1971,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       provider.undecryptableNotes,
                       isDarkMode,
                     ),
+                  if (provider.newerPayloadNotes > 0)
+                    _buildNewerPayloadBanner(provider.newerPayloadNotes),
                   if (provider.overwritePending > 0 && !_isSyncing)
                     _buildOverwriteBanner(
                       provider.overwritePending,
