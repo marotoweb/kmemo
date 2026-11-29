@@ -18,7 +18,15 @@ import 'image_attachment_service.dart';
 import 'widget_debug_log.dart';
 
 class WidgetService {
-  static const String _androidWidgetName = 'KMemoWidgetProvider';
+  /// Fully qualified provider class.
+  ///
+  /// The plugin builds `<applicationId>.<name>` from `androidName`, and the
+  /// classes keep their source package when the application id changes (the
+  /// test build is `com.marotoweb.kmemo.test`): the relative name resolved to a
+  /// class that does not exist there, the update threw ClassNotFoundException
+  /// and the widget never reloaded, while the payload was written normally.
+  static const String _androidWidgetQualifiedName =
+      'com.marotoweb.kmemo.KMemoWidgetProvider';
 
   // Shared JSON file between Dart and Kotlin (same location for both)
   static const String _widgetDataFile = 'widget_data.json';
@@ -325,8 +333,8 @@ class WidgetService {
         'notify widget notes=${memos.length} reloadPending=$_reloadPending',
       );
       await HomeWidget.updateWidget(
-        androidName: _androidWidgetName,
-        iOSName: _androidWidgetName,
+        qualifiedAndroidName: _androidWidgetQualifiedName,
+        iOSName: 'KMemoWidgetProvider',
       );
       _reloadPending = false;
 
