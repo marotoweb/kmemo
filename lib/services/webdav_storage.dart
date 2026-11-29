@@ -26,7 +26,6 @@ const String _prefsPassword = 'webdav_password';
 const String _prefsEncryptionPassphrase = 'webdav_encryption_passphrase';
 
 /// Default folder inside the WebDAV account where kMemo notes are stored.
-const String _defaultFolder = 'kmemo/notes';
 
 /// Normalises the server URL typed by the user.
 ///
@@ -76,7 +75,7 @@ class WebDAVStorage extends StorageRepository {
   String? _baseUrl;
   String? _username;
   String? _password;
-  String _folder = _defaultFolder;
+  String _folder = '';
   bool _encryptionEnabled = false;
   DateTime? _lastSync;
   bool _folderReady = false;
@@ -126,7 +125,7 @@ class WebDAVStorage extends StorageRepository {
     final prefs = await SharedPreferences.getInstance();
     _baseUrl = prefs.getString(_prefsUrl);
     _username = prefs.getString(_prefsUsername);
-    _folder = prefs.getString(_prefsFolder) ?? _defaultFolder;
+    _folder = prefs.getString(_prefsFolder) ?? '';
     _encryptionEnabled = prefs.getBool(_prefsEncryptionEnabled) ?? false;
 
     final lastSyncMs = prefs.getInt(_prefsLastSync);
@@ -184,9 +183,19 @@ class WebDAVStorage extends StorageRepository {
       '',
     );
 
+    // The user picks the destination. A silent default wrote a new note
+    // library into a folder nobody chose, and a server may already hold
+    // something else there.
+    if (normalizedFolder.isEmpty) {
+      throw ArgumentError.value(
+        folder,
+        'folder',
+        'the destination folder must be chosen',
+      );
+    }
     _baseUrl = normalizedUrl;
     _username = username.trim();
-    _folder = normalizedFolder.isEmpty ? _defaultFolder : normalizedFolder;
+    _folder = normalizedFolder;
     _folderReady = false;
     _attachmentFolderReady = false;
 
@@ -250,7 +259,7 @@ class WebDAVStorage extends StorageRepository {
     _baseUrl = null;
     _username = null;
     _password = null;
-    _folder = _defaultFolder;
+    _folder = '';
     _encryptionEnabled = false;
     _folderReady = false;
     _attachmentFolderReady = false;

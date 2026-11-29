@@ -786,6 +786,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get webdavFolderLabel => 'Cartella di destinazione';
 
   @override
+  String get webdavFolderHint =>
+      'Percorso nel server, scelto da te. Esempio: kmemo/notes.';
+
+  @override
   String get webdavTestConnection => 'Verifica connessione';
 
   @override
@@ -808,7 +812,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get webdavRemoveConfiguration => 'Rimuovi configurazione';
 
   @override
-  String get webdavMissingFields => 'Compila URL, nome utente e password.';
+  String get webdavMissingFields =>
+      'Compila URL, utente, parola d\'ordine e cartella di destinazione.';
 
   @override
   String get save => 'Salva';

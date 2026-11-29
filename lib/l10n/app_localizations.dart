@@ -1480,6 +1480,12 @@ abstract class AppLocalizations {
   /// **'Pasta de destino'**
   String get webdavFolderLabel;
 
+  /// No description provided for @webdavFolderHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Caminho dentro do servidor, escolhido por ti. Exemplo: kmemo/notes.'**
+  String get webdavFolderHint;
+
   /// No description provided for @webdavTestConnection.
   ///
   /// In pt, this message translates to:
@@ -1519,7 +1525,7 @@ abstract class AppLocalizations {
   /// No description provided for @webdavMissingFields.
   ///
   /// In pt, this message translates to:
-  /// **'Preencha o URL, o utilizador e a palavra-passe.'**
+  /// **'Preenche a URL, o utilizador, a palavra-passe e a pasta de destino.'**
   String get webdavMissingFields;
 
   /// No description provided for @save.

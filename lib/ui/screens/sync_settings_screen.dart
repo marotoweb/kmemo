@@ -594,6 +594,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (_webdavUrlController.text.trim().isEmpty ||
         _webdavUserController.text.trim().isEmpty ||
+        _webdavFolderController.text.trim().isEmpty ||
         (!_webdav.hasPassword && _webdavPasswordController.text.isEmpty)) {
       _showError(l10n.webdavMissingFields);
       return;
@@ -632,6 +633,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (_webdavUrlController.text.trim().isEmpty ||
         _webdavUserController.text.trim().isEmpty ||
+        _webdavFolderController.text.trim().isEmpty ||
         (!_webdav.hasPassword && _webdavPasswordController.text.isEmpty)) {
       _showError(l10n.webdavMissingFields);
       return false;
@@ -900,7 +902,11 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           obscure: true,
           hint: l10n.webdavPasswordKeepHint,
         ),
-        field(_webdavFolderController, l10n.webdavFolderLabel),
+        field(
+          _webdavFolderController,
+          l10n.webdavFolderLabel,
+          hint: l10n.webdavFolderHint,
+        ),
         const Divider(height: 24),
         // Same control and same passphrase dialog as kDrive.
         ListTile(

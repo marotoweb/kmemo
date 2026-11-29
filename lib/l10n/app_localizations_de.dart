@@ -787,6 +787,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get webdavFolderLabel => 'Zielordner';
 
   @override
+  String get webdavFolderHint =>
+      'Pfad auf dem Server, von dir gewählt. Beispiel: kmemo/notes.';
+
+  @override
   String get webdavTestConnection => 'Verbindung testen';
 
   @override
@@ -810,7 +814,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get webdavMissingFields =>
-      'Füllen Sie URL, Benutzername und Passwort aus.';
+      'Fülle URL, Benutzer, Passwort und Zielordner aus.';
 
   @override
   String get save => 'Speichern';

@@ -447,6 +447,27 @@ void main() {
     );
   });
 
+  test('the destination folder has no default', () async {
+    // A silent default wrote a new note library into a folder nobody chose.
+    final storage = WebDAVStorage(
+      client: MockClient((_) async => http.Response('', 200)),
+    );
+    expect(storage.folder, isEmpty);
+
+    await expectLater(
+      storage.configure(
+        baseUrl: 'https://cloud.example.com/dav/',
+        username: 'maria',
+        password: 'secret',
+        folder: '   ',
+        encryptionEnabled: false,
+      ),
+      throwsArgumentError,
+    );
+    expect(storage.folder, isEmpty);
+    expect(storage.isConfigured, isFalse);
+  });
+
   group('request timeout', () {
     test('a server that never answers fails with a clear error', () async {
       // A blocked or closed port swallows the connection instead of refusing
