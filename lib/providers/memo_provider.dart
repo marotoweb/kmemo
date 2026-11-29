@@ -82,10 +82,21 @@ class MemoProvider extends ChangeNotifier {
   SyncPhase _syncPhase = SyncPhase.idle;
   SyncPhase get syncPhase => _syncPhase;
 
-  MemoProvider(this._db, {StorageRepository? storage}) : _storage = storage {
+  /// [attachmentServiceFactory] builds the service that reads and writes the
+  /// image files. Production never passes it; the tests use it to give each
+  /// simulated device its own folder.
+  MemoProvider(
+    this._db, {
+    StorageRepository? storage,
+    ImageAttachmentService Function()? attachmentServiceFactory,
+  }) : _storage = storage,
+       _attachmentServiceFactory =
+           attachmentServiceFactory ?? (() => ImageAttachmentService()) {
     _loadSortPreferences();
     _listenToMemos();
   }
+
+  final ImageAttachmentService Function() _attachmentServiceFactory;
 
   /// Whether the attachment rows were created from the notes already stored.
   bool _attachmentsAdopted = false;
@@ -1151,7 +1162,7 @@ class MemoProvider extends ChangeNotifier {
     // without images must not pay for it on every sync.
     if (known.isEmpty && !hasReferences) return 0;
 
-    final service = ImageAttachmentService();
+    final service = _attachmentServiceFactory();
     try {
       // Without the app support folder the paths cannot be resolved, so there
       // is nothing to read or write here (and a test without a path provider
@@ -1421,7 +1432,7 @@ class MemoProvider extends ChangeNotifier {
       return 0;
     }
 
-    final service = ImageAttachmentService();
+    final service = _attachmentServiceFactory();
     try {
       await service.ensureBaseDir();
     } catch (_) {

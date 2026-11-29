@@ -43,7 +43,6 @@ class ThemeProvider extends ChangeNotifier {
   ImageResizeMode _imageResizeMode = ImageResizeMode.ask;
   ImageOrphanRetention _imageOrphanRetention = ImageOrphanRetention.day;
 
-
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
   bool get autoWrap => _autoWrap;
@@ -58,6 +57,14 @@ class ThemeProvider extends ChangeNotifier {
 
   ThemeProvider() {
     _loadThemePreference();
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   Future<void> _loadThemePreference() async {
@@ -90,7 +97,9 @@ class ThemeProvider extends ChangeNotifier {
     } else {
       _themeMode = ThemeMode.system;
     }
-    notifyListeners();
+    // The preferences load asynchronously: a provider disposed before they
+    // arrive (a test, or a screen that replaced it) must not throw.
+    if (!_disposed) notifyListeners();
   }
 
   /// Puts every setting back to the value of a fresh install.

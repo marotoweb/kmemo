@@ -9,6 +9,7 @@ import '../../models/background_images.dart';
 import '../../models/note_palette.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../../services/image_attachment_service.dart';
 import '../../services/link_preview_service.dart';
 import 'highlighted_text.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -134,220 +135,220 @@ class MemoCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Padding(
-            padding: EdgeInsets.all(12.0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isSelected) ...[
-                  Padding(
-                    padding: EdgeInsets.only(top: 2.0),
-                    child: Icon(
-                      Icons.check_circle,
-                      color: isDarkMode
-                          ? Colors.amber.shade400
-                          : Colors.amber.shade800,
-                      size: 22,
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (memo.title.isNotEmpty || memo.isPinned) ...[
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (memo.isPinned)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  right: 4,
-                                  top: 2,
-                                ),
-                                child: Icon(
-                                  Icons.push_pin,
-                                  size: 14,
-                                  color: subtitleColor,
-                                ),
-                              ),
-                            Expanded(
-                              child: HighlightedText(
-                                text: memo.title,
-                                query: searchQuery,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
-                                // Automatic line wrapping applies to titles too.
-                                maxLines: autoWrap ? null : 1,
-                                overflow: autoWrap
-                                    ? TextOverflow.clip
-                                    : TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (images.isNotEmpty) _CardImagesPreview(paths: images),
+              Padding(
+                padding: EdgeInsets.all(12.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isSelected) ...[
+                      Padding(
+                        padding: EdgeInsets.only(top: 2.0),
+                        child: Icon(
+                          Icons.check_circle,
+                          color: isDarkMode
+                              ? Colors.amber.shade400
+                              : Colors.amber.shade800,
+                          size: 22,
                         ),
-                        SizedBox(height: 6),
-                      ],
-                      Builder(
-                        builder: (context) {
-                          if (blocks.isEmpty) {
-                            return SizedBox.shrink();
-                          }
-                          final isChecklist = blocks.any(
-                            (b) => b.type == BlockType.checklist,
-                          );
-                          if (isChecklist) {
-                            final sortedBlocks = List<Block>.from(blocks)
-                              ..sort(
-                                (a, b) => a.sortOrder.compareTo(b.sortOrder),
+                      ),
+                      SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (memo.title.isNotEmpty || memo.isPinned) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (memo.isPinned)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      right: 4,
+                                      top: 2,
+                                    ),
+                                    child: Icon(
+                                      Icons.push_pin,
+                                      size: 14,
+                                      color: subtitleColor,
+                                    ),
+                                  ),
+                                Expanded(
+                                  child: HighlightedText(
+                                    text: memo.title,
+                                    query: searchQuery,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: textColor,
+                                    ),
+                                    // Automatic line wrapping applies to titles too.
+                                    maxLines: autoWrap ? null : 1,
+                                    overflow: autoWrap
+                                        ? TextOverflow.clip
+                                        : TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 6),
+                          ],
+                          Builder(
+                            builder: (context) {
+                              if (blocks.isEmpty) {
+                                return SizedBox.shrink();
+                              }
+                              final isChecklist = blocks.any(
+                                (b) => b.type == BlockType.checklist,
                               );
-                            final hasMoreThanEight = sortedBlocks.length > 8;
-                            final visibleBlocks = sortedBlocks.take(8).toList();
-                            return Padding(
-                              padding: EdgeInsets.only(bottom: 6.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ...visibleBlocks.map((block) {
-                                    final checked =
-                                        block.content['checked'] as bool? ??
-                                        false;
-                                    final text =
-                                        block.content['text']?.toString() ?? '';
-                                    return Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          checked
-                                              ? Icons.check_box_outlined
-                                              : Icons.check_box_outline_blank,
-                                          size: 14,
-                                          color: checked
-                                              ? mutedTextColor
-                                              : subtitleColor,
-                                        ),
-                                        SizedBox(width: 6),
-                                        Expanded(
-                                          child: HighlightedText(
-                                            text: text.isEmpty
-                                                ? AppLocalizations.of(
-                                                    context,
-                                                  )!.listItem
-                                                : text,
-                                            query: searchQuery,
-                                            style: TextStyle(
-                                              fontSize: 13,
+                              if (isChecklist) {
+                                final sortedBlocks = List<Block>.from(blocks)
+                                  ..sort(
+                                    (a, b) =>
+                                        a.sortOrder.compareTo(b.sortOrder),
+                                  );
+                                final hasMoreThanEight =
+                                    sortedBlocks.length > 8;
+                                final visibleBlocks = sortedBlocks
+                                    .take(8)
+                                    .toList();
+                                return Padding(
+                                  padding: EdgeInsets.only(bottom: 6.0),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      ...visibleBlocks.map((block) {
+                                        final checked =
+                                            block.content['checked'] as bool? ??
+                                            false;
+                                        final text =
+                                            block.content['text']?.toString() ??
+                                            '';
+                                        return Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              checked
+                                                  ? Icons.check_box_outlined
+                                                  : Icons
+                                                        .check_box_outline_blank,
+                                              size: 14,
                                               color: checked
                                                   ? mutedTextColor
-                                                  : textColor,
-                                              decoration:
-                                                  (checked &&
-                                                      strikethroughChecked)
-                                                  ? TextDecoration.lineThrough
-                                                  : TextDecoration.none,
+                                                  : subtitleColor,
                                             ),
-                                            maxLines: autoWrap ? null : 1,
-                                            overflow: autoWrap
-                                                ? TextOverflow.clip
-                                                : TextOverflow.ellipsis,
+                                            SizedBox(width: 6),
+                                            Expanded(
+                                              child: HighlightedText(
+                                                text: text.isEmpty
+                                                    ? AppLocalizations.of(
+                                                        context,
+                                                      )!.listItem
+                                                    : text,
+                                                query: searchQuery,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  color: checked
+                                                      ? mutedTextColor
+                                                      : textColor,
+                                                  decoration:
+                                                      (checked &&
+                                                          strikethroughChecked)
+                                                      ? TextDecoration
+                                                            .lineThrough
+                                                      : TextDecoration.none,
+                                                ),
+                                                maxLines: autoWrap ? null : 1,
+                                                overflow: autoWrap
+                                                    ? TextOverflow.clip
+                                                    : TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      }),
+                                      if (hasMoreThanEight)
+                                        Padding(
+                                          padding: EdgeInsets.only(
+                                            left: 20.0,
+                                            top: 2.0,
+                                          ),
+                                          child: Text(
+                                            '...',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                              color: subtitleColor,
+                                            ),
                                           ),
                                         ),
-                                      ],
-                                    );
-                                  }),
-                                  if (hasMoreThanEight)
-                                    Padding(
-                                      padding: EdgeInsets.only(
-                                        left: 20.0,
-                                        top: 2.0,
-                                      ),
-                                      child: Text(
-                                        '...',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                          color: subtitleColor,
-                                        ),
-                                      ),
+                                    ],
+                                  ),
+                                );
+                              } else {
+                                final contentText = blocks
+                                    .map(
+                                      (b) =>
+                                          b.content['text']?.toString() ?? '',
+                                    )
+                                    .join('\n');
+                                if (contentText.trim().isEmpty) {
+                                  return SizedBox.shrink();
+                                }
+                                final lines = contentText.split('\n');
+                                final hasMoreThanEight = lines.length > 8;
+                                final visibleText = hasMoreThanEight
+                                    ? '${lines.take(8).join('\n')}\n...'
+                                    : contentText;
+                                return Padding(
+                                  padding: EdgeInsets.only(bottom: 6.0),
+                                  child: HighlightedText(
+                                    text: visibleText,
+                                    query: searchQuery,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: textColor,
+                                      height: 1.3,
                                     ),
-                                ],
-                              ),
-                            );
-                          } else {
-                            final contentText = blocks
-                                .map((b) => b.content['text']?.toString() ?? '')
-                                .join('\n');
-                            if (contentText.trim().isEmpty) {
-                              return SizedBox.shrink();
-                            }
-                            final lines = contentText.split('\n');
-                            final hasMoreThanEight = lines.length > 8;
-                            final visibleText = hasMoreThanEight
-                                ? '${lines.take(8).join('\n')}\n...'
-                                : contentText;
-                            return Padding(
-                              padding: EdgeInsets.only(bottom: 6.0),
-                              child: HighlightedText(
-                                text: visibleText,
-                                query: searchQuery,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: textColor,
-                                  height: 1.3,
-                                ),
-                                maxLines: 9,
-                                overflow: TextOverflow.clip,
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      if (linkPreview != null)
-                        _CardLinkPreview(
-                          preview: linkPreview,
-                          textColor: textColor,
-                          subtitleColor: subtitleColor,
-                        ),
-                      if (images.isNotEmpty) ...[
-                        Row(
-                          children: [
-                            Icon(Icons.image, size: 13, color: subtitleColor),
-                            SizedBox(width: 4),
-                            Text(
-                              AppLocalizations.of(
-                                context,
-                              )!.imageAttachmentsCount('${images.length}'),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: subtitleColor,
-                              ),
+                                    maxLines: 9,
+                                    overflow: TextOverflow.clip,
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                          if (linkPreview != null)
+                            _CardLinkPreview(
+                              preview: linkPreview,
+                              textColor: textColor,
+                              subtitleColor: subtitleColor,
                             ),
-                          ],
-                        ),
-                        SizedBox(height: 4),
-                      ],
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        )!.updatedOn(_formatDate(memo.updatedAt)),
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: hasBgImage
-                              ? Colors.white60
-                              : (isDarkMode
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade600),
-                        ),
+                          Text(
+                            AppLocalizations.of(
+                              context,
+                            )!.updatedOn(_formatDate(memo.updatedAt)),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: hasBgImage
+                                  ? Colors.white60
+                                  : (isDarkMode
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -366,6 +367,105 @@ class MemoCard extends StatelessWidget {
       if (preview != null) return preview;
     }
     return null;
+  }
+}
+
+/// Image strip at the top of a note card.
+///
+/// One attachment fills the card width; several share it as square tiles, up to
+/// four, and the last one carries a "+N" when the note has more. The strip is
+/// independent from the note's background image, which keeps painting the card
+/// behind the text.
+class _CardImagesPreview extends StatelessWidget {
+  const _CardImagesPreview({required this.paths});
+
+  /// Attachment paths exactly as stored in the note.
+  final List<String> paths;
+
+  static const double _singleHeight = 160;
+  static const double _stripHeight = 84;
+  static const int _maxTiles = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    if (paths.length == 1) {
+      return SizedBox(
+        height: _singleHeight,
+        width: double.infinity,
+        child: _tile(paths.first, isDarkMode),
+      );
+    }
+
+    final visible = paths.take(_maxTiles).toList();
+    final hidden = paths.length - visible.length;
+    return SizedBox(
+      height: _stripHeight,
+      child: Row(
+        children: [
+          for (var i = 0; i < visible.length; i++)
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _tile(visible[i], isDarkMode),
+                  if (i == visible.length - 1 && hidden > 0)
+                    ColoredBox(
+                      color: Colors.black54,
+                      child: Center(
+                        child: Text(
+                          '+$hidden',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(String stored, bool isDarkMode) {
+    final service = ImageAttachmentService();
+    final thumbnail = service.thumbnailPath(stored);
+    final full = service.resolve(stored);
+    final file = File(thumbnail).existsSync()
+        ? File(thumbnail)
+        : (File(full).existsSync() ? File(full) : null);
+
+    if (file == null) {
+      // The note arrived before its file: keep the slot so the card does not
+      // jump when the image lands.
+      return Container(
+        color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+        child: Icon(
+          Icons.image_outlined,
+          size: 22,
+          color: isDarkMode ? Colors.white38 : Colors.black26,
+        ),
+      );
+    }
+    return Image.file(
+      file,
+      fit: BoxFit.cover,
+      // Thumbnails are 300 px wide; ask for a little more than the tile so a
+      // 4-tile strip does not decode the full image for every card.
+      cacheWidth: paths.length == 1 ? 800 : 400,
+      errorBuilder: (context, error, stackTrace) => Container(
+        color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
+        child: Icon(
+          Icons.broken_image_outlined,
+          size: 22,
+          color: isDarkMode ? Colors.white38 : Colors.black26,
+        ),
+      ),
+    );
   }
 }
 
@@ -405,11 +505,7 @@ class _CardLinkPreview extends StatelessWidget {
                       width: 40,
                       height: 40,
                       color: placeholderColor,
-                      child: Icon(
-                        Icons.link,
-                        size: 18,
-                        color: subtitleColor,
-                      ),
+                      child: Icon(Icons.link, size: 18, color: subtitleColor),
                     ),
                   )
                 : Container(

@@ -71,20 +71,34 @@ class ImageAttachmentService {
     0x0A,
   ];
 
+  /// [baseDir] overrides the app support folder, which the widget preview and
+  /// the tests use to point at a folder of their own (the sync of two devices
+  /// in one process would otherwise share the same path).
+  ImageAttachmentService({String? baseDir}) : _baseDir = baseDir;
+
   final Uuid _uuid = const Uuid();
   String? _baseDir;
 
+  /// Folder that holds the attachments, shared with the widgets and the cards.
+  ///
+  /// The first instance that resolves it publishes it here, so a card can turn
+  /// a stored path into an absolute one without awaiting anything during a
+  /// build.
+  static String? sharedBaseDir;
+
   /// Resolves and caches the folder that holds the attachments.
   Future<String> ensureBaseDir() async {
-    return _baseDir ??= (await getApplicationSupportDirectory()).path;
+    return _baseDir ??= sharedBaseDir ??=
+        (await getApplicationSupportDirectory()).path;
   }
 
   /// Absolute path for a value stored in `Memos.imageAttachments`.
   ///
   /// Older values may be absolute paths; they are returned untouched.
   String resolve(String stored) {
-    if (p.isAbsolute(stored) || _baseDir == null) return stored;
-    return p.join(_baseDir!, stored);
+    final base = _baseDir ?? sharedBaseDir;
+    if (p.isAbsolute(stored) || base == null) return stored;
+    return p.join(base, stored);
   }
 
   /// Absolute path of the thumbnail that belongs to [stored].
