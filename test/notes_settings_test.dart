@@ -81,6 +81,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(themeProvider.imageOrphanRetention, ImageOrphanRetention.week);
 
+    // The manual cleanup sits next to the delay and asks before deleting.
+    expect(find.text('Delete unused photos now'), findsOneWidget);
+
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('image_max_side'), 1280);
     expect(prefs.getString('image_resize_mode'), 'never');

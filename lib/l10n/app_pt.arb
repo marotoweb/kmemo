@@ -507,6 +507,20 @@
   "imageOrphanRetentionDay": "24 horas",
   "imageOrphanRetentionWeek": "7 dias",
   "imageOrphanRetentionMonth": "30 dias",
+  "imageCleanupNow": "Limpar fotos não usadas agora",
+  "imageCleanupNowSubtitle": "Apaga de imediato as fotos que nenhuma nota usa, sem esperar o prazo acima.",
+  "imageCleanupConfirmTitle": "Limpar fotos não usadas?",
+  "imageCleanupConfirmBody": "As fotos que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.",
+  "imageCleanupDone": "Fotos apagadas: {count}.",
+  "@imageCleanupDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "imageCleanupNothing": "Não há fotos para apagar.",
+  "imageCleanupBlocked": "Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar fotos.",
   "resizeImageTitle": "Imagem grande",
   "resizeImageBody": "Está prestes a anexar uma imagem grande ({width}x{height} pixels). Quer reduzi-la para {max} pixels antes de anexar?",
   "@resizeImageBody": {"placeholders": {"width": {"type": "String"}, "height": {"type": "String"}, "max": {"type": "String"}}},

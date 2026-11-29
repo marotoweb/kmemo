@@ -173,12 +173,65 @@ class NotesSettingsScreen extends StatelessWidget {
                     },
                   ),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.delete_sweep_outlined),
+                  title: Text(l10n.imageCleanupNow),
+                  subtitle: Text(
+                    l10n.imageCleanupNowSubtitle,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  onTap: () => _cleanupUnusedPhotos(context, l10n),
+                ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// Deletes the photos no note uses, right away.
+  ///
+  /// The automatic sweep waits for the configured delay; this action is the way
+  /// to free the space at once, and the way to check the cleanup without
+  /// waiting a day. It asks first: the deletion cannot be undone.
+  Future<void> _cleanupUnusedPhotos(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final provider = Provider.of<MemoProvider>(context, listen: false);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.imageCleanupConfirmTitle),
+        content: Text(l10n.imageCleanupConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final deleted = await provider.deleteUnusedAttachmentsNow();
+    if (!context.mounted) return;
+
+    final message = switch (deleted) {
+      -1 => l10n.cloudNotConfigured,
+      -2 => l10n.imageCleanupBlocked,
+      0 => l10n.imageCleanupNothing,
+      _ => l10n.imageCleanupDone(deleted),
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _sectionTitle(String text) {

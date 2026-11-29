@@ -1708,6 +1708,48 @@ abstract class AppLocalizations {
   /// **'30 dias'**
   String get imageOrphanRetentionMonth;
 
+  /// No description provided for @imageCleanupNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar fotos não usadas agora'**
+  String get imageCleanupNow;
+
+  /// No description provided for @imageCleanupNowSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apaga de imediato as fotos que nenhuma nota usa, sem esperar o prazo acima.'**
+  String get imageCleanupNowSubtitle;
+
+  /// No description provided for @imageCleanupConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar fotos não usadas?'**
+  String get imageCleanupConfirmTitle;
+
+  /// No description provided for @imageCleanupConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As fotos que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.'**
+  String get imageCleanupConfirmBody;
+
+  /// No description provided for @imageCleanupDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos apagadas: {count}.'**
+  String imageCleanupDone(int count);
+
+  /// No description provided for @imageCleanupNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há fotos para apagar.'**
+  String get imageCleanupNothing;
+
+  /// No description provided for @imageCleanupBlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar fotos.'**
+  String get imageCleanupBlocked;
+
   /// No description provided for @resizeImageTitle.
   ///
   /// In pt, this message translates to:

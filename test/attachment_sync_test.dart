@@ -391,6 +391,74 @@ void main() {
     });
   });
 
+  testWidgets('the manual cleanup deletes without waiting for the delay', (
+    tester,
+  ) async {
+    final h = await _start(tester);
+
+    await tester.runAsync(() async {
+      final memo = _memo('memo-d');
+      await h.db.saveMemoWithBlocks(memo, _blocks(memo.uuid));
+      final stored = await h.service.storeDownloaded(
+        relativePath: 'attachments/${memo.uuid}/photo-4.jpg',
+        bytes: _jpeg(),
+      );
+      h.remote.attachments['photo-4'] = _jpeg();
+      await h.db.insertAttachmentRowIfMissing(
+        attachmentId: 'photo-4',
+        memoUuid: memo.uuid,
+        relativePath: stored,
+      );
+      await h.db.markAttachmentUploaded('photo-4', encrypted: false);
+
+      // Never stamped: the automatic sweep would only start the countdown now.
+      final deleted = await h.provider.deleteUnusedAttachmentsNow();
+
+      expect(deleted, 1);
+      expect(h.remote.deletedAttachments, isNotEmpty);
+      expect(File(h.service.resolve(stored)).existsSync(), isFalse);
+      expect(await h.db.getAttachmentRows(), isEmpty);
+    });
+  });
+
+  testWidgets('the manual cleanup refuses while a note cannot be read', (
+    tester,
+  ) async {
+    final h = await _start(tester);
+    // A payload that cannot be decoded: the reference set of this device is
+    // incomplete, so deleting photos on it could destroy one the note uses.
+    h.remote.notes['broken'] = [0x7b, 0x00, 0x01];
+    h.remote.infos['broken'] = RemoteMemoInfo(
+      remoteFileId: 'kmemo/notes/broken.json',
+      name: 'broken.json',
+      updatedAt: DateTime.utc(2026, 1, 2),
+    );
+
+    await tester.runAsync(() async {
+      await h.provider.performSync(force: true);
+      expect(h.provider.undecryptableNotes, greaterThan(0));
+      expect(await h.provider.deleteUnusedAttachmentsNow(), -2);
+    });
+  });
+
+  testWidgets('the manual cleanup needs a configured backend', (tester) async {
+    late AppDatabase db;
+    late MemoProvider provider;
+    await tester.runAsync(() async {
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      provider = MemoProvider(db);
+    });
+    addTearDown(() async {
+      provider.dispose();
+      await db.close();
+    });
+
+    final deleted = await tester.runAsync(
+      () => provider.deleteUnusedAttachmentsNow(),
+    );
+    expect(deleted, -1);
+  });
+
   testWidgets('the retention setting disables the sweep when it is never', (
     tester,
   ) async {

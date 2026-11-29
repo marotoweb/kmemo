@@ -1294,18 +1294,19 @@ class MemoProvider extends ChangeNotifier {
   /// delay (Settings, Notes, Images), which covers a device that has not synced
   /// the note that still uses it. The remote copy goes first: if that fails, the
   /// local file and the row stay and the next cycle tries again.
-  Future<void> _sweepAttachments(
+  Future<int> _sweepAttachments(
     StorageRepository storage, {
     required bool complete,
+    bool ignoreDelay = false,
   }) async {
-    if (!complete || !storage.supportsAttachments) return;
+    if (!complete || !storage.supportsAttachments) return 0;
 
     final rows = await _db.getAttachmentRows();
-    if (rows.isEmpty) return;
+    if (rows.isEmpty) return 0;
 
     final prefs = await SharedPreferences.getInstance();
     final retentionDays = prefs.getInt(kImageOrphanRetentionDaysKey) ?? 1;
-    if (retentionDays <= 0) return; // "never"
+    if (retentionDays <= 0 && !ignoreDelay) return 0; // "never"
 
     final referenced = <String>{};
     for (final memo in await _db.select(_db.memos).get()) {
@@ -1326,6 +1327,12 @@ class MemoProvider extends ChangeNotifier {
         }
         continue;
       }
+      if (ignoreDelay) {
+        // The user asked for the cleanup now: the delay only exists to give a
+        // device that has not synced yet the time to publish its note.
+        candidates.add(row);
+        continue;
+      }
       final since = row.firstUnreferencedAt;
       if (since == null) {
         await _db.setAttachmentUnreferencedAt(row.attachmentId, now);
@@ -1335,7 +1342,7 @@ class MemoProvider extends ChangeNotifier {
         candidates.add(row);
       }
     }
-    if (candidates.isEmpty) return;
+    if (candidates.isEmpty) return 0;
 
     // One listing resolves the remote ids: a file this device only downloaded
     // never stored one.
@@ -1347,15 +1354,16 @@ class MemoProvider extends ChangeNotifier {
       }
     } catch (e) {
       _syncLog('[MemoProvider] sweep: cannot list the attachments folder: $e');
-      return;
+      return 0;
     }
 
     final service = ImageAttachmentService();
     try {
       await service.ensureBaseDir();
     } catch (_) {
-      return;
+      return 0;
     }
+    var deleted = 0;
     for (final row in candidates) {
       final remoteId = row.remoteFileId ?? remoteIds[row.attachmentId];
       if (remoteId != null) {
@@ -1375,11 +1383,27 @@ class MemoProvider extends ChangeNotifier {
         // Already gone, or no permission: the row still has to go.
       }
       await _db.deleteAttachmentRow(row.attachmentId);
+      deleted++;
       _syncLog(
         '[MemoProvider] sweep: deleted unreferenced attachment '
         '${row.attachmentId}',
       );
     }
+    return deleted;
+  }
+
+  /// Deletes every photo no note uses, ignoring the configured delay.
+  ///
+  /// The manual cleanup in Settings, which is also how the sweep can be checked
+  /// without waiting a day. Returns the number of files deleted, -1 when no
+  /// backend is configured (the file is on the server too, so it has to be
+  /// removed there first) or -2 when a note could not be read, because the
+  /// reference set of this device is then incomplete.
+  Future<int> deleteUnusedAttachmentsNow() async {
+    final storage = _storage;
+    if (storage == null || !storage.isConfigured) return -1;
+    if (_undecryptableNotes > 0 || _overwritePending > 0) return -2;
+    return _sweepAttachments(storage, complete: true, ignoreDelay: true);
   }
 
   /// Downloads [remote], asking for a passphrase when the note cannot be read.

@@ -913,6 +913,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String get imageOrphanRetentionMonth => '30 días';
 
   @override
+  String get imageCleanupNow => 'Eliminar ahora las fotos sin usar';
+
+  @override
+  String get imageCleanupNowSubtitle =>
+      'Elimina de inmediato las fotos que ninguna nota usa, sin esperar el plazo de arriba.';
+
+  @override
+  String get imageCleanupConfirmTitle => '¿Eliminar las fotos sin usar?';
+
+  @override
+  String get imageCleanupConfirmBody =>
+      'Las fotos que ninguna nota usa se borran del servidor y del dispositivo. Esta acción no se puede deshacer.';
+
+  @override
+  String imageCleanupDone(int count) {
+    return 'Fotos eliminadas: $count.';
+  }
+
+  @override
+  String get imageCleanupNothing => 'No hay nada que eliminar.';
+
+  @override
+  String get imageCleanupBlocked =>
+      'Hay notas que este dispositivo no pudo leer. Resuelve la sincronización antes de borrar fotos.';
+
+  @override
   String get resizeImageTitle => 'Imagen grande';
 
   @override
