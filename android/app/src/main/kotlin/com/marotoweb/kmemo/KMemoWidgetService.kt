@@ -263,8 +263,14 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             R.id.widget_item_more,
             if (userDarkTheme) 0xB3FFFFFF.toInt() else 0xDE000000.toInt()
         )
-        views.setOnClickFillInIntent(R.id.widget_item_more, Intent())
-        views.setOnClickFillInIntent(R.id.widget_item_more_bg, Intent())
+        views.setOnClickFillInIntent(
+            R.id.widget_item_more,
+            Intent().putExtra("open_home", true)
+        )
+        views.setOnClickFillInIntent(
+            R.id.widget_item_more_bg,
+            Intent().putExtra("open_home", true)
+        )
         return views
     }
 

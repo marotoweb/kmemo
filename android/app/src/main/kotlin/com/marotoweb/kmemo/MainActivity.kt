@@ -124,6 +124,21 @@ class MainActivity : FlutterActivity() {
             val action = it.action
             Log.d("WIDGET_DEBUG", "handleWidgetIntent: action=$action, data=$data, uuid=$uuid")
             
+            if (it.getBooleanExtra("open_home", false)) {
+                // The "See more" row of the widget: bring the home screen to
+                // the front instead of a note. Without an engine yet (cold
+                // start) the app opens on the home screen anyway.
+                Log.d("WIDGET_DEBUG", "Open home requested")
+                try {
+                    if (::sharedChannel.isInitialized) {
+                        sharedChannel.invokeMethod("openHome", null)
+                    }
+                } catch (e: Exception) {
+                    Log.d("WIDGET_DEBUG", "Failed to invoke openHome: ${e.message}")
+                }
+                return
+            }
+
             if (action == "ACTION_CREATE_NOTE") {
                 Log.d("WIDGET_DEBUG", "Create note action detected")
                 pendingCreateNote = true

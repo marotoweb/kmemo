@@ -152,6 +152,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           debugPrint('[HomeScreen] Widget channel: opening note $uuid');
           await _openNoteFromWidget(uuid);
         }
+      } else if (call.method == 'openHome') {
+        // The last widget row: leave any editor that is on top.
+        debugPrint('[HomeScreen] Widget channel: openHome');
+        if (mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
       } else if (call.method == 'getPendingNoteUuid') {
         // Android checks here if there is a pending uuid
         final prefs = await SharedPreferences.getInstance();
