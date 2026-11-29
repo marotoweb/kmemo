@@ -131,224 +131,232 @@ class MemoCard extends StatelessWidget {
             width: isSelected ? 2.5 : 1,
           ),
         ),
-        child: InkWell(
+        child: ClipRRect(
+          // The decoration rounds the card, but a child (the image strip at
+          // the top) is not clipped by it. Without this, the strip paints
+          // square corners over the rounded card.
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (images.isNotEmpty) _CardImagesPreview(paths: images),
-              Padding(
-                padding: EdgeInsets.all(12.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isSelected) ...[
-                      Padding(
-                        padding: EdgeInsets.only(top: 2.0),
-                        child: Icon(
-                          Icons.check_circle,
-                          color: isDarkMode
-                              ? Colors.amber.shade400
-                              : Colors.amber.shade800,
-                          size: 22,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (images.isNotEmpty) _CardImagesPreview(paths: images),
+                Padding(
+                  padding: EdgeInsets.all(12.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (isSelected) ...[
+                        Padding(
+                          padding: EdgeInsets.only(top: 2.0),
+                          child: Icon(
+                            Icons.check_circle,
+                            color: isDarkMode
+                                ? Colors.amber.shade400
+                                : Colors.amber.shade800,
+                            size: 22,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (memo.title.isNotEmpty || memo.isPinned) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (memo.isPinned)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      right: 4,
-                                      top: 2,
+                        SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (memo.title.isNotEmpty || memo.isPinned) ...[
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (memo.isPinned)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        right: 4,
+                                        top: 2,
+                                      ),
+                                      child: Icon(
+                                        Icons.push_pin,
+                                        size: 14,
+                                        color: subtitleColor,
+                                      ),
                                     ),
-                                    child: Icon(
-                                      Icons.push_pin,
-                                      size: 14,
-                                      color: subtitleColor,
+                                  Expanded(
+                                    child: HighlightedText(
+                                      text: memo.title,
+                                      query: searchQuery,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: textColor,
+                                      ),
+                                      // Automatic line wrapping applies to titles too.
+                                      maxLines: autoWrap ? null : 1,
+                                      overflow: autoWrap
+                                          ? TextOverflow.clip
+                                          : TextOverflow.ellipsis,
                                     ),
                                   ),
-                                Expanded(
-                                  child: HighlightedText(
-                                    text: memo.title,
-                                    query: searchQuery,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: textColor,
-                                    ),
-                                    // Automatic line wrapping applies to titles too.
-                                    maxLines: autoWrap ? null : 1,
-                                    overflow: autoWrap
-                                        ? TextOverflow.clip
-                                        : TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 6),
-                          ],
-                          Builder(
-                            builder: (context) {
-                              if (blocks.isEmpty) {
-                                return SizedBox.shrink();
-                              }
-                              final isChecklist = blocks.any(
-                                (b) => b.type == BlockType.checklist,
-                              );
-                              if (isChecklist) {
-                                final sortedBlocks = List<Block>.from(blocks)
-                                  ..sort(
-                                    (a, b) =>
-                                        a.sortOrder.compareTo(b.sortOrder),
-                                  );
-                                final hasMoreThanEight =
-                                    sortedBlocks.length > 8;
-                                final visibleBlocks = sortedBlocks
-                                    .take(8)
-                                    .toList();
-                                return Padding(
-                                  padding: EdgeInsets.only(bottom: 6.0),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      ...visibleBlocks.map((block) {
-                                        final checked =
-                                            block.content['checked'] as bool? ??
-                                            false;
-                                        final text =
-                                            block.content['text']?.toString() ??
-                                            '';
-                                        return Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              checked
-                                                  ? Icons.check_box_outlined
-                                                  : Icons
-                                                        .check_box_outline_blank,
-                                              size: 14,
-                                              color: checked
-                                                  ? mutedTextColor
-                                                  : subtitleColor,
-                                            ),
-                                            SizedBox(width: 6),
-                                            Expanded(
-                                              child: HighlightedText(
-                                                text: text.isEmpty
-                                                    ? AppLocalizations.of(
-                                                        context,
-                                                      )!.listItem
-                                                    : text,
-                                                query: searchQuery,
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  color: checked
-                                                      ? mutedTextColor
-                                                      : textColor,
-                                                  decoration:
-                                                      (checked &&
-                                                          strikethroughChecked)
-                                                      ? TextDecoration
-                                                            .lineThrough
-                                                      : TextDecoration.none,
-                                                ),
-                                                maxLines: autoWrap ? null : 1,
-                                                overflow: autoWrap
-                                                    ? TextOverflow.clip
-                                                    : TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      }),
-                                      if (hasMoreThanEight)
-                                        Padding(
-                                          padding: EdgeInsets.only(
-                                            left: 20.0,
-                                            top: 2.0,
-                                          ),
-                                          child: Text(
-                                            '...',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                              color: subtitleColor,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                );
-                              } else {
-                                final contentText = blocks
-                                    .map(
-                                      (b) =>
-                                          b.content['text']?.toString() ?? '',
-                                    )
-                                    .join('\n');
-                                if (contentText.trim().isEmpty) {
+                                ],
+                              ),
+                              SizedBox(height: 6),
+                            ],
+                            Builder(
+                              builder: (context) {
+                                if (blocks.isEmpty) {
                                   return SizedBox.shrink();
                                 }
-                                final lines = contentText.split('\n');
-                                final hasMoreThanEight = lines.length > 8;
-                                final visibleText = hasMoreThanEight
-                                    ? '${lines.take(8).join('\n')}\n...'
-                                    : contentText;
-                                return Padding(
-                                  padding: EdgeInsets.only(bottom: 6.0),
-                                  child: HighlightedText(
-                                    text: visibleText,
-                                    query: searchQuery,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: textColor,
-                                      height: 1.3,
-                                    ),
-                                    maxLines: 9,
-                                    overflow: TextOverflow.clip,
-                                  ),
+                                final isChecklist = blocks.any(
+                                  (b) => b.type == BlockType.checklist,
                                 );
-                              }
-                            },
-                          ),
-                          if (linkPreview != null)
-                            _CardLinkPreview(
-                              preview: linkPreview,
-                              textColor: textColor,
-                              subtitleColor: subtitleColor,
+                                if (isChecklist) {
+                                  final sortedBlocks = List<Block>.from(blocks)
+                                    ..sort(
+                                      (a, b) =>
+                                          a.sortOrder.compareTo(b.sortOrder),
+                                    );
+                                  final hasMoreThanEight =
+                                      sortedBlocks.length > 8;
+                                  final visibleBlocks = sortedBlocks
+                                      .take(8)
+                                      .toList();
+                                  return Padding(
+                                    padding: EdgeInsets.only(bottom: 6.0),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        ...visibleBlocks.map((block) {
+                                          final checked =
+                                              block.content['checked']
+                                                  as bool? ??
+                                              false;
+                                          final text =
+                                              block.content['text']
+                                                  ?.toString() ??
+                                              '';
+                                          return Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                checked
+                                                    ? Icons.check_box_outlined
+                                                    : Icons
+                                                          .check_box_outline_blank,
+                                                size: 14,
+                                                color: checked
+                                                    ? mutedTextColor
+                                                    : subtitleColor,
+                                              ),
+                                              SizedBox(width: 6),
+                                              Expanded(
+                                                child: HighlightedText(
+                                                  text: text.isEmpty
+                                                      ? AppLocalizations.of(
+                                                          context,
+                                                        )!.listItem
+                                                      : text,
+                                                  query: searchQuery,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: checked
+                                                        ? mutedTextColor
+                                                        : textColor,
+                                                    decoration:
+                                                        (checked &&
+                                                            strikethroughChecked)
+                                                        ? TextDecoration
+                                                              .lineThrough
+                                                        : TextDecoration.none,
+                                                  ),
+                                                  maxLines: autoWrap ? null : 1,
+                                                  overflow: autoWrap
+                                                      ? TextOverflow.clip
+                                                      : TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        }),
+                                        if (hasMoreThanEight)
+                                          Padding(
+                                            padding: EdgeInsets.only(
+                                              left: 20.0,
+                                              top: 2.0,
+                                            ),
+                                            child: Text(
+                                              '...',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                                color: subtitleColor,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                } else {
+                                  final contentText = blocks
+                                      .map(
+                                        (b) =>
+                                            b.content['text']?.toString() ?? '',
+                                      )
+                                      .join('\n');
+                                  if (contentText.trim().isEmpty) {
+                                    return SizedBox.shrink();
+                                  }
+                                  final lines = contentText.split('\n');
+                                  final hasMoreThanEight = lines.length > 8;
+                                  final visibleText = hasMoreThanEight
+                                      ? '${lines.take(8).join('\n')}\n...'
+                                      : contentText;
+                                  return Padding(
+                                    padding: EdgeInsets.only(bottom: 6.0),
+                                    child: HighlightedText(
+                                      text: visibleText,
+                                      query: searchQuery,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: textColor,
+                                        height: 1.3,
+                                      ),
+                                      maxLines: 9,
+                                      overflow: TextOverflow.clip,
+                                    ),
+                                  );
+                                }
+                              },
                             ),
-                          Text(
-                            AppLocalizations.of(
-                              context,
-                            )!.updatedOn(_formatDate(memo.updatedAt)),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: hasBgImage
-                                  ? Colors.white60
-                                  : (isDarkMode
-                                        ? Colors.grey.shade400
-                                        : Colors.grey.shade600),
+                            if (linkPreview != null)
+                              _CardLinkPreview(
+                                preview: linkPreview,
+                                textColor: textColor,
+                                subtitleColor: subtitleColor,
+                              ),
+                            Text(
+                              AppLocalizations.of(
+                                context,
+                              )!.updatedOn(_formatDate(memo.updatedAt)),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: hasBgImage
+                                    ? Colors.white60
+                                    : (isDarkMode
+                                          ? Colors.grey.shade400
+                                          : Colors.grey.shade600),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

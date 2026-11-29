@@ -203,6 +203,27 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         note: WidgetNote,
         cardOpacity: Float
     ): RemoteViews {
+        return try {
+            buildItemViewsOnce(context, note, cardOpacity)
+        } catch (e: Exception) {
+            // One broken note must never stop the launcher from adding or
+            // updating the widget.
+            Log.e("KMemoWidget", "item ${note.uuid} failed", e)
+            val fallback = RemoteViews(
+                context.packageName,
+                itemLayoutFor(1, false)
+            )
+            fallback.setTextViewText(R.id.widget_item_title, note.title)
+            fallback.setTextViewText(R.id.widget_item_preview, note.preview)
+            fallback
+        }
+    }
+
+    private fun buildItemViewsOnce(
+        context: Context,
+        note: WidgetNote,
+        cardOpacity: Float
+    ): RemoteViews {
         val previewLines = note.preview.count { it == '\n' } + 1
         val previewMaxLines = previewLines.coerceIn(1, PREVIEW_MAX_LINES)
         val hasImage = note.imagePath.isNotEmpty()
