@@ -20,7 +20,7 @@
 ## 🚀 Key Features
 
 - **Distraction-free writing:** Clean, continuous interface without mechanical borders. Each element blends in as if it were a single sheet of paper.
-- **Block-based structure:** Each note's content is made of independent blocks (Text, Task Lists, Headings) that can be manipulated individually.
+- **Block-based structure:** Each note's content is made of independent blocks (text and checklists) that can be manipulated individually.
 - **Offline-first persistence:** All data management is local through SQLite (via Drift), ensuring instant speed and absolute privacy.
 - **Automatic dark theme (Dark Mode):** Full, dynamic support adapted to system settings, including dark, deep and desaturated color palettes for note and card backgrounds across all views.
 - **Reactive ecosystem:** Uses `Provider` combined with native Drift streams for real-time updates in the UI and the home screen widget.
@@ -30,10 +30,9 @@
 - **Empty note rejection:** Notes created but left empty are automatically deleted on exit, avoiding the accumulation of empty notes.
 - **Remote sync (kDrive or WebDAV):** Upload and download notes to kDrive (Infomaniak) or to any WebDAV server, with optional client-side AES encryption.
 - **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings, next to the sync log.
-- **Home Screen Widget integration:** Automatic synchronization with a native system widget for quick viewing of the latest notes and quick editing directly from the device desktop.
 - **APP link:** Support for opening notes via APP link *kmemo://*
 - **Editor options:** automatic line wrapping in titles and list items, and optional strikethrough for checked checklist items (configurable in Settings). The home screen widget respects these options in the preview.
-- **Images:** attach an image from the camera or the gallery. A large image asks whether to resize it to 1280 or 1920 pixels, and the size and the ask/always/never behaviour live in Settings → Notes. Every imported image is re-encoded to remove its metadata, stored inside the app with a thumbnail, and can be viewed full screen or removed. The images sync with the note (encrypted like it when a passphrase is set) and appear at the top of the home card, one full width or several small previews, plus the same strip in the Android widget. Settings → Notes also decides how long an image no note uses stays on the server before it is deleted (24 hours, 7 days, 30 days or never).
+- **Images:** attach an image from the camera or the gallery. A large image asks whether to resize it to 1280 or 1920 pixels, and the size and the ask/always/never behaviour live in Settings → Notes. Every imported image is re-encoded to remove its metadata, stored inside the app with a thumbnail, and can be viewed full screen or removed. The images sync with the note (encrypted like it when a passphrase is set) and appear at the top of the home card, one full width or several small previews, plus the same strip in the Android widget. Settings → Notes also decides how long an image no note uses stays on the server before it is deleted (24 hours, 7 days, 30 days or never), and "Delete unused images now" runs that cleanup at once. Both devices need a version that syncs images: an older kMemo shows the note without them.
 - **List reordering:** drag checklist items to reorder, with automatic persistence.
 - **Home sorting and search:** sort notes by last modification, creation date or a custom order (ascending/descending for dates), and search by title and content from the app bar.
 - **Find in note:** the editor has its own search. Every match is highlighted while you type (the one in focus in a stronger colour), the caret stays in the field, and Enter or the arrows move between matches and scroll them into view. It also works with keyboards that need conversion, such as Japanese.
@@ -53,7 +52,7 @@
 - **Database:** [Drift (SQLite)](https://drift.simonbinder.eu/) – Uses custom converters to serialize Enums (`BlockType`) and complex structures into JSON maps (`MapConverter`).
 - **State management:** [Provider](https://pub.dev/packages/provider).
 - **Internationalization:** `flutter_gen_l10n` with ARB files in `lib/l10n/`.
-- **Native communication:** [home_widget](https://pub.dev/packages/home_widget) to feed the Android/iOS widget data.
+- **Native communication:** [home_widget](https://pub.dev/packages/home_widget) to feed the Android widget data.
 - **Icons:** [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) for automatic icon generation on all platforms.
 - **Security:** Optional local encryption using `encrypt` and `flutter_secure_storage`.
 
@@ -61,7 +60,7 @@
 
 ## 🗄️ Data Model (Drift)
 
-The app organizes persistence through two relational tables with automatic cascade deletion:
+The app organizes persistence through four tables. Notes and blocks cascade on delete; the tombstones and the attachment rows outlive a note on purpose.
 
 ### 1. Memos (Notes)
 | Field | Type | Description |
@@ -73,6 +72,8 @@ The app organizes persistence through two relational tables with automatic casca
 | `remoteFileId` | String | Optional remote file identifier (local only) |
 | `remoteUpdatedAt` | DateTime | Payload timestamp of the remote copy this device last agreed with (local only) |
 | `remoteRevision` | DateTime | Modified time of the remote file at the last listing (local only) |
+| `remoteSchema` | Int | Payload format version of the remote copy; a higher number means a newer kMemo wrote it (local only) |
+| `remoteExtras` | String (JSON) | Fields and block types of that payload this version does not know, written back on the next upload (local only) |
 | `colorIndex` | Int | Background color index |
 | `bgImageIndex` | Int | Background image index |
 | `imageAttachments` | String (JSON) | Image attachment paths |
@@ -90,11 +91,30 @@ The app organizes persistence through two relational tables with automatic casca
 | `id` | Int (PK) | Auto-increment |
 | `uuid` | String | Unique block identifier |
 | `memoUuid` | String (FK) | Link to the Memos table |
-| `type` | Enum | `text`, `checklist`, `custom`, etc. |
+| `type` | Enum | `text` or `checklist` |
 | `content` | Map<String, dynamic> | Flexible content (text, checked, etc.) |
 | `sortOrder` | Int | Display order |
+| `isDeleted` | Boolean | Soft delete inside the note |
 
-> **Note on remote sync:** The `isSynced` and `remoteFileId` fields are local Drift state and are not sent in the JSON payload to the remote storage (kDrive or WebDAV).
+### 3. SyncTombstones (permanent deletions)
+| Field | Type | Description |
+|-------|------|-------------|
+| `uuid` | String (PK) | Note that was permanently deleted |
+| `deletedAt` | DateTime | When it was deleted |
+| `remoteFileId` / `remoteRevision` | String / DateTime | Remote file and its modified time (local only) |
+| `isUploaded` | Boolean | Whether the deletion was published |
+
+### 4. AttachmentSync (image files)
+| Field | Type | Description |
+|-------|------|-------------|
+| `attachmentId` | String (PK) | File name shared by every note that uses it |
+| `memoUuid` | String | Note the file was imported for |
+| `relativePath` | String | Path relative to the app support folder |
+| `remoteFileId` | String | Remote id, when known |
+| `isUploaded` / `isEncrypted` | Boolean | Upload and encryption state |
+| `firstUnreferencedAt` | DateTime | First cycle that found no note using it (cleanup countdown) |
+
+> **Note on remote sync:** `isSynced`, `remoteFileId`, `remoteUpdatedAt`, `remoteRevision`, `remoteSchema` and `remoteExtras` are local Drift state and are not sent as such in the JSON payload (the parts stored in `remoteExtras` are merged back when the note is written).
 
 
 ---
@@ -132,6 +152,8 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 - **Offline-first:** All notes continue to be stored locally in SQLite, with a risk of losing notes if the app is accidentally uninstalled. Sync is an asynchronous layer that does not block the UI and lets your notes be saved sovereignly on a remote server.
 - **Push:** Created, edited, archived or deleted notes are sent to kDrive.
 - **Pull:** Notes that exist in kDrive but not on the device are downloaded automatically.
+- **Images:** the image files travel next to the notes in an `attachments` folder, encrypted like the note when a passphrase is set.
+- **Newer versions:** a note written by a newer kMemo is never overwritten by an older one. The older app keeps its edit local and asks for an update.
 - **Conflicts:** Merged note by note. A note edited only on this device is uploaded; a note edited only on the other device is downloaded; a note edited on both sides keeps both versions — the local note stays as it is and the remote version is saved as a separate note titled "(Conflict)" (in your language), which is uploaded like any other note. The check does not rely on which clock is ahead: it compares what changed on each side since the last sync. Sending a note to the trash is not a conflict when the other device restored it, and switching backend re-uploads the whole local library instead of merging with the previous backend's copies.
 - **Optional encryption:** You can enable client-side AES encryption with a passphrase you define. Without that passphrase, encrypted data cannot be recovered.
 - **Destination folder:** Notes are stored inside a specific folder (not at the root), navigable hierarchically. The "Private" folder (id=5) is used as the effective root, since the kDrive API does not allow writing to the root (id=1).
@@ -165,7 +187,7 @@ kMemo can also sync to any **WebDAV** server (Nextcloud, ownCloud, Synology, Box
    - Nextcloud: `cloud.example.com/remote.php/dav/files/<username>/`
    - Synology: `nas.example.com:5006/`
 3. Enter the **username** and **password** (or an app password, which is what Nextcloud and most servers recommend).
-4. The destination folder defaults to `kmemo/notes`; it is created automatically on the first sync.
+4. Enter the **destination folder**, a path under the server URL (for example `home/kmemo`). It has no default and the form refuses to save without it; the folder is created on the first sync.
 5. (Optional) Enable encryption and define a passphrase.
 6. Tap **Test connection** to check the URL and credentials, then **Save** and **Sync now**.
 
@@ -180,6 +202,7 @@ kMemo can also sync to any **WebDAV** server (Nextcloud, ownCloud, Synology, Box
 
 - The server must accept HTTP Basic authentication. Use HTTPS (the default) except for a local server without TLS. Digest authentication and OAuth are not supported.
 - The WebDAV server has no rate limit of its own, but some providers throttle requests; the app syncs one note at a time.
+- Every request gives up after 20 seconds, so a server that does not answer is reported instead of waiting for minutes.
 
 ---
 
@@ -192,9 +215,9 @@ kMemo **is not affiliated with, endorsed by or sponsored by Infomaniak**. The **
 ## 📦 Running the Project
 
 ### Prerequisites
-- Flutter SDK installed (`^3.10.7` or later).
+- Flutter 3.38.6 or later (Dart 3.10.7); CI builds with 3.38.6.
 - Configured Android/iOS device or emulator.
-- Android SDK with API level 21+.
+- Android toolchain for the SDK Flutter selects.
 
 > [See my Linux installation article](https://medium.com/@marotoweb/how-to-install-flutter-on-ubuntu-24-04-3-lts-without-android-studio-17a41ee29468)
 
@@ -213,7 +236,7 @@ kMemo **is not affiliated with, endorsed by or sponsored by Infomaniak**. The **
 
 3. **Run code generation (Drift/Build Runner):**
    ```bash
-   flutter pub run build_runner build --force-jit
+   dart run build_runner build --force-jit --delete-conflicting-outputs
    ```
 
 4. **Generate app icons (optional, if the icon changes):**
@@ -228,11 +251,12 @@ kMemo **is not affiliated with, endorsed by or sponsored by Infomaniak**. The **
 
 ### Linux desktop
 
-The notes, the editor, search, archive/trash, link previews, `.docx` export and
-both sync backends also run as a Linux desktop app.
+The notes, the editor, search, archive/trash, link previews, images, `.docx`
+export and both sync backends also run as a Linux desktop app.
 
 ```bash
-sudo apt install libsecret-1-dev libjsoncpp-dev   # keyring bindings
+sudo apt install clang lld cmake ninja-build pkg-config libgtk-3-dev \
+  libsecret-1-dev libjsoncpp-dev   # toolchain, GTK and the keyring bindings
 flutter build linux --release
 ./build/linux/x64/release/bundle/kmemo
 ```
@@ -252,6 +276,10 @@ To build it yourself:
 linux/package-appimage.sh          # builds the Flutter bundle too
 linux/package-appimage.sh --no-build
 ```
+
+`lld` is the linker Flutter's native assets build uses for sqlite3; without it
+the build stops with `Failed to find any of [ld.lld, ld]`. The AppImage step
+also needs `file` on the host.
 
 The script assembles an AppDir (bundle under `usr/bin`, `.desktop`, icon,
 `AppRun`) and runs `appimagetool`, which it downloads once to
@@ -289,10 +317,14 @@ Two platform notes:
 | `lib/database/database.dart` | Drift schema (Memos + Blocks) |
 | `lib/l10n/` | Localization files (PT, EN, FR, DE, IT, ES) |
 | `lib/providers/memo_provider.dart` | Memo logic, streams, bulk actions, sync |
+| `lib/providers/theme_provider.dart` | Theme, locale, editor and image settings |
 | `lib/services/widget_service.dart` | Data sync for the widget |
 | `lib/services/kdrive_storage.dart` | kDrive implementation (upload/download/list/delete) |
 | `lib/services/webdav_storage.dart` | WebDAV implementation (PROPFIND/PUT/GET/DELETE, MKCOL) |
 | `lib/services/memo_serialization.dart` | Remote payload shared by both backends (build, encrypt, parse) |
+| `lib/services/sync_merge.dart` | Per-note merge rule (upload, download, conflict) |
+| `lib/services/image_attachment_service.dart` | Image import, re-encode, thumbnails and storage |
+| `lib/services/media_picker.dart` | Camera, gallery and file picker per platform |
 | `lib/services/encryption_service.dart` | Optional client-side AES encryption |
 | `lib/services/storage_repository.dart` | Abstract remote storage interface |
 | `lib/services/link_preview_service.dart` | Link detection, Open Graph fetch, local cache |
@@ -302,7 +334,10 @@ Two platform notes:
 | `lib/ui/screens/trash_screen.dart` | Trash (restore / permanently delete) |
 | `lib/ui/screens/archive_screen.dart` | Archived notes |
 | `lib/ui/screens/settings_screen.dart` | Settings, theme, language, sync, open-source info |
-| `lib/ui/screens/sync_settings_screen.dart` | kDrive configuration: token, drive, folder, encryption |
+| `lib/ui/screens/sync_settings_screen.dart` | Sync configuration: kDrive or WebDAV, folder, encryption |
+| `lib/ui/screens/notes_settings_screen.dart` | Editor switches and the image options |
+| `lib/ui/widgets/memo_card.dart` | Home card: image strip, text preview and link preview |
+| `lib/ui/widgets/swipe_action_card.dart` | Swipe actions shared by the home, archive and trash lists |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/MainActivity.kt` | Intent handling (widget + shared text) |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/KMemoWidgetService.kt` | Native widget view factory |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/KMemoWidgetProvider.kt` | AppWidget lifecycle |
@@ -313,8 +348,8 @@ Two platform notes:
 
 ## 📥 Download & Distribution
 
-- **GitHub Releases:** the latest signed APK is available on the [Releases page](https://github.com/marotoweb/kmemo/releases/latest).
-- **F-Droid:** kMemo was accepted into F-Droid. The recipe was merged on 17 November 2026 ([merge request !55141](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55141)); the listing at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/) appears once the first build is published. The build is fully reproducible and all pipeline jobs pass.
+- **GitHub Releases:** the signed APKs and the Linux AppImage are on the [Releases page](https://github.com/marotoweb/kmemo/releases/latest).
+- **F-Droid:** kMemo is on F-Droid (app id `com.marotoweb.kmemo`). The recipe was merged on 17 November 2026 ([merge request !55141](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55141)) and the app is listed at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/). The build is reproducible and the pipeline jobs pass.
 
 ---
 
