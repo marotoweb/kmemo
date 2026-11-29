@@ -205,10 +205,11 @@ class KMemoWidgetProvider : AppWidgetProvider() {
     ): RemoteViews {
         val previewLines = note.preview.count { it == '\n' } + 1
         val previewMaxLines = previewLines.coerceIn(1, PREVIEW_MAX_LINES)
+        val hasImage = note.imagePath.isNotEmpty()
         val stripUri = stripUri(context, note.imagePath)
         val views = RemoteViews(
             context.packageName,
-            itemLayoutFor(previewMaxLines, stripUri != null)
+            itemLayoutFor(previewMaxLines, hasImage)
         )
 
         views.setTextViewText(R.id.widget_item_title, note.title)
@@ -228,8 +229,14 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         // title and preview text stay fully opaque.
         views.setFloat(R.id.widget_item_bg, "setAlpha", cardOpacity)
 
-        if (stripUri != null) {
-            views.setImageViewUri(R.id.widget_item_image, stripUri)
+        if (hasImage) {
+            if (stripUri != null) {
+                views.setImageViewUri(R.id.widget_item_image, stripUri)
+            } else {
+                // The file is not there yet: blend the strip area with the card
+                // instead of showing a hole.
+                views.setInt(R.id.widget_item_image, "setBackgroundColor", note.color)
+            }
             views.setViewVisibility(R.id.widget_item_image, View.VISIBLE)
         }
 
@@ -240,7 +247,7 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         views.setOnClickFillInIntent(R.id.widget_item_bg, fillInIntent)
         views.setOnClickFillInIntent(R.id.widget_item_title, fillInIntent)
         views.setOnClickFillInIntent(R.id.widget_item_preview, fillInIntent)
-        if (stripUri != null) {
+        if (hasImage) {
             views.setOnClickFillInIntent(R.id.widget_item_image, fillInIntent)
         }
         return views

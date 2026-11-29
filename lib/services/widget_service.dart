@@ -263,7 +263,13 @@ class WidgetService {
         final displayPreview = previewText.isEmpty ? emptyLabel : previewText;
         previewsList.add(displayPreview);
 
-        final strip = await buildCardImageStrip(memo, baseDir);
+        String? strip;
+        try {
+          strip = await buildCardImageStrip(memo, baseDir);
+        } catch (e) {
+          // One unreadable image must not cost the whole widget payload.
+          debugPrint('[WidgetService] strip for ${memo.uuid} failed: $e');
+        }
         imagesList.add(strip ?? '');
         if (strip != null) cardImages[memo.uuid] = strip;
 

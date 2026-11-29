@@ -64,8 +64,8 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         // jump when items were inserted above the viewport).
         val previewLines = note.preview.count { it == '\n' } + 1
         val previewMaxLines = previewLines.coerceAtLeast(1).coerceAtMost(PREVIEW_MAX_LINES)
+        val hasImage = note.imagePath.isNotEmpty()
         val stripUri = stripUri(context, note.imagePath)
-        val hasImage = stripUri != null
         val layoutId = itemLayoutFor(previewMaxLines, hasImage)
         val views = RemoteViews(context.packageName, layoutId)
 
@@ -83,8 +83,14 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             views.setTextColor(R.id.widget_item_title, titleColor)
             views.setTextColor(R.id.widget_item_preview, previewColor)
 
-            if (stripUri != null) {
-                views.setImageViewUri(R.id.widget_item_image, stripUri)
+            if (hasImage) {
+                if (stripUri != null) {
+                    views.setImageViewUri(R.id.widget_item_image, stripUri)
+                } else {
+                    // The file is not there yet: blend the strip area with the
+                    // card instead of showing a hole.
+                    views.setInt(R.id.widget_item_image, "setBackgroundColor", note.colorInt)
+                }
                 views.setViewVisibility(R.id.widget_item_image, View.VISIBLE)
             }
 
@@ -108,7 +114,7 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             views.setOnClickFillInIntent(R.id.widget_item_bg, fillInIntent)
             views.setOnClickFillInIntent(R.id.widget_item_title, fillInIntent)
             views.setOnClickFillInIntent(R.id.widget_item_preview, fillInIntent)
-            if (stripUri != null) {
+            if (hasImage) {
                 views.setOnClickFillInIntent(R.id.widget_item_image, fillInIntent)
             }
 
