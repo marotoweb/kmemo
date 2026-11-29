@@ -392,6 +392,22 @@ class MemoProvider extends ChangeNotifier {
             .go();
       }
 
+      // A photo added to the note gets its sync row here, so the cycle the edit
+      // schedules uploads it. The startup backfill runs once per app run, so
+      // without this a photo added afterwards stayed unknown to the upload pass
+      // and waited for a restart (the file looked pending forever).
+      for (final path in attachmentPathsFromJson(
+        updatedMemo.imageAttachments,
+      )) {
+        final attachmentId = attachmentIdFromPath(path);
+        if (attachmentId.isEmpty) continue;
+        await _db.insertAttachmentRowIfMissing(
+          attachmentId: attachmentId,
+          memoUuid: memo.uuid,
+          relativePath: path,
+        );
+      }
+
       for (int i = 0; i < updatedBlocksList.length; i++) {
         final block = updatedBlocksList[i];
         if (block.id == 0) {

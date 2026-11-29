@@ -252,6 +252,52 @@ void main() {
     expect(h.remote.attachmentUploads, 1);
   });
 
+  testWidgets('a photo added after the first sync is uploaded by the next', (
+    tester,
+  ) async {
+    final h = await _start(tester);
+
+    await tester.runAsync(() async {
+      // The first cycle runs the once-per-run backfill, so a photo added after
+      // it has to be registered by the edit itself.
+      await h.provider.performSync(force: true);
+
+      final memo = await h.provider.createNewMemo();
+      final stored = await h.service.storeDownloaded(
+        relativePath: 'attachments/${memo.uuid}/photo-late.jpg',
+        bytes: _jpeg(),
+      );
+      await h.provider.saveMemo(
+        memo.copyWith(imageAttachments: jsonEncode([stored])),
+        [
+          Block(
+            id: 0,
+            uuid: 'late-block',
+            memoUuid: memo.uuid,
+            type: BlockType.text,
+            content: const {'text': 'late photo'},
+            sortOrder: 0,
+            isDeleted: false,
+          ),
+        ],
+      );
+
+      final rows = await h.db.getAttachmentRows();
+      expect(
+        rows.map((row) => row.attachmentId),
+        contains(attachmentIdFromPath(stored)),
+        reason: 'the edit must register the photo for the sync',
+      );
+
+      await h.provider.performSync(force: true);
+      expect(
+        h.remote.attachments.containsKey(attachmentIdFromPath(stored)),
+        isTrue,
+        reason: 'the next cycle uploads it without a restart',
+      );
+    });
+  });
+
   testWidgets('a note pulled from the server brings its photo', (tester) async {
     final h = await _start(tester);
     const memoUuid = 'memo-remote';
