@@ -434,6 +434,6 @@ class KMemoWidgetProvider : AppWidgetProvider() {
 
         // Bump this whenever the widget item layout changes so existing widgets
         // are rebuilt after an app update (the payload version may not change).
-        private const val WIDGET_LAYOUT_VERSION = 8L
+        private const val WIDGET_LAYOUT_VERSION = 9L
     }
 }
