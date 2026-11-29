@@ -458,6 +458,17 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Marks one attachment as not uploaded, so the next pass writes it again.
+  ///
+  /// Used when the server no longer holds the file although this device
+  /// recorded it as published: another device removed it (the sweep), and the
+  /// note that still references it would otherwise point at nothing.
+  Future<void> markAttachmentForUpload(String attachmentId) async {
+    await (update(attachmentSync)
+          ..where((t) => t.attachmentId.equals(attachmentId)))
+        .write(const AttachmentSyncCompanion(isUploaded: Value(false)));
+  }
+
   /// Marks every attachment as not uploaded, so the next cycle writes them all
   /// to the current backend with its current encryption setting.
   Future<void> markAllAttachmentsForUpload() async {

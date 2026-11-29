@@ -986,6 +986,9 @@ class MemoProvider extends ChangeNotifier {
     _syncPhase = SyncPhase.uploading;
     processed = 0;
     total = toUpload.length;
+    // Photos of the notes published in this cycle: their remote file may have
+    // been deleted by another device's sweep, and the note now points at it.
+    final publishedPhotoIds = <String>{};
     reportProgress();
     _syncLog(
       '[MemoProvider] plan: ${toUpload.length} upload, '
@@ -1003,6 +1006,10 @@ class MemoProvider extends ChangeNotifier {
         );
         final blocks = await _db.getBlocksForMemo(memo.uuid);
         final remoteId = await storage.uploadMemo(memo, blocks);
+        for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+          final attachmentId = attachmentIdFromPath(path);
+          if (attachmentId.isNotEmpty) publishedPhotoIds.add(attachmentId);
+        }
 
         // Record the payload that was just written even if the note changed
         // during the upload, so the next sync does not mistake our own upload
@@ -1091,6 +1098,7 @@ class MemoProvider extends ChangeNotifier {
       attachmentFailures = await _syncAttachments(
         storage,
         onProgress: onProgress,
+        publishedPhotoIds: publishedPhotoIds,
       );
     } catch (e) {
       _syncLog('[MemoProvider] attachments: sync failed ($e)');
@@ -1129,6 +1137,7 @@ class MemoProvider extends ChangeNotifier {
   Future<int> _syncAttachments(
     StorageRepository storage, {
     void Function(int done, int total)? onProgress,
+    Set<String> publishedPhotoIds = const {},
   }) async {
     if (!storage.supportsAttachments) return 0;
 
@@ -1239,6 +1248,12 @@ class MemoProvider extends ChangeNotifier {
       onProgress?.call(done, missing.length);
     }
 
+    // ---- Repair the photos of the notes just published ----
+    // The remote file may have been deleted by another device's sweep while
+    // this one kept the note. Without this, the note would reference a photo
+    // that only exists here, and every other device would show a broken slot.
+    await _restorePublishedPhotos(storage, publishedPhotoIds);
+
     // ---- Upload ----
     // A file whose remote copy was written with a different encryption setting
     // is uploaded again, the same rule the note payload follows.
@@ -1298,6 +1313,39 @@ class MemoProvider extends ChangeNotifier {
       onProgress?.call(done, pending.length);
     }
     return failures;
+  }
+
+  /// Puts back the photos of the notes published in this cycle that the server
+  /// no longer holds.
+  ///
+  /// One listing, only when a note with photos was uploaded: the sweep of
+  /// another device may have deleted the file during this one's offline
+  /// period, and the note that still references it must not point at nothing.
+  /// A file this device never published is left to the normal pass.
+  Future<void> _restorePublishedPhotos(
+    StorageRepository storage,
+    Set<String> publishedPhotoIds,
+  ) async {
+    if (publishedPhotoIds.isEmpty) return;
+    final remoteIds = <String>{};
+    try {
+      for (final info in await storage.listRemoteAttachments()) {
+        final id = attachmentIdFromRemoteName(info.name);
+        if (id != null) remoteIds.add(id);
+      }
+    } catch (e) {
+      // A listing failure only postpones the repair.
+      _syncLog('[MemoProvider] attachment repair: cannot list: $e');
+      return;
+    }
+    for (final id in publishedPhotoIds) {
+      if (remoteIds.contains(id)) continue;
+      await _db.markAttachmentForUpload(id);
+      _syncLog(
+        '[MemoProvider] attachment $id: missing on the server, queueing it '
+        'again',
+      );
+    }
   }
 
   /// Deletes the photo files no note references any more.

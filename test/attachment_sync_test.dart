@@ -298,6 +298,44 @@ void main() {
     });
   });
 
+  testWidgets('a photo deleted on the server comes back with its note', (
+    tester,
+  ) async {
+    final h = await _start(tester);
+    late String id;
+
+    await tester.runAsync(() async {
+      final stored = await h.service.storeDownloaded(
+        relativePath: 'attachments/memo-repair/photo-repair.jpg',
+        bytes: _jpeg(),
+      );
+      id = attachmentIdFromPath(stored);
+      final memo = _memo('memo-repair', images: jsonEncode([stored]));
+      await h.db.saveMemoWithBlocks(memo, _blocks(memo.uuid));
+      // The edit registers the photo for the sync (the row used to be created
+      // only by the startup backfill).
+      await h.provider.saveMemo(memo, _blocks(memo.uuid));
+      await h.provider.performSync(force: true);
+      expect(h.remote.attachments.containsKey(id), isTrue);
+
+      // Another device removed the photo from its note and the sweep deleted
+      // the file while this one was offline.
+      h.remote.attachments.remove(id);
+
+      // This note keeps the photo and is published: the file must come back,
+      // or the note would point at something only this device has.
+      final storedMemo = await (h.db.select(
+        h.db.memos,
+      )..where((t) => t.uuid.equals(memo.uuid))).getSingle();
+      final blocks = await h.provider.loadBlocks(memo.uuid);
+      await h.provider.saveMemo(storedMemo.copyWith(title: 'editada'), blocks);
+      await h.provider.performSync(force: true);
+    });
+
+    expect(h.remote.attachments.containsKey(id), isTrue);
+    expect(h.remote.attachmentUploads, 2);
+  });
+
   testWidgets('a note pulled from the server brings its photo', (tester) async {
     final h = await _start(tester);
     const memoUuid = 'memo-remote';
