@@ -1148,6 +1148,45 @@ void main() {
     await tester.runAsync(() => second.provider.performSync(force: true));
     expect(first.remote.tombstonesPublished, 1);
   });
+
+  testWidgets('archiving and restoring a note reaches the other device', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+
+      // The timestamps are compared at second precision: let the clock move so
+      // the flag cannot share the second of the creation.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.archiveMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isArchived,
+      isTrue,
+    );
+
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.archiveMemoStatus(uuid, false);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isArchived,
+      isFalse,
+    );
+  });
 }
 
 Future<void> _waitFor(bool Function() condition) async {
