@@ -90,5 +90,23 @@ void main() {
         'attachments/a/b.jpg',
       ]);
     });
+
+    test('paths outside the attachments folder are dropped', () {
+      expect(isSafeAttachmentPath('attachments/a/b.jpg'), isTrue);
+      expect(isSafeAttachmentPath('kmemo.sqlite'), isFalse);
+      expect(isSafeAttachmentPath('../kmemo.sqlite'), isFalse);
+      expect(isSafeAttachmentPath('attachments/../../kmemo.sqlite'), isFalse);
+      expect(isSafeAttachmentPath('/etc/passwd'), isFalse);
+      expect(isSafeAttachmentPath(r'C:\Users\b.jpg'), isFalse);
+      expect(isSafeAttachmentPath(r'\\\\server\\share\\b.jpg'), isFalse);
+
+      expect(
+        attachmentPathsFromJson(
+          '["attachments/a/b.jpg","../../kmemo.sqlite","/etc/passwd",'
+          '"attachments/../x.jpg","attachments/c/d.png"]',
+        ),
+        ['attachments/a/b.jpg', 'attachments/c/d.png'],
+      );
+    });
   });
 }

@@ -361,38 +361,48 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Applies a change to a synced field of a note.
+  ///
+  /// [changes] carries the columns the action owns; this method adds
+  /// `is_synced = 0` and a timestamp **strictly later** than the stored one.
+  /// Drift stores the timestamp in seconds and the merge compares it at second
+  /// precision, so a flag changed in the same second as the previous update
+  /// would look unchanged to the other device. Moving to the next second keeps
+  /// every change visible, and doing it against the stored value (not a stale
+  /// in-memory copy) also makes the action work for a note the provider has
+  /// not loaded yet.
+  Future<void> updateMemoState(String memoUuid, MemosCompanion changes) async {
+    await transaction(() async {
+      final row = await (select(
+        memos,
+      )..where((t) => t.uuid.equals(memoUuid))).getSingleOrNull();
+      if (row == null) return;
+      final now = DateTime.now().toUtc();
+      final next = now.isAfter(row.updatedAt)
+          ? now
+          : row.updatedAt.add(const Duration(seconds: 1));
+      await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
+        changes.copyWith(isSynced: const Value(false), updatedAt: Value(next)),
+      );
+    });
+  }
+
   /// Archives or unarchives a note.
   ///
   /// The archive flag is part of the remote payload, so the note is marked as
-  /// not synced and `updatedAt` is refreshed. The timestamp is what tells the
-  /// other device that this payload changed: without it the note would be
-  /// uploaded with the old timestamp, the other side would compare it with the
-  /// one it recorded, answer "nothing to do" and keep the note where it was.
-  Future<void> updateMemoArchiveStatus(String memoUuid, bool archived) async {
-    await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
-      MemosCompanion(
-        isArchived: Value(archived),
-        isSynced: const Value(false),
-        updatedAt: Value(DateTime.now().toUtc()),
-      ),
+  /// not synced and `updatedAt` is refreshed (see [updateMemoState]).
+  Future<void> updateMemoArchiveStatus(String memoUuid, bool archived) {
+    return updateMemoState(
+      memoUuid,
+      MemosCompanion(isArchived: Value(archived)),
     );
   }
 
   /// Stores the link previews the user removed on [memoUuid].
-  ///
-  /// The list is part of the remote payload, so the note is marked as not
-  /// synced and `updatedAt` moves: with the old timestamp the other device
-  /// would compare it, answer "nothing to do" and keep showing the card.
-  Future<void> updateMemoRemovedLinkPreviews(
-    String memoUuid,
-    String json,
-  ) async {
-    await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
-      MemosCompanion(
-        removedLinkPreviews: Value(json),
-        isSynced: const Value(false),
-        updatedAt: Value(DateTime.now().toUtc()),
-      ),
+  Future<void> updateMemoRemovedLinkPreviews(String memoUuid, String json) {
+    return updateMemoState(
+      memoUuid,
+      MemosCompanion(removedLinkPreviews: Value(json)),
     );
   }
 

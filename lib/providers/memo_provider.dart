@@ -1653,10 +1653,7 @@ class MemoProvider extends ChangeNotifier {
   ///
   /// The list travels in the note payload, so the removal reaches every device
   /// (the preview metadata itself stays a local cache).
-  Future<void> setLinkPreviewRemoved(
-    String memoUuid,
-    Set<String> urls,
-  ) async {
+  Future<void> setLinkPreviewRemoved(String memoUuid, Set<String> urls) async {
     final sorted = urls.toList()..sort();
     await _db.updateMemoRemovedLinkPreviews(memoUuid, jsonEncode(sorted));
     _scheduleSync();
@@ -1844,52 +1841,33 @@ class MemoProvider extends ChangeNotifier {
       debugPrint('[MemoProvider] softDeleteMultiple: nothing to delete');
       return;
     }
-    // The trash flag is part of the remote payload, so the timestamp has to
-    // move with it: the other device compares `updatedAt` to decide whether to
-    // download, and with the old value it saw nothing to do and kept the note.
-    final now = DateTime.now().toUtc();
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
+    // Sending to the trash keeps the remote file: it is only deleted from
+    // kDrive when the note is permanently removed (trash screen). The flag is
+    // part of the payload, so updateMemoState marks the note as unsynced and
+    // moves its timestamp, which is how the other devices download it already
+    // flagged as being in the trash. The note is addressed by uuid, so the
+    // action also works before the provider has loaded it.
+    for (final id in uuids) {
+      await _db.updateMemoState(
+        id,
+        const MemosCompanion(isDeleted: Value(true)),
       );
-      if (match != null) {
-        // Sending to the trash keeps the remote file: it is only deleted from
-        // kDrive when the note is permanently removed (trash screen). The note
-        // is marked as unsynced so the isDeleted flag is uploaded and other
-        // devices pull it already flagged as being in the trash.
-        final blocks = await _db.getBlocksForMemo(match.uuid);
-        await _db.saveMemoWithBlocks(
-          match.copyWith(isDeleted: true, isSynced: false, updatedAt: now),
-          blocks,
-        );
-        debugPrint(
-          '[MemoProvider] softDeleteMultiple: saved ${match.uuid} isDeleted=true',
-        );
-      }
+      debugPrint('[MemoProvider] softDeleteMultiple: saved $id isDeleted=true');
     }
     _scheduleSync();
   }
 
   // Restore from trash
   Future<void> restoreMultiple(List<String> uuids) async {
-    final now = DateTime.now().toUtc();
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
+    for (final id in uuids) {
+      // Restoring uploads the un-deleted state so the remote copy no longer
+      // reports the note as being in the trash. The timestamp moves too, or
+      // the other device would compare it, see no change and keep the note in
+      // its trash.
+      await _db.updateMemoState(
+        id,
+        const MemosCompanion(isDeleted: Value(false)),
       );
-      if (match != null) {
-        // Restoring uploads the un-deleted state so the remote copy no longer
-        // reports the note as being in the trash. The timestamp moves too, or
-        // the other device would compare it, see no change and keep the note
-        // in its trash.
-        final blocks = await _db.getBlocksForMemo(match.uuid);
-        await _db.saveMemoWithBlocks(
-          match.copyWith(isDeleted: false, isSynced: false, updatedAt: now),
-          blocks,
-        );
-      }
     }
     _scheduleSync();
   }
@@ -2019,33 +1997,15 @@ class MemoProvider extends ChangeNotifier {
   }
 
   Future<void> changeColorMultiple(List<String> uuids, int colorIndex) async {
-    final List<Memo> targets = [];
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      if (match != null) {
-        targets.add(match);
-      }
-    }
-
-    // The colour is part of the remote payload: mark the note as not synced and
-    // refresh `updatedAt`, which is how the other device learns the payload
-    // changed (see setPinnedMultiple).
-    final now = DateTime.now().toUtc();
-    for (var memo in targets) {
-      final blocks = await _db.getBlocksForMemo(memo.uuid);
+    for (final id in uuids) {
       // Selecting a color also clears any selected background image, matching
       // the editor: the color becomes visible and the image is removed.
-      await _db.saveMemoWithBlocks(
-        memo.copyWith(
-          colorIndex: colorIndex,
-          bgImageIndex: -1,
-          updatedAt: now,
-          isSynced: false,
+      await _db.updateMemoState(
+        id,
+        MemosCompanion(
+          colorIndex: Value(colorIndex),
+          bgImageIndex: const Value(-1),
         ),
-        blocks,
       );
     }
     _scheduleSync();
@@ -2057,27 +2017,10 @@ class MemoProvider extends ChangeNotifier {
     List<String> uuids,
     int bgImageIndex,
   ) async {
-    final List<Memo> targets = [];
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      if (match != null) {
-        targets.add(match);
-      }
-    }
-
-    final now = DateTime.now().toUtc();
-    for (var memo in targets) {
-      final blocks = await _db.getBlocksForMemo(memo.uuid);
-      await _db.saveMemoWithBlocks(
-        memo.copyWith(
-          bgImageIndex: bgImageIndex,
-          updatedAt: now,
-          isSynced: false,
-        ),
-        blocks,
+    for (final id in uuids) {
+      await _db.updateMemoState(
+        id,
+        MemosCompanion(bgImageIndex: Value(bgImageIndex)),
       );
     }
     _scheduleSync();
@@ -2086,23 +2029,8 @@ class MemoProvider extends ChangeNotifier {
   /// Pins or unpins several notes. Pinning is synced across devices, so the
   /// note is marked as not synced and its [Memo.updatedAt] is refreshed.
   Future<void> setPinnedMultiple(List<String> uuids, bool pinned) async {
-    final now = DateTime.now().toUtc();
     for (final id in uuids) {
-      var match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      // The note may not be in the stream yet (e.g. a brand-new note opened
-      // from the editor); fall back to the database.
-      match ??= await (_db.select(
-        _db.memos,
-      )..where((t) => t.uuid.equals(id))).getSingleOrNull();
-      if (match == null) continue;
-      final blocks = await _db.getBlocksForMemo(match.uuid);
-      await _db.saveMemoWithBlocks(
-        match.copyWith(isPinned: pinned, updatedAt: now, isSynced: false),
-        blocks,
-      );
+      await _db.updateMemoState(id, MemosCompanion(isPinned: Value(pinned)));
     }
     _scheduleSync();
   }

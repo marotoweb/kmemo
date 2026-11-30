@@ -16,15 +16,36 @@ import 'dart:convert';
 /// Parses the JSON list stored in `Memos.imageAttachments`.
 ///
 /// A malformed value is treated as an empty list: a note must never fail to
-/// load, or to sync, because of one broken column.
+/// load, or to sync, because of one broken column. Entries that do not name a
+/// file under `attachments/` are dropped: the list comes from the remote
+/// payload, and a malformed or hostile note could point at any file on the
+/// device (`../../kmemo.sqlite`, `/etc/passwd`).
 List<String> attachmentPathsFromJson(String raw) {
   try {
     final decoded = jsonDecode(raw);
     if (decoded is! List) return const [];
-    return decoded.whereType<String>().where((s) => s.isNotEmpty).toList();
+    return decoded
+        .whereType<String>()
+        .where((s) => s.isNotEmpty)
+        .where(isSafeAttachmentPath)
+        .toList();
   } catch (_) {
     return const [];
   }
+}
+
+/// Whether [path] is a file name this app stores under its attachments folder.
+///
+/// It must be a relative path inside `attachments/`, with no `..` segment and
+/// no drive letter or leading separator. Downloading or resolving anything
+/// else is never correct: every file starts there.
+bool isSafeAttachmentPath(String path) {
+  if (path.isEmpty) return false;
+  final normalized = path.replaceAll('\\', '/');
+  if (normalized.startsWith('/')) return false;
+  if (RegExp(r'^[a-zA-Z]:/').hasMatch(normalized)) return false;
+  if (!normalized.startsWith('attachments/')) return false;
+  return !normalized.split('/').contains('..');
 }
 
 /// The attachment id of [stored], or an empty string when it has no name.
