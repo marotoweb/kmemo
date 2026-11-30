@@ -1187,6 +1187,58 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('an archived note sent to the trash reaches the other device', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.archiveMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isArchived,
+      isTrue,
+    );
+
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await _waitFor(() => first.provider.memos.any((m) => m.uuid == uuid));
+      await first.provider.softDeleteMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await _waitFor(
+        () => second.provider.deletedMemos.any((m) => m.uuid == uuid),
+      );
+    });
+
+    final stored = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(stored.isDeleted, isTrue);
+    expect(stored.isArchived, isTrue);
+    // It sits in the trash, not in the archive.
+    expect(second.provider.deletedMemos.any((m) => m.uuid == uuid), isTrue);
+    expect(second.provider.archivedMemos.any((m) => m.uuid == uuid), isFalse);
+
+    // Restoring it from the trash returns it to the archive on both devices.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await second.provider.restoreMultiple([uuid]);
+      await second.provider.performSync(force: true);
+      await first.provider.performSync(force: true);
+    });
+    final restored = (await tester.runAsync(() => _stored(first.db, uuid)))!;
+    expect(restored.isDeleted, isFalse);
+    expect(restored.isArchived, isTrue);
+  });
 }
 
 Future<void> _waitFor(bool Function() condition) async {
