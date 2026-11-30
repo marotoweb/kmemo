@@ -24,7 +24,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **The sync card names the deletions:** publishing a permanent deletion has its own phase instead of being counted as a note being read.
 - [All] **A note written by a newer kMemo is no longer damaged by an older one:** the payload carries a schema marker and the fields and block types a version does not know are kept and written back. A version that meets a newer note leaves it untouched and suggests updating the app.
 - [CI] **The AppImage build completes:** the bundling step asked `ldconfig` for the keyring libraries with a pipe that closed early, and the SIGPIPE ended the script before `appimagetool` ran. It also needs `file`, which a minimal system does not have.
-- [CI] **The workflows use Node 24 actions:** `actions/checkout` and `actions/upload-artifact` moved to v5, which removes the runner warning about the deprecated Node 20 runtime.
+- [CI] **The workflows use Node 24 actions:** `checkout` and `setup-java` moved to v5 and `upload-artifact` to v6, which removes the runner warning about the deprecated Node 20 runtime. `upload-artifact` v5 still defaults to Node 20, so v6 is the version that actually switches.
 - [All] **The sync progress names the images:** the card said "reading the notes" twice in a row. It says "receiving the images" and "sending the images".
 - [All] **An image added to a note is uploaded right away:** it used to wait for an app restart.
 - [All] **An image removed on another device, while this one was offline, comes back:** the returning device uploads it again, so the note never points at a missing file.
