@@ -20,6 +20,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
 
 ### 🐛 Fixes
+- [All] **A note sent to the trash reaches the other device:** the trash flag was uploaded, but the payload kept its old timestamp, so the other device compared it, saw no change and kept the note. Restoring a note had the same problem.
 - [All] **A permanent deletion is no longer republished over and over:** two devices rewrote each other's tombstone, and a device could even rewrite its own, creating a new kDrive version every few minutes. The file is read first and only rewritten when a note came back in its place.
 - [All] **The sync card names the deletions:** publishing a permanent deletion has its own phase instead of being counted as a note being read.
 - [All] **A note written by a newer kMemo is no longer damaged by an older one:** the payload carries a schema marker and the fields and block types a version does not know are kept and written back. A version that meets a newer note leaves it untouched and suggests updating the app.

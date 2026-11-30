@@ -1830,6 +1830,10 @@ class MemoProvider extends ChangeNotifier {
       debugPrint('[MemoProvider] softDeleteMultiple: nothing to delete');
       return;
     }
+    // The trash flag is part of the remote payload, so the timestamp has to
+    // move with it: the other device compares `updatedAt` to decide whether to
+    // download, and with the old value it saw nothing to do and kept the note.
+    final now = DateTime.now().toUtc();
     for (var id in uuids) {
       final match = _memos.cast<Memo?>().firstWhere(
         (m) => m?.uuid == id,
@@ -1842,7 +1846,7 @@ class MemoProvider extends ChangeNotifier {
         // devices pull it already flagged as being in the trash.
         final blocks = await _db.getBlocksForMemo(match.uuid);
         await _db.saveMemoWithBlocks(
-          match.copyWith(isDeleted: true, isSynced: false),
+          match.copyWith(isDeleted: true, isSynced: false, updatedAt: now),
           blocks,
         );
         debugPrint(
@@ -1855,6 +1859,7 @@ class MemoProvider extends ChangeNotifier {
 
   // Restore from trash
   Future<void> restoreMultiple(List<String> uuids) async {
+    final now = DateTime.now().toUtc();
     for (var id in uuids) {
       final match = _memos.cast<Memo?>().firstWhere(
         (m) => m?.uuid == id,
@@ -1862,10 +1867,12 @@ class MemoProvider extends ChangeNotifier {
       );
       if (match != null) {
         // Restoring uploads the un-deleted state so the remote copy no longer
-        // reports the note as being in the trash.
+        // reports the note as being in the trash. The timestamp moves too, or
+        // the other device would compare it, see no change and keep the note
+        // in its trash.
         final blocks = await _db.getBlocksForMemo(match.uuid);
         await _db.saveMemoWithBlocks(
-          match.copyWith(isDeleted: false, isSynced: false),
+          match.copyWith(isDeleted: false, isSynced: false, updatedAt: now),
           blocks,
         );
       }
