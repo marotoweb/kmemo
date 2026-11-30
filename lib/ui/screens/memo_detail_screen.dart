@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -472,9 +473,35 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     _restoreLinkPreviews();
   }
 
+  /// The URLs whose preview card this note hides, from the note itself.
+  Set<String> _removedFromMemo() {
+    final raw = _currentMemo.removedLinkPreviews;
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      return Set<String>.from(jsonDecode(raw));
+    } catch (_) {
+      return {};
+    }
+  }
+
   /// Loads cached previews (no network) and the removed-card state for this note.
   Future<void> _restoreLinkPreviews() async {
-    final removed = await LinkPreviewService.loadRemoved(_currentMemo.uuid);
+    var removed = _removedFromMemo();
+    if (removed.isEmpty && !_readOnly) {
+      // One-time migration: the removed cards used to live only in the local
+      // preferences, so they never reached the other devices. The first time
+      // the note is opened they move into the note and sync from here on.
+      final legacy = await LinkPreviewService.loadRemoved(_currentMemo.uuid);
+      if (legacy.isNotEmpty) {
+        removed = legacy;
+        if (!mounted) return;
+        await context.read<MemoProvider>().setLinkPreviewRemoved(
+          _currentMemo.uuid,
+          legacy,
+        );
+        await LinkPreviewService.saveRemoved(_currentMemo.uuid, {});
+      }
+    }
     final urls = LinkPreviewService.extractUrls(_textNoteController.text);
     final cached = <String, LinkPreview>{};
     for (final url in urls) {
@@ -2016,28 +2043,37 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     });
   }
 
-  void _persistRemovedPreviews() {
-    LinkPreviewService.saveRemoved(
+  /// Saves the hidden cards in the note, so every device sees the removal.
+  Future<void> _persistRemovedPreviews() async {
+    if (_readOnly) return;
+    final urls = Set<String>.of(_linkPreviewRemoved);
+    await context.read<MemoProvider>().setLinkPreviewRemoved(
       _currentMemo.uuid,
-      Set.of(_linkPreviewRemoved),
+      urls,
+    );
+    if (!mounted) return;
+    final sorted = urls.toList()..sort();
+    _currentMemo = _currentMemo.copyWith(
+      removedLinkPreviews: Value(jsonEncode(sorted)),
     );
   }
 
-  void _removeLinkPreview(String url) {
+  Future<void> _removeLinkPreview(String url) async {
     setState(() => _linkPreviewRemoved.add(url));
-    _persistRemovedPreviews();
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    await _persistRemovedPreviews();
+    if (!mounted) return;
     final controller = messenger.showSnackBar(
       buildAppSnackBar(
         context,
         message: l10n.linkPreviewRemoved,
         duration: Duration(seconds: 8),
         actionLabel: l10n.undo,
-        onAction: () {
+        onAction: () async {
           messenger.hideCurrentSnackBar();
           setState(() => _linkPreviewRemoved.remove(url));
-          _persistRemovedPreviews();
+          await _persistRemovedPreviews();
         },
       ),
     );

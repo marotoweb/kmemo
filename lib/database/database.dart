@@ -47,6 +47,13 @@ class Memos extends Table {
   TextColumn get audioAttachments => text().withDefault(const Constant('[]'))();
   TextColumn get linkAttachments => text().withDefault(const Constant('[]'))();
 
+  /// URLs whose link preview card the user removed on this note.
+  ///
+  /// It travels in the note payload: removing a card is a decision about the
+  /// note, not about the device that made it. The preview metadata itself
+  /// stays a local cache and is never synced.
+  TextColumn get removedLinkPreviews => text().nullable()();
+
   // Archive control and logical deletion
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
@@ -194,8 +201,9 @@ class AppDatabase extends _$AppDatabase {
   // make a permanent deletion propagate to the other devices; v8 adds the
   // attachment rows that let the image files sync and be swept; v9 adds the
   // payload schema and the unknown parts of the remote payload, so a note
-  // written by a newer kMemo keeps what this build cannot read.
-  int get schemaVersion => 9;
+  // written by a newer kMemo keeps what this build cannot read; v10 adds the
+  // removed link previews, which now travel with the note.
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -227,6 +235,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 9) {
         await m.addColumn(memos, memos.remoteSchema);
         await m.addColumn(memos, memos.remoteExtras);
+      }
+      if (from < 10) {
+        await m.addColumn(memos, memos.removedLinkPreviews);
       }
       if (from < 6) {
         await m.addColumn(memos, memos.remoteUpdatedAt);
@@ -361,6 +372,24 @@ class AppDatabase extends _$AppDatabase {
     await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
       MemosCompanion(
         isArchived: Value(archived),
+        isSynced: const Value(false),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  /// Stores the link previews the user removed on [memoUuid].
+  ///
+  /// The list is part of the remote payload, so the note is marked as not
+  /// synced and `updatedAt` moves: with the old timestamp the other device
+  /// would compare it, answer "nothing to do" and keep showing the card.
+  Future<void> updateMemoRemovedLinkPreviews(
+    String memoUuid,
+    String json,
+  ) async {
+    await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
+      MemosCompanion(
+        removedLinkPreviews: Value(json),
         isSynced: const Value(false),
         updatedAt: Value(DateTime.now().toUtc()),
       ),

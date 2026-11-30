@@ -44,6 +44,7 @@ const Set<String> _knownMemoKeys = {
   'imageAttachments',
   'audioAttachments',
   'linkAttachments',
+  'removedLinkPreviews',
   'isArchived',
   'isDeleted',
   'isPinned',
@@ -215,6 +216,7 @@ Map<String, dynamic> buildRemoteMemoPayload(Memo memo, List<Block> blocks) {
     'imageAttachments': memo.imageAttachments,
     'audioAttachments': memo.audioAttachments,
     'linkAttachments': memo.linkAttachments,
+    'removedLinkPreviews': memo.removedLinkPreviews,
     'isArchived': memo.isArchived,
     'isDeleted': memo.isDeleted,
     'isPinned': memo.isPinned,
@@ -439,6 +441,7 @@ RemoteMemo? decodeRemoteMemo(List<int> bytes) {
       imageAttachments: memoMap['imageAttachments'] as String? ?? '[]',
       audioAttachments: memoMap['audioAttachments'] as String? ?? '[]',
       linkAttachments: memoMap['linkAttachments'] as String? ?? '[]',
+      removedLinkPreviews: memoMap['removedLinkPreviews'] as String?,
       remoteSchema: schema,
       remoteExtras: encodePayloadExtras(extras),
     );

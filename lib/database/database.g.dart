@@ -181,6 +181,17 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _removedLinkPreviewsMeta =
+      const VerificationMeta('removedLinkPreviews');
+  @override
+  late final GeneratedColumn<String> removedLinkPreviews =
+      GeneratedColumn<String>(
+        'removed_link_previews',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _isArchivedMeta = const VerificationMeta(
     'isArchived',
   );
@@ -255,6 +266,7 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     imageAttachments,
     audioAttachments,
     linkAttachments,
+    removedLinkPreviews,
     isArchived,
     isDeleted,
     isPinned,
@@ -395,6 +407,15 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         ),
       );
     }
+    if (data.containsKey('removed_link_previews')) {
+      context.handle(
+        _removedLinkPreviewsMeta,
+        removedLinkPreviews.isAcceptableOrUnknown(
+          data['removed_link_previews']!,
+          _removedLinkPreviewsMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_archived')) {
       context.handle(
         _isArchivedMeta,
@@ -488,6 +509,10 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         DriftSqlType.string,
         data['${effectivePrefix}link_attachments'],
       )!,
+      removedLinkPreviews: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}removed_link_previews'],
+      ),
       isArchived: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
@@ -529,6 +554,13 @@ class Memo extends DataClass implements Insertable<Memo> {
   final String imageAttachments;
   final String audioAttachments;
   final String linkAttachments;
+
+  /// URLs whose link preview card the user removed on this note.
+  ///
+  /// It travels in the note payload: removing a card is a decision about the
+  /// note, not about the device that made it. The preview metadata itself
+  /// stays a local cache and is never synced.
+  final String? removedLinkPreviews;
   final bool isArchived;
   final bool isDeleted;
   final bool isPinned;
@@ -549,6 +581,7 @@ class Memo extends DataClass implements Insertable<Memo> {
     required this.imageAttachments,
     required this.audioAttachments,
     required this.linkAttachments,
+    this.removedLinkPreviews,
     required this.isArchived,
     required this.isDeleted,
     required this.isPinned,
@@ -582,6 +615,9 @@ class Memo extends DataClass implements Insertable<Memo> {
     map['image_attachments'] = Variable<String>(imageAttachments);
     map['audio_attachments'] = Variable<String>(audioAttachments);
     map['link_attachments'] = Variable<String>(linkAttachments);
+    if (!nullToAbsent || removedLinkPreviews != null) {
+      map['removed_link_previews'] = Variable<String>(removedLinkPreviews);
+    }
     map['is_archived'] = Variable<bool>(isArchived);
     map['is_deleted'] = Variable<bool>(isDeleted);
     map['is_pinned'] = Variable<bool>(isPinned);
@@ -616,6 +652,9 @@ class Memo extends DataClass implements Insertable<Memo> {
       imageAttachments: Value(imageAttachments),
       audioAttachments: Value(audioAttachments),
       linkAttachments: Value(linkAttachments),
+      removedLinkPreviews: removedLinkPreviews == null && nullToAbsent
+          ? const Value.absent()
+          : Value(removedLinkPreviews),
       isArchived: Value(isArchived),
       isDeleted: Value(isDeleted),
       isPinned: Value(isPinned),
@@ -644,6 +683,9 @@ class Memo extends DataClass implements Insertable<Memo> {
       imageAttachments: serializer.fromJson<String>(json['imageAttachments']),
       audioAttachments: serializer.fromJson<String>(json['audioAttachments']),
       linkAttachments: serializer.fromJson<String>(json['linkAttachments']),
+      removedLinkPreviews: serializer.fromJson<String?>(
+        json['removedLinkPreviews'],
+      ),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       isPinned: serializer.fromJson<bool>(json['isPinned']),
@@ -669,6 +711,7 @@ class Memo extends DataClass implements Insertable<Memo> {
       'imageAttachments': serializer.toJson<String>(imageAttachments),
       'audioAttachments': serializer.toJson<String>(audioAttachments),
       'linkAttachments': serializer.toJson<String>(linkAttachments),
+      'removedLinkPreviews': serializer.toJson<String?>(removedLinkPreviews),
       'isArchived': serializer.toJson<bool>(isArchived),
       'isDeleted': serializer.toJson<bool>(isDeleted),
       'isPinned': serializer.toJson<bool>(isPinned),
@@ -692,6 +735,7 @@ class Memo extends DataClass implements Insertable<Memo> {
     String? imageAttachments,
     String? audioAttachments,
     String? linkAttachments,
+    Value<String?> removedLinkPreviews = const Value.absent(),
     bool? isArchived,
     bool? isDeleted,
     bool? isPinned,
@@ -716,6 +760,9 @@ class Memo extends DataClass implements Insertable<Memo> {
     imageAttachments: imageAttachments ?? this.imageAttachments,
     audioAttachments: audioAttachments ?? this.audioAttachments,
     linkAttachments: linkAttachments ?? this.linkAttachments,
+    removedLinkPreviews: removedLinkPreviews.present
+        ? removedLinkPreviews.value
+        : this.removedLinkPreviews,
     isArchived: isArchived ?? this.isArchived,
     isDeleted: isDeleted ?? this.isDeleted,
     isPinned: isPinned ?? this.isPinned,
@@ -758,6 +805,9 @@ class Memo extends DataClass implements Insertable<Memo> {
       linkAttachments: data.linkAttachments.present
           ? data.linkAttachments.value
           : this.linkAttachments,
+      removedLinkPreviews: data.removedLinkPreviews.present
+          ? data.removedLinkPreviews.value
+          : this.removedLinkPreviews,
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
@@ -785,6 +835,7 @@ class Memo extends DataClass implements Insertable<Memo> {
           ..write('imageAttachments: $imageAttachments, ')
           ..write('audioAttachments: $audioAttachments, ')
           ..write('linkAttachments: $linkAttachments, ')
+          ..write('removedLinkPreviews: $removedLinkPreviews, ')
           ..write('isArchived: $isArchived, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('isPinned: $isPinned, ')
@@ -810,6 +861,7 @@ class Memo extends DataClass implements Insertable<Memo> {
     imageAttachments,
     audioAttachments,
     linkAttachments,
+    removedLinkPreviews,
     isArchived,
     isDeleted,
     isPinned,
@@ -834,6 +886,7 @@ class Memo extends DataClass implements Insertable<Memo> {
           other.imageAttachments == this.imageAttachments &&
           other.audioAttachments == this.audioAttachments &&
           other.linkAttachments == this.linkAttachments &&
+          other.removedLinkPreviews == this.removedLinkPreviews &&
           other.isArchived == this.isArchived &&
           other.isDeleted == this.isDeleted &&
           other.isPinned == this.isPinned &&
@@ -856,6 +909,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
   final Value<String> imageAttachments;
   final Value<String> audioAttachments;
   final Value<String> linkAttachments;
+  final Value<String?> removedLinkPreviews;
   final Value<bool> isArchived;
   final Value<bool> isDeleted;
   final Value<bool> isPinned;
@@ -877,6 +931,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.imageAttachments = const Value.absent(),
     this.audioAttachments = const Value.absent(),
     this.linkAttachments = const Value.absent(),
+    this.removedLinkPreviews = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.isPinned = const Value.absent(),
@@ -899,6 +954,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.imageAttachments = const Value.absent(),
     this.audioAttachments = const Value.absent(),
     this.linkAttachments = const Value.absent(),
+    this.removedLinkPreviews = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.isPinned = const Value.absent(),
@@ -923,6 +979,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Expression<String>? imageAttachments,
     Expression<String>? audioAttachments,
     Expression<String>? linkAttachments,
+    Expression<String>? removedLinkPreviews,
     Expression<bool>? isArchived,
     Expression<bool>? isDeleted,
     Expression<bool>? isPinned,
@@ -945,6 +1002,8 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       if (imageAttachments != null) 'image_attachments': imageAttachments,
       if (audioAttachments != null) 'audio_attachments': audioAttachments,
       if (linkAttachments != null) 'link_attachments': linkAttachments,
+      if (removedLinkPreviews != null)
+        'removed_link_previews': removedLinkPreviews,
       if (isArchived != null) 'is_archived': isArchived,
       if (isDeleted != null) 'is_deleted': isDeleted,
       if (isPinned != null) 'is_pinned': isPinned,
@@ -969,6 +1028,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Value<String>? imageAttachments,
     Value<String>? audioAttachments,
     Value<String>? linkAttachments,
+    Value<String?>? removedLinkPreviews,
     Value<bool>? isArchived,
     Value<bool>? isDeleted,
     Value<bool>? isPinned,
@@ -991,6 +1051,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       imageAttachments: imageAttachments ?? this.imageAttachments,
       audioAttachments: audioAttachments ?? this.audioAttachments,
       linkAttachments: linkAttachments ?? this.linkAttachments,
+      removedLinkPreviews: removedLinkPreviews ?? this.removedLinkPreviews,
       isArchived: isArchived ?? this.isArchived,
       isDeleted: isDeleted ?? this.isDeleted,
       isPinned: isPinned ?? this.isPinned,
@@ -1047,6 +1108,11 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     if (linkAttachments.present) {
       map['link_attachments'] = Variable<String>(linkAttachments.value);
     }
+    if (removedLinkPreviews.present) {
+      map['removed_link_previews'] = Variable<String>(
+        removedLinkPreviews.value,
+      );
+    }
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
@@ -1083,6 +1149,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
           ..write('imageAttachments: $imageAttachments, ')
           ..write('audioAttachments: $audioAttachments, ')
           ..write('linkAttachments: $linkAttachments, ')
+          ..write('removedLinkPreviews: $removedLinkPreviews, ')
           ..write('isArchived: $isArchived, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('isPinned: $isPinned, ')
@@ -2508,6 +2575,7 @@ typedef $$MemosTableCreateCompanionBuilder =
       Value<String> imageAttachments,
       Value<String> audioAttachments,
       Value<String> linkAttachments,
+      Value<String?> removedLinkPreviews,
       Value<bool> isArchived,
       Value<bool> isDeleted,
       Value<bool> isPinned,
@@ -2531,6 +2599,7 @@ typedef $$MemosTableUpdateCompanionBuilder =
       Value<String> imageAttachments,
       Value<String> audioAttachments,
       Value<String> linkAttachments,
+      Value<String?> removedLinkPreviews,
       Value<bool> isArchived,
       Value<bool> isDeleted,
       Value<bool> isPinned,
@@ -2642,6 +2711,11 @@ class $$MemosTableFilterComposer extends Composer<_$AppDatabase, $MemosTable> {
 
   ColumnFilters<String> get linkAttachments => $composableBuilder(
     column: $table.linkAttachments,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get removedLinkPreviews => $composableBuilder(
+    column: $table.removedLinkPreviews,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2775,6 +2849,11 @@ class $$MemosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get removedLinkPreviews => $composableBuilder(
+    column: $table.removedLinkPreviews,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnOrderings(column),
@@ -2870,6 +2949,11 @@ class $$MemosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get removedLinkPreviews => $composableBuilder(
+    column: $table.removedLinkPreviews,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => column,
@@ -2953,6 +3037,7 @@ class $$MemosTableTableManager
                 Value<String> imageAttachments = const Value.absent(),
                 Value<String> audioAttachments = const Value.absent(),
                 Value<String> linkAttachments = const Value.absent(),
+                Value<String?> removedLinkPreviews = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
@@ -2974,6 +3059,7 @@ class $$MemosTableTableManager
                 imageAttachments: imageAttachments,
                 audioAttachments: audioAttachments,
                 linkAttachments: linkAttachments,
+                removedLinkPreviews: removedLinkPreviews,
                 isArchived: isArchived,
                 isDeleted: isDeleted,
                 isPinned: isPinned,
@@ -2997,6 +3083,7 @@ class $$MemosTableTableManager
                 Value<String> imageAttachments = const Value.absent(),
                 Value<String> audioAttachments = const Value.absent(),
                 Value<String> linkAttachments = const Value.absent(),
+                Value<String?> removedLinkPreviews = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
@@ -3018,6 +3105,7 @@ class $$MemosTableTableManager
                 imageAttachments: imageAttachments,
                 audioAttachments: audioAttachments,
                 linkAttachments: linkAttachments,
+                removedLinkPreviews: removedLinkPreviews,
                 isArchived: isArchived,
                 isDeleted: isDeleted,
                 isPinned: isPinned,

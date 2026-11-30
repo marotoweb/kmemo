@@ -79,6 +79,7 @@ The app organizes persistence through four tables. Notes and blocks cascade on d
 | `imageAttachments` | String (JSON) | Image attachment paths |
 | `audioAttachments` | String (JSON) | Audio attachments |
 | `linkAttachments` | String (JSON) | Associated links |
+| `removedLinkPreviews` | String (JSON) | Link previews the user hid on this note (synced) |
 | `isArchived` | Boolean | Archive state |
 | `isDeleted` | Boolean | Trash state (soft delete) |
 | `isPinned` | Boolean | Pinned to the top of the home list and widget (synced) |

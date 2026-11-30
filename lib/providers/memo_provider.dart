@@ -1,5 +1,6 @@
 // lib/providers/memo_provider.dart
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -1648,6 +1649,19 @@ class MemoProvider extends ChangeNotifier {
   /// was written with a different encryption setting; returns null otherwise.
   /// Without this check a plain download would create a new version of the
   /// same note on every sync.
+  /// Records the link previews the user removed on a note.
+  ///
+  /// The list travels in the note payload, so the removal reaches every device
+  /// (the preview metadata itself stays a local cache).
+  Future<void> setLinkPreviewRemoved(
+    String memoUuid,
+    Set<String> urls,
+  ) async {
+    final sorted = urls.toList()..sort();
+    await _db.updateMemoRemovedLinkPreviews(memoUuid, jsonEncode(sorted));
+    _scheduleSync();
+  }
+
   Future<Memo?> _applyRemoteNote(
     StorageRepository storage,
     RemoteMemo payload, {

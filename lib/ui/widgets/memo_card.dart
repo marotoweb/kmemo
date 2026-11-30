@@ -100,7 +100,7 @@ class MemoCard extends StatelessWidget {
     // Previews are read synchronously from the preloaded cache, so the card
     // never grows after layout (which caused scroll jumps).
     final linkPreview = showLinkPreviews
-        ? _firstCachedPreview(memo.uuid, memoText)
+        ? _firstCachedPreview(memo, memoText)
         : null;
 
     return ClipRRect(
@@ -368,13 +368,25 @@ class MemoCard extends StatelessWidget {
   }
 
   /// First cached preview that was not removed by the user, read synchronously.
-  LinkPreview? _firstCachedPreview(String memoUuid, String text) {
+  LinkPreview? _firstCachedPreview(Memo memo, String text) {
+    final removed = _removedUrls(memo);
     for (final url in LinkPreviewService.extractUrls(text)) {
-      if (LinkPreviewService.isRemovedSync(memoUuid, url)) continue;
+      if (removed.contains(url)) continue;
       final preview = LinkPreviewService.cachedPreviewSync(url);
       if (preview != null) return preview;
     }
     return null;
+  }
+
+  /// The note's hidden preview cards, stored in the synced payload.
+  Set<String> _removedUrls(Memo memo) {
+    final raw = memo.removedLinkPreviews;
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      return Set<String>.from(jsonDecode(raw));
+    } catch (_) {
+      return const {};
+    }
   }
 }
 

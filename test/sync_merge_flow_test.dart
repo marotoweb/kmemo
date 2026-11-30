@@ -1239,6 +1239,41 @@ void main() {
     expect(restored.isDeleted, isFalse);
     expect(restored.isArchived, isTrue);
   });
+
+  testWidgets('a removed link preview reaches the other device', (
+    tester,
+  ) async {
+    const url = 'https://example.com/nota';
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.setLinkPreviewRemoved(uuid, {url});
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    final stored = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(stored.removedLinkPreviews, contains(url));
+    final payload = decodeRemoteMemo(first.remote.files[uuid]!)!;
+    expect(payload.memo.removedLinkPreviews, contains(url));
+
+    // Undoing the removal travels back.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.setLinkPreviewRemoved(uuid, {});
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+    final cleared = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(cleared.removedLinkPreviews ?? '', isNot(contains(url)));
+  });
 }
 
 Future<void> _waitFor(bool Function() condition) async {
