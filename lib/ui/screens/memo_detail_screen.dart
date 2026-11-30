@@ -2520,10 +2520,11 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                     value: 'copy',
                     child: Text(AppLocalizations.of(context)!.copyLink),
                   ),
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Text(AppLocalizations.of(context)!.removePreview),
-                  ),
+                  if (!_readOnly)
+                    PopupMenuItem(
+                      value: 'remove',
+                      child: Text(AppLocalizations.of(context)!.removePreview),
+                    ),
                 ],
               ),
             ],

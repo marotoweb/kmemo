@@ -198,7 +198,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       debugPrint('[HomeScreen] Opening note: $uuid (${memo.title})');
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => MemoDetailScreen(memo: memo)),
+        MaterialPageRoute(
+          builder: (context) =>
+              MemoDetailScreen(memo: memo, fromTrash: memo.isDeleted),
+        ),
       ).then((_) {
         // Clear the flag when returning
         _isOpeningNote = false;
