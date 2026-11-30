@@ -23,6 +23,7 @@
   "deletePermanently": "Endgültig löschen",
   "deleteNote": "Notiz löschen",
   "deletePermanently2": "Endgültig löschen",
+  "cannotBeUndone": "Diese Aktion kann nicht rückgängig gemacht werden.",
   "encryptNotes": "Notizen verschlüsseln",
   "send": "Senden",
   "sendFeedback": "Feedback senden",

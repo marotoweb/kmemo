@@ -244,6 +244,12 @@ abstract class AppLocalizations {
   /// **'Eliminar permanentemente'**
   String get deletePermanently2;
 
+  /// No description provided for @cannotBeUndone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta ação não pode ser anulada.'**
+  String get cannotBeUndone;
+
   /// No description provided for @encryptNotes.
   ///
   /// In pt, this message translates to:

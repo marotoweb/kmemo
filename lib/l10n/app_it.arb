@@ -23,6 +23,7 @@
   "deletePermanently": "Elimina definitivamente",
   "deleteNote": "Elimina nota",
   "deletePermanently2": "Elimina definitivamente",
+  "cannotBeUndone": "Questa azione non può essere annullata.",
   "encryptNotes": "Cifra le note",
   "send": "Invia",
   "sendFeedback": "Invia feedback",

@@ -105,8 +105,9 @@ class _SearchHighlightController extends TextEditingController {
     }
     // Keep the composition underline: an IME that is converting a word still
     // has to show it while the matches are tinted.
-    final composing =
-        withComposing && value.isComposingRangeValid ? value.composing : null;
+    final composing = withComposing && value.isComposingRangeValid
+        ? value.composing
+        : null;
     final points = <int>{0, text.length};
     for (final r in _matches) {
       points.add(r.start);
@@ -126,10 +127,13 @@ class _SearchHighlightController extends TextEditingController {
       var segmentStyle = style ?? const TextStyle();
       final current = _current;
       if (current != null && current.start <= start && end <= current.end) {
-        segmentStyle =
-            segmentStyle.copyWith(backgroundColor: _kSearchCurrentTint);
+        segmentStyle = segmentStyle.copyWith(
+          backgroundColor: _kSearchCurrentTint,
+        );
       } else if (_matches.any((r) => r.start <= start && end <= r.end)) {
-        segmentStyle = segmentStyle.copyWith(backgroundColor: _kSearchMatchTint);
+        segmentStyle = segmentStyle.copyWith(
+          backgroundColor: _kSearchMatchTint,
+        );
       }
       if (composing != null &&
           composing.start <= start &&
@@ -150,6 +154,10 @@ class MemoDetailScreen extends StatefulWidget {
   final Memo memo;
   final bool isNew;
 
+  /// Opened from the trash: the note is shown read-only and the options menu
+  /// only offers restoring it or deleting it for good.
+  final bool fromTrash;
+
   /// Injected by tests; the app uses the platform implementations.
   final MediaPicker? mediaPicker;
   final ImageAttachmentService? imageAttachmentService;
@@ -158,6 +166,7 @@ class MemoDetailScreen extends StatefulWidget {
     super.key,
     required this.memo,
     this.isNew = false,
+    this.fromTrash = false,
     this.mediaPicker,
     this.imageAttachmentService,
   });
@@ -174,6 +183,9 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
   bool _isRestoring = false;
   bool _isImportingImage = false;
   bool _isSearchActive = false;
+
+  /// Nothing in the note can be changed, and the options are the trash ones.
+  bool get _readOnly => widget.fromTrash;
 
   late final MediaPicker _mediaPicker;
   late final ImageAttachmentService _imageAttachmentService;
@@ -219,7 +231,8 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
   static const int _maxHistorySize = 50;
 
   bool get _canUndo => _historyIndex > 0;
-  bool get _canRedo => _historyIndex >= 0 && _historyIndex < _history.length - 1;
+  bool get _canRedo =>
+      _historyIndex >= 0 && _historyIndex < _history.length - 1;
 
   // Controllers for text and sequential list modes
   late TextEditingController _textNoteController;
@@ -285,8 +298,12 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
       for (int i = 0; i < _listControllers.length; i++) {
         final o = _originalChecklists[i];
         if (_listUuids[i] != (o['uuid'] as String? ?? '')) return true;
-        if (_listControllers[i].text != (o['text'] as String? ?? '')) return true;
-        if (_listCheckStates[i] != (o['checked'] as bool? ?? false)) return true;
+        if (_listControllers[i].text != (o['text'] as String? ?? '')) {
+          return true;
+        }
+        if (_listCheckStates[i] != (o['checked'] as bool? ?? false)) {
+          return true;
+        }
       }
       return false;
     }
@@ -647,6 +664,7 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
   }
 
   Future<void> _persistData({bool pushSnapshot = true}) async {
+    if (_readOnly) return;
     if (!_isDirty) {
       // No real changes: do not mark note as modified/unsynced.
       return;
@@ -756,8 +774,9 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
                   final end = replaceEnd.clamp(start, text.length);
                   _textNoteController.text =
                       '${text.substring(0, start)}$url${text.substring(end)}';
-                  _textNoteController.selection =
-                      TextSelection.collapsed(offset: start + url.length);
+                  _textNoteController.selection = TextSelection.collapsed(
+                    offset: start + url.length,
+                  );
                 } else {
                   final sel = _textNoteController.selection;
                   final start = sel.start >= 0 ? sel.start : text.length;
@@ -986,12 +1005,11 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
                   children: [
                     GridView.builder(
                       padding: EdgeInsets.all(16),
-                      gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
                       itemCount: colorsPalette.length,
                       // ignore: use_build_context_synchronously
                       itemBuilder: (context, i) {
@@ -1036,12 +1054,11 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
                     ),
                     GridView.builder(
                       padding: EdgeInsets.all(16),
-                      gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
                       itemCount: noteBackgroundNumbers.length,
                       // ignore: use_build_context_synchronously
                       itemBuilder: (context, i) {
@@ -1116,14 +1133,22 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     final regions = <_SearchRegion>[];
     if (_isChecklistMode) {
       for (int i = 0; i < _listControllers.length; i++) {
-        regions.add(_SearchRegion(
-          _listControllers[i],
-          _listFocusNodes[i],
-          _listControllers[i].text,
-        ));
+        regions.add(
+          _SearchRegion(
+            _listControllers[i],
+            _listFocusNodes[i],
+            _listControllers[i].text,
+          ),
+        );
       }
     } else {
-      regions.add(_SearchRegion(_textNoteController, _textFocusNode, _textNoteController.text));
+      regions.add(
+        _SearchRegion(
+          _textNoteController,
+          _textFocusNode,
+          _textNoteController.text,
+        ),
+      );
     }
     return regions;
   }
@@ -1204,8 +1229,9 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     );
     if (boxes.isEmpty) return;
     final rect = boxes.first.toRect();
-    final reveal =
-        RenderAbstractViewport.of(render).getOffsetToReveal(render, 0.0);
+    final reveal = RenderAbstractViewport.of(
+      render,
+    ).getOffsetToReveal(render, 0.0);
     final target = (reveal.offset + rect.top - 120).clamp(
       0.0,
       _textScrollController.position.maxScrollExtent,
@@ -1289,6 +1315,10 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
 
   // ---------- Options menu (three dots) ----------
   Future<void> _showOptionsMenu() async {
+    if (_readOnly) {
+      await _showTrashOptions();
+      return;
+    }
     // ignore: use_build_context_synchronously
     // ignore: use_build_context_synchronously
     final provider = context.read<MemoProvider>();
@@ -1365,20 +1395,24 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(AppLocalizations.of(context)!.delete, style: TextStyle(color: Colors.redAccent)),
+              child: Text(
+                AppLocalizations.of(context)!.delete,
+                style: TextStyle(color: Colors.redAccent),
+              ),
             ),
           ],
         ),
       );
-       if (confirmed == true) {
-         // ignore: use_build_context_synchronously
-         final navigator = Navigator.of(context);
-         await provider.deleteMemo(widget.memo.uuid);
-         await _persistData();
-         if (mounted) navigator.pop();
-       }
+      if (confirmed == true) {
+        // ignore: use_build_context_synchronously
+        final navigator = Navigator.of(context);
+        await provider.deleteMemo(widget.memo.uuid);
+        await _persistData();
+        if (mounted) navigator.pop();
+      }
     } else if (action == 'share') {
-      final textToShare = '''
+      final textToShare =
+          '''
 ${_titleController.text}
 
 ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listControllers.indexOf(c)] ? '☑' : '☐'} ${c.text}').join('\n') : _textNoteController.text}
@@ -1401,11 +1435,77 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
       await provider.duplicateMultiple([widget.memo.uuid]);
       // ignore: use_build_context_synchronously
       final navigator = Navigator.of(context);
-                 await _persistData();
-                 if (mounted) navigator.pop();
+      await _persistData();
+      if (mounted) navigator.pop();
     } else if (action == 'copyToCloud') {
       await _exportToRemoteStorage();
     }
+  }
+
+  /// Options of a note opened from the trash: restore it or delete it for
+  /// good. Nothing here edits the note.
+  Future<void> _showTrashOptions() async {
+    final provider = context.read<MemoProvider>();
+    final l10n = AppLocalizations.of(context)!;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: Text(l10n.restore),
+              onTap: () => Navigator.pop(ctx, 'restore'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_forever),
+              title: Text(l10n.deletePermanently),
+              onTap: () => Navigator.pop(ctx, 'delete_permanent'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+
+    if (action == 'restore') {
+      await provider.restoreMultiple([widget.memo.uuid]);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        buildAppSnackBar(
+          context,
+          message: l10n.noteRestored,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      Navigator.of(context).pop();
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.deletePermanently),
+        content: Text(l10n.cannotBeUndone),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              l10n.delete,
+              style: const TextStyle(color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await provider.deleteMultiplePermanent([widget.memo.uuid]);
+    if (mounted) Navigator.of(context).pop();
   }
 
   /// Generates a .docx file from the note content and uploads it to the remote
@@ -1513,7 +1613,9 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
         ? Color(0xFF1E1E1E).withValues(alpha: 0.9)
         : Colors.white.withValues(alpha: 0.9);
     final autoWrap = context.watch<ThemeProvider>().autoWrap;
-    final strikethroughChecked = context.watch<ThemeProvider>().strikethroughChecked;
+    final strikethroughChecked = context
+        .watch<ThemeProvider>()
+        .strikethroughChecked;
 
     // Keep a comfortable line length on wide windows: a note body stretched
     // across a 1100 px desktop window is hard to read. Phones are narrower
@@ -1532,7 +1634,9 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           // Reject only brand-new notes that were never edited and are still empty.
           // Notes that were edited and then cleared are kept (persisted normally).
           if (widget.isNew && !_isDirty && _isEmpty()) {
-            await context.read<MemoProvider>().rejectEmptyMemo(widget.memo.uuid);
+            await context.read<MemoProvider>().rejectEmptyMemo(
+              widget.memo.uuid,
+            );
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 buildAppSnackBar(
@@ -1548,8 +1652,8 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           await _persistData();
           // ignore: use_build_context_synchronously
           final navigator = Navigator.of(context);
-                 await _persistData();
-                 if (mounted) navigator.pop();
+          await _persistData();
+          if (mounted) navigator.pop();
         },
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -1561,12 +1665,16 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
               icon: Icon(Icons.arrow_back, color: iconColor),
               onPressed: () async {
                 if (widget.isNew && !_isDirty && _isEmpty()) {
-                  await context.read<MemoProvider>().rejectEmptyMemo(widget.memo.uuid);
+                  await context.read<MemoProvider>().rejectEmptyMemo(
+                    widget.memo.uuid,
+                  );
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       buildAppSnackBar(
                         context,
-                        message: AppLocalizations.of(context)!.emptyNoteRejected,
+                        message: AppLocalizations.of(
+                          context,
+                        )!.emptyNoteRejected,
                       ),
                     );
                     Navigator.of(context).pop();
@@ -1576,138 +1684,150 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                 await _persistData();
                 // ignore: use_build_context_synchronously
                 final navigator = Navigator.of(context);
-                 await _persistData();
-                 if (mounted) navigator.pop();
+                await _persistData();
+                if (mounted) navigator.pop();
               },
             ),
-          actions: [
-            IconButton(
-              tooltip: _currentMemo.isPinned
-                  ? AppLocalizations.of(context)!.unpin
-                  : AppLocalizations.of(context)!.pin,
-              icon: Icon(
-                _currentMemo.isPinned
-                    ? Icons.push_pin
-                    : Icons.push_pin_outlined,
-                color: iconColor,
-              ),
-              onPressed: () async {
-                final pinned = !_currentMemo.isPinned;
-                setState(() {
-                  _currentMemo = _currentMemo.copyWith(isPinned: pinned);
-                });
-                await context.read<MemoProvider>().setPinnedMultiple(
-                  [_currentMemo.uuid],
-                  pinned,
-                );
-              },
-            ),
-            // TODO: implement notification/reminder (notification)
-            // IconButton(
-            //   icon: Icon(Icons.notification_add_outlined, color: iconColor),
-            //   onPressed: () {},
-            // ),
-            IconButton(
-              icon: Icon(Icons.archive_outlined, color: iconColor),
-              onPressed: () async {
-                // ignore: use_build_context_synchronously
-                // ignore: use_build_context_synchronously
-                await context.read<MemoProvider>().archiveMemoStatus(widget.memo.uuid, true);
-                // ignore: use_build_context_synchronously
-                final navigator = Navigator.of(context);
-                 await _persistData();
-                 if (mounted) navigator.pop();
-              },
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            if (_isImportingImage)
-              const LinearProgressIndicator(minHeight: 2),
-            if (_imageAttachments.isNotEmpty) _buildImagesPreview(),
-            if (_linksValues.isNotEmpty || _audioAttachments.isNotEmpty)
-              _buildMetadataWidgets(),
-            Padding(
-              padding: EdgeInsets.only(
-                left: 16.0 + sideInset,
-                right: 4.0 + sideInset,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _titleController,
-                      textCapitalization: TextCapitalization.sentences,
-                      maxLines: autoWrap ? null : 1,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context)!.title,
-                        border: InputBorder.none,
-                        hintStyle: TextStyle(color: hintColor),
-                      ),
-                      onChanged: (_) => _persistData(),
-                    ),
+            actions: [
+              if (!_readOnly)
+                IconButton(
+                  tooltip: _currentMemo.isPinned
+                      ? AppLocalizations.of(context)!.unpin
+                      : AppLocalizations.of(context)!.pin,
+                  icon: Icon(
+                    _currentMemo.isPinned
+                        ? Icons.push_pin
+                        : Icons.push_pin_outlined,
+                    color: iconColor,
                   ),
-                  if (_isChecklistMode)
-                    PopupMenuButton<String>(
-                      icon: Icon(Icons.more_vert, color: iconColor),
-                      onSelected: (value) {
-                        if (value == 'clear_checklist') _switchMode(false);
-                      },
-                      // ignore: use_build_context_synchronously
-                      itemBuilder: (BuildContext context) => [
-                        PopupMenuItem<String>(
-                          value: 'clear_checklist',
-                          child: Text(AppLocalizations.of(context)!.clearCheckboxes),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0 + sideInset),
-                child: _isChecklistMode
-                    ? _buildChecklistLayout(textColor, hintColor, isDarkMode, autoWrap, strikethroughChecked)
-                    : _buildTextLayout(
-                        textColor,
-                        hintColor,
-                        hasBackgroundImage: bgImagePath != null,
-                      ),
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: Container(
-                height: 50,
-                padding: EdgeInsets.symmetric(horizontal: 4.0),
-                decoration: BoxDecoration(
-                  color: footerBgColor,
-                  border: Border(
-                    top: BorderSide(
-                      color: isDarkMode
-                          ? Colors.grey.shade800
-                          : Colors.grey.shade200,
-                      width: 1,
-                    ),
-                  ),
+                  onPressed: () async {
+                    final pinned = !_currentMemo.isPinned;
+                    setState(() {
+                      _currentMemo = _currentMemo.copyWith(isPinned: pinned);
+                    });
+                    await context.read<MemoProvider>().setPinnedMultiple([
+                      _currentMemo.uuid,
+                    ], pinned);
+                  },
                 ),
-                child: _isSearchActive
-                    ? _buildSearchToolbar(isDarkMode, footerBgColor)
-                    : _buildBottomToolbar(isDarkMode, footerBgColor),
+              // TODO: implement notification/reminder (notification)
+              // IconButton(
+              //   icon: Icon(Icons.notification_add_outlined, color: iconColor),
+              //   onPressed: () {},
+              // ),
+              if (!_readOnly)
+                IconButton(
+                  icon: Icon(Icons.archive_outlined, color: iconColor),
+                  onPressed: () async {
+                    // ignore: use_build_context_synchronously
+                    await context.read<MemoProvider>().archiveMemoStatus(
+                      widget.memo.uuid,
+                      true,
+                    );
+                    // ignore: use_build_context_synchronously
+                    final navigator = Navigator.of(context);
+                    await _persistData();
+                    if (mounted) navigator.pop();
+                  },
+                ),
+            ],
+          ),
+          body: Column(
+            children: [
+              if (_isImportingImage)
+                const LinearProgressIndicator(minHeight: 2),
+              if (_imageAttachments.isNotEmpty) _buildImagesPreview(),
+              if (_linksValues.isNotEmpty || _audioAttachments.isNotEmpty)
+                _buildMetadataWidgets(),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: 16.0 + sideInset,
+                  right: 4.0 + sideInset,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _titleController,
+                        readOnly: _readOnly,
+                        textCapitalization: TextCapitalization.sentences,
+                        maxLines: autoWrap ? null : 1,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: AppLocalizations.of(context)!.title,
+                          border: InputBorder.none,
+                          hintStyle: TextStyle(color: hintColor),
+                        ),
+                        onChanged: _readOnly ? null : (_) => _persistData(),
+                      ),
+                    ),
+                    if (_isChecklistMode && !_readOnly)
+                      PopupMenuButton<String>(
+                        icon: Icon(Icons.more_vert, color: iconColor),
+                        onSelected: (value) {
+                          if (value == 'clear_checklist') _switchMode(false);
+                        },
+                        // ignore: use_build_context_synchronously
+                        itemBuilder: (BuildContext context) => [
+                          PopupMenuItem<String>(
+                            value: 'clear_checklist',
+                            child: Text(
+                              AppLocalizations.of(context)!.clearCheckboxes,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.0 + sideInset),
+                  child: _isChecklistMode
+                      ? _buildChecklistLayout(
+                          textColor,
+                          hintColor,
+                          isDarkMode,
+                          autoWrap,
+                          strikethroughChecked,
+                        )
+                      : _buildTextLayout(
+                          textColor,
+                          hintColor,
+                          hasBackgroundImage: bgImagePath != null,
+                        ),
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Container(
+                  height: 50,
+                  padding: EdgeInsets.symmetric(horizontal: 4.0),
+                  decoration: BoxDecoration(
+                    color: footerBgColor,
+                    border: Border(
+                      top: BorderSide(
+                        color: isDarkMode
+                            ? Colors.grey.shade800
+                            : Colors.grey.shade200,
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                  child: _isSearchActive
+                      ? _buildSearchToolbar(isDarkMode, footerBgColor)
+                      : _buildBottomToolbar(isDarkMode, footerBgColor),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    ), // Closes WillPopScope
-  ); // Closes Container
+      ), // Closes WillPopScope
+    ); // Closes Container
   }
 
   Widget _buildBottomToolbar(bool isDarkMode, Color footerBgColor) {
@@ -1725,22 +1845,24 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
       ),
       child: Row(
         children: [
-          IconButton(
-            icon: Icon(
-              Icons.add_box_outlined,
-              color: isDarkMode ? Colors.white60 : Colors.black54,
+          if (!_readOnly)
+            IconButton(
+              icon: Icon(
+                Icons.add_box_outlined,
+                color: isDarkMode ? Colors.white60 : Colors.black54,
+              ),
+              // ignore: use_build_context_synchronously
+              onPressed: () => _showAttachmentMenu(context),
             ),
-            // ignore: use_build_context_synchronously
-            onPressed: () => _showAttachmentMenu(context),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.palette_outlined,
-              color: isDarkMode ? Colors.white60 : Colors.black54,
+          if (!_readOnly)
+            IconButton(
+              icon: Icon(
+                Icons.palette_outlined,
+                color: isDarkMode ? Colors.white60 : Colors.black54,
+              ),
+              // ignore: use_build_context_synchronously
+              onPressed: () => _showStyleMenu(context),
             ),
-            // ignore: use_build_context_synchronously
-            onPressed: () => _showStyleMenu(context),
-          ),
           // TODO: implement text formatting (bold, italic, etc.)
           // IconButton(
           //   icon: Icon(
@@ -1751,24 +1873,26 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           //   onPressed: () => _showStyleMenu(context),
           // ),
           Spacer(),
-          IconButton(
-            icon: Icon(
-              Icons.undo,
-              color: _canUndo
-                  ? (isDarkMode ? Colors.white60 : Colors.black54)
-                  : Colors.grey,
+          if (!_readOnly) ...[
+            IconButton(
+              icon: Icon(
+                Icons.undo,
+                color: _canUndo
+                    ? (isDarkMode ? Colors.white60 : Colors.black54)
+                    : Colors.grey,
+              ),
+              onPressed: _canUndo ? _undo : null,
             ),
-            onPressed: _canUndo ? _undo : null,
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.redo,
-              color: _canRedo
-                  ? (isDarkMode ? Colors.white60 : Colors.black54)
-                  : Colors.grey,
+            IconButton(
+              icon: Icon(
+                Icons.redo,
+                color: _canRedo
+                    ? (isDarkMode ? Colors.white60 : Colors.black54)
+                    : Colors.grey,
+              ),
+              onPressed: _canRedo ? _redo : null,
             ),
-            onPressed: _canRedo ? _redo : null,
-          ),
+          ],
           IconButton(
             icon: Icon(
               Icons.more_vert,
@@ -1814,7 +1938,11 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                 focusedBorder: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                prefixIcon: Icon(Icons.search_outlined, size: 20, color: hintColor),
+                prefixIcon: Icon(
+                  Icons.search_outlined,
+                  size: 20,
+                  color: hintColor,
+                ),
                 suffixIcon: _searchQueryController.text.isNotEmpty
                     ? IconButton(
                         icon: Icon(Icons.highlight_remove, size: 18),
@@ -1838,7 +1966,10 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           ),
           if (_searchMatches.isNotEmpty) ...[
             Text(
-              AppLocalizations.of(context)!.searchCounter('${_searchMatchIndex + 1}', '${_searchMatches.length}'),
+              AppLocalizations.of(context)!.searchCounter(
+                '${_searchMatchIndex + 1}',
+                '${_searchMatches.length}',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 color: isDarkMode ? Colors.white54 : Colors.black54,
@@ -1886,7 +2017,10 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
   }
 
   void _persistRemovedPreviews() {
-    LinkPreviewService.saveRemoved(_currentMemo.uuid, Set.of(_linkPreviewRemoved));
+    LinkPreviewService.saveRemoved(
+      _currentMemo.uuid,
+      Set.of(_linkPreviewRemoved),
+    );
   }
 
   void _removeLinkPreview(String url) {
@@ -1945,7 +2079,10 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
         TextRange(start: m.start, end: m.end),
     ];
     final matches = _isSearchActive
-        ? [for (final m in _searchMatches) if (m.regionIndex == 0) m]
+        ? [
+            for (final m in _searchMatches)
+              if (m.regionIndex == 0) m,
+          ]
         : const <_Match>[];
     if (links.isEmpty && matches.isEmpty) {
       return [TextSpan(text: text)];
@@ -1977,7 +2114,8 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
       }
       TextStyle? style = isLink ? linkStyle : null;
       if (match != null) {
-        final isCurrent = current != null &&
+        final isCurrent =
+            current != null &&
             current.regionIndex == match.regionIndex &&
             current.start == match.start &&
             current.end == match.end;
@@ -2044,8 +2182,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     int end,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final showLinkPreviews =
-        context.read<ThemeProvider>().showLinkPreviews;
+    final showLinkPreviews = context.read<ThemeProvider>().showLinkPreviews;
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
     final choice = await showMenu<String>(
       context: context,
@@ -2057,7 +2194,8 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
         if (showLinkPreviews)
           PopupMenuItem(value: 'preview', child: Text(l10n.previewLink)),
         PopupMenuItem(value: 'open', child: Text(l10n.openLinkShort)),
-        PopupMenuItem(value: 'edit', child: Text(l10n.editLink)),
+        if (!_readOnly)
+          PopupMenuItem(value: 'edit', child: Text(l10n.editLink)),
       ],
     );
     if (!mounted || choice == null) return;
@@ -2080,8 +2218,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     required bool hasBackgroundImage,
   }) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final showLinkPreviews =
-        context.watch<ThemeProvider>().showLinkPreviews;
+    final showLinkPreviews = context.watch<ThemeProvider>().showLinkPreviews;
     // Shared style and forced strut so the underlined overlay and the
     // editable field lay out every line at exactly the same height.
     // Explicit letter/word spacing so the transparent TextField and the
@@ -2095,7 +2232,10 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
       wordSpacing: 0,
       color: textColor,
     );
-    final bodyStrut = StrutStyle.fromTextStyle(bodyStyle, forceStrutHeight: true);
+    final bodyStrut = StrutStyle.fromTextStyle(
+      bodyStyle,
+      forceStrutHeight: true,
+    );
     // The field lays its text out in a width reduced by the cursor width plus a
     // 1 px gap (RenderEditable._caretMargin). The visible layer below must
     // reserve exactly the same space: otherwise a word that fits in those
@@ -2113,9 +2253,9 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           : Colors.blue.shade700,
     );
     final text = _textNoteController.text;
-    final urls = LinkPreviewService.extractUrls(text)
-        .where((u) => !_linkPreviewRemoved.contains(u))
-        .toList();
+    final urls = LinkPreviewService.extractUrls(
+      text,
+    ).where((u) => !_linkPreviewRemoved.contains(u)).toList();
 
     return LayoutBuilder(
       builder: (viewportContext, viewport) => SingleChildScrollView(
@@ -2134,89 +2274,96 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                 ),
               ),
               Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (bodyContext, constraints) {
-              return Listener(
-                onPointerDown: (e) {
-                  _pointerDownPosition = e.position;
-                  _pointerDownTime = DateTime.now();
-                },
-                onPointerUp: (e) {
-                  final down = _pointerDownPosition;
-                  final time = _pointerDownTime;
-                  if (down == null || time == null) return;
-                  final moved = (e.position - down).distance > 12;
-                  final quick =
-                      DateTime.now().difference(time) <
-                      const Duration(milliseconds: 400);
-                  if (!moved && quick) {
-                    final position = e.position;
-                    final bodyElement = bodyContext as Element;
-                    Future.delayed(Duration.zero, () {
-                      if (mounted) _handleBodyTap(bodyElement, position);
-                    });
-                  }
-                },
-                child: Stack(
-                  children: [
-                    IgnorePointer(
-                      child: Padding(
-                        // Same space the field keeps for the caret, so both
-                        // layers wrap at the same points.
-                        padding: const EdgeInsets.only(
-                          right: bodyCursorWidth + bodyCaretGap,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LayoutBuilder(
+                    builder: (bodyContext, constraints) {
+                      return Listener(
+                        onPointerDown: (e) {
+                          _pointerDownPosition = e.position;
+                          _pointerDownTime = DateTime.now();
+                        },
+                        onPointerUp: (e) {
+                          final down = _pointerDownPosition;
+                          final time = _pointerDownTime;
+                          if (down == null || time == null) return;
+                          final moved = (e.position - down).distance > 12;
+                          final quick =
+                              DateTime.now().difference(time) <
+                              const Duration(milliseconds: 400);
+                          if (!moved && quick) {
+                            final position = e.position;
+                            final bodyElement = bodyContext as Element;
+                            Future.delayed(Duration.zero, () {
+                              if (mounted) {
+                                _handleBodyTap(bodyElement, position);
+                              }
+                            });
+                          }
+                        },
+                        child: Stack(
+                          children: [
+                            IgnorePointer(
+                              child: Padding(
+                                // Same space the field keeps for the caret, so both
+                                // layers wrap at the same points.
+                                padding: const EdgeInsets.only(
+                                  right: bodyCursorWidth + bodyCaretGap,
+                                ),
+                                child: Text.rich(
+                                  key: _bodyTextKey,
+                                  TextSpan(
+                                    style: bodyStyle,
+                                    children: _bodySpans(text, linkStyle),
+                                  ),
+                                  strutStyle: bodyStrut,
+                                ),
+                              ),
+                            ),
+                            TextField(
+                              key: ValueKey(
+                                'text_input_${_textBlockId}_$_textBlockUuid',
+                              ),
+                              readOnly: _readOnly,
+                              textCapitalization: TextCapitalization.sentences,
+                              controller: _textNoteController,
+                              focusNode: _textFocusNode,
+                              maxLines: null,
+                              keyboardType: TextInputType.multiline,
+                              cursorColor: textColor,
+                              cursorWidth: bodyCursorWidth,
+                              strutStyle: bodyStrut,
+                              style: bodyStyle.copyWith(
+                                color: Colors.transparent,
+                              ),
+                              decoration: InputDecoration(
+                                isCollapsed: true,
+                                hintText: AppLocalizations.of(context)!.note,
+                                border: InputBorder.none,
+                                hintStyle: TextStyle(color: hintColor),
+                              ),
+                              onChanged: _readOnly
+                                  ? null
+                                  : (_) {
+                                      _persistData();
+                                      setState(() {});
+                                    },
+                            ),
+                          ],
                         ),
-                        child: Text.rich(
-                          key: _bodyTextKey,
-                          TextSpan(
-                            style: bodyStyle,
-                            children: _bodySpans(text, linkStyle),
-                          ),
-                          strutStyle: bodyStrut,
-                        ),
-                      ),
-                    ),
-                    TextField(
-                      key: ValueKey(
-                        'text_input_${_textBlockId}_$_textBlockUuid',
-                      ),
-                      textCapitalization: TextCapitalization.sentences,
-                      controller: _textNoteController,
-                      focusNode: _textFocusNode,
-                      maxLines: null,
-                      keyboardType: TextInputType.multiline,
-                      cursorColor: textColor,
-                      cursorWidth: bodyCursorWidth,
-                      strutStyle: bodyStrut,
-                      style: bodyStyle.copyWith(color: Colors.transparent),
-                      decoration: InputDecoration(
-                        isCollapsed: true,
-                        hintText: AppLocalizations.of(context)!.note,
-                        border: InputBorder.none,
-                        hintStyle: TextStyle(color: hintColor),
-                      ),
-                      onChanged: (_) {
-                        _persistData();
-                        setState(() {});
-                      },
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          if (showLinkPreviews)
-            ...urls.map((url) {
-              return _buildLinkPreviewCard(
-                url,
-                _linkPreviews[url],
-                _linkPreviewLoading.contains(url),
-              );
-            }),
-        ],
-      ),
+                      );
+                    },
+                  ),
+                  if (showLinkPreviews)
+                    ...urls.map((url) {
+                      return _buildLinkPreviewCard(
+                        url,
+                        _linkPreviews[url],
+                        _linkPreviewLoading.contains(url),
+                      );
+                    }),
+                ],
+              ),
             ],
           ),
         ),
@@ -2224,11 +2371,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     );
   }
 
-  Widget _buildLinkPreviewCard(
-    String url,
-    LinkPreview? preview,
-    bool loading,
-  ) {
+  Widget _buildLinkPreviewCard(String url, LinkPreview? preview, bool loading) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     // The preview card uses the theme surface, not the note background, so
     // its text must use the surface colors. Using the note text color made it
@@ -2237,8 +2380,9 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     final cardTextColor = scheme.onSurface;
     final cardHintColor = scheme.onSurfaceVariant;
     final domain = Uri.tryParse(url)?.host ?? url;
-    final placeholderColor =
-        isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200;
+    final placeholderColor = isDarkMode
+        ? Colors.grey.shade800
+        : Colors.grey.shade200;
     return Card(
       margin: EdgeInsets.symmetric(vertical: 6.0),
       elevation: 1,
@@ -2363,12 +2507,9 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
       itemCount: _listControllers.length,
-      onReorder: _reorderChecklistItem,
+      onReorder: _readOnly ? (_, _) {} : _reorderChecklistItem,
       proxyDecorator: (child, index, animation) {
-        return Material(
-          color: Colors.transparent,
-          child: child,
-        );
+        return Material(color: Colors.transparent, child: child);
       },
       itemBuilder: (context, index) {
         final isChecked = _listCheckStates[index];
@@ -2386,12 +2527,14 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                 child: Checkbox(
                   value: isChecked,
                   activeColor: Colors.grey,
-                  onChanged: (val) {
-                    setState(() {
-                      _listCheckStates[index] = val ?? false;
-                    });
-                    _persistData();
-                  },
+                  onChanged: _readOnly
+                      ? null
+                      : (val) {
+                          setState(() {
+                            _listCheckStates[index] = val ?? false;
+                          });
+                          _persistData();
+                        },
                 ),
               ),
               SizedBox(width: 8.0),
@@ -2400,6 +2543,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                   key: ValueKey('input_$blockUuid'),
                   controller: _listControllers[index],
                   focusNode: _listFocusNodes[index],
+                  readOnly: _readOnly,
                   textCapitalization: TextCapitalization.sentences,
                   maxLines: autoWrap ? null : 1,
                   textInputAction: TextInputAction.next,
@@ -2419,38 +2563,42 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                     contentPadding: EdgeInsets.symmetric(vertical: 6.0),
                     hintStyle: TextStyle(color: hintColor),
                   ),
-                  onSubmitted: (_) {
-                    setState(
-                      () => _addChecklistItem(
-                        index + 1,
-                        '',
-                        id: _uuidGenerator.v4(),
-                      ),
-                    );
-                    _persistData();
-                  },
-                  onChanged: (_) => _persistData(),
+                  onSubmitted: _readOnly
+                      ? null
+                      : (_) {
+                          setState(
+                            () => _addChecklistItem(
+                              index + 1,
+                              '',
+                              id: _uuidGenerator.v4(),
+                            ),
+                          );
+                          _persistData();
+                        },
+                  onChanged: _readOnly ? null : (_) => _persistData(),
                 ),
               ),
-              ReorderableDragStartListener(
-                index: index,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.0),
-                  child: Icon(
-                    Icons.drag_handle,
-                    size: 20,
-                    color: isDarkMode ? Colors.white38 : Colors.black26,
+              if (!_readOnly)
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4.0),
+                    child: Icon(
+                      Icons.drag_handle,
+                      size: 20,
+                      color: isDarkMode ? Colors.white38 : Colors.black26,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.clear,
-                  size: 18,
-                  color: isDarkMode ? Colors.white38 : Colors.black26,
+              if (!_readOnly)
+                IconButton(
+                  icon: Icon(
+                    Icons.clear,
+                    size: 18,
+                    color: isDarkMode ? Colors.white38 : Colors.black26,
+                  ),
+                  onPressed: () => _removeChecklistItem(index),
                 ),
-                onPressed: () => _removeChecklistItem(index),
-              ),
             ],
           ),
         );
@@ -2493,32 +2641,29 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 2,
-                  right: 2,
-                  child: GestureDetector(
-                    onTap: () async {
-                      // The file is not deleted here: a conflict copy or a
-                      // duplicate may share this exact id, and the other note
-                      // would lose its image. The sync sweep deletes it once no
-                      // note references it any more.
-                      setState(() => _imageAttachments.removeAt(index));
-                      await _persistData();
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        shape: BoxShape.circle,
-                      ),
-                      padding: EdgeInsets.all(2),
-                      child: Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 14,
+                if (!_readOnly)
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: GestureDetector(
+                      onTap: () async {
+                        // The file is not deleted here: a conflict copy or a
+                        // duplicate may share this exact id, and the other note
+                        // would lose its image. The sync sweep deletes it once
+                        // no note references it any more.
+                        setState(() => _imageAttachments.removeAt(index));
+                        await _persistData();
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                        ),
+                        padding: EdgeInsets.all(2),
+                        child: Icon(Icons.close, color: Colors.white, size: 14),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           );

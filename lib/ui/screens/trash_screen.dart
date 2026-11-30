@@ -186,7 +186,7 @@ class _TrashScreenState extends State<TrashScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
-                                  MemoDetailScreen(memo: memo),
+                                  MemoDetailScreen(memo: memo, fromTrash: true),
                             ),
                           );
                         }

@@ -78,6 +78,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deletePermanently2 => 'Endgültig löschen';
 
   @override
+  String get cannotBeUndone =>
+      'Diese Aktion kann nicht rückgängig gemacht werden.';
+
+  @override
   String get encryptNotes => 'Notizen verschlüsseln';
 
   @override
