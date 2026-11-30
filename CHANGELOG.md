@@ -10,36 +10,27 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.4.0
 
 ### ✨ New
-- [All] **Several images at once:** the gallery and the file chooser accept multiple images, and the resize question is asked once for the whole selection, with the same answer applied to all of them.
-- [All] **Images in notes:** attach an image from the camera or the gallery. Large ones can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Notes, Images.
-- [All] **Images sync with their note:** each image travels next to its note and is encrypted like it when a passphrase is set. Removing an image from one note no longer deletes the file while another copy still uses it.
-- [All] **Unused images are cleaned up:** Settings, Notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" does it at once. The cleanup waits for a complete sync, so an offline device can still publish the note that uses the image.
-- [All] **The images need this version on both devices:** an older kMemo shows the note without its pictures, and the files arrive when it is updated.
-- [All] **Images at the top of the home card:** a note with images shows them above the title: one fills the card width, several share it as small previews, and the rest are summed up in a "+N". The background image stays behind the text.
-- [Android] **The widget previews the first 30 notes:** pinned ones come first, and the full list stays in the app.
-- [Android] **The widget shows the images too:** each widget card opens with the same strip, with the text below it.
-- [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
+- [All] **Images in notes:** attach one or several from the camera or the gallery. Large images can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Notes, Images.
+- [All] **Images sync with the note:** each file travels next to its note and is encrypted like it when a passphrase is set. Both devices need this version to show the pictures.
+- [All] **Unused images are cleaned up:** Settings, Notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" runs the cleanup at once. The cleanup waits for a complete sync.
+- [All] **Images on the home card and the widget:** a note with images shows them above the title, one full width or several as small previews with a "+N". The widget shows the same strip and previews the first 30 notes, pinned ones first.
+- [All] **A sync button on the home screen:** a cloud button for a manual sync next to the pull gesture, reporting how many notes were synced.
 
 ### 🐛 Fixes
-- [All] **Notes with images share and export complete:** the share sheet receives the image files, and the .docx export embeds them in the document.
-- [All] **A change made in the same second is no longer lost:** colour, background, pin, archive, trash, restore and hidden previews compared timestamps at second precision, so a change made right after the previous one could look unchanged to the other device. The timestamp now always moves forward.
-- [All] **A note cannot point at a file outside its folder:** the image paths of a remote note are validated, so a malformed note cannot make the app read or write outside the attachments folder.
-- [All] **A removed link preview is hidden on every device:** the removal lived only in the local preferences, so the other devices kept showing the card. It is now part of the note and syncs; the preview metadata itself stays local.
-- [All] **A note in the trash opens read-only:** the editor hides the add, palette, undo and pin/archive controls and the three dots offer only restoring the note or deleting it for good, which asks for confirmation first.
-- [All] **A note sent to the trash reaches the other device:** the trash flag was uploaded, but the payload kept its old timestamp, so the other device compared it, saw no change and kept the note. Restoring a note had the same problem.
-- [All] **A permanent deletion is no longer republished over and over:** two devices rewrote each other's tombstone, and a device could even rewrite its own, creating a new kDrive version every few minutes. The file is read first and only rewritten when a note came back in its place.
-- [All] **The sync card names the deletions:** publishing a permanent deletion has its own phase instead of being counted as a note being read.
-- [All] **A note written by a newer kMemo is no longer damaged by an older one:** the payload carries a schema marker and the fields and block types a version does not know are kept and written back. A version that meets a newer note leaves it untouched and suggests updating the app.
-- [CI] **The AppImage build completes:** the bundling step asked `ldconfig` for the keyring libraries with a pipe that closed early, and the SIGPIPE ended the script before `appimagetool` ran. It also needs `file`, which a minimal system does not have.
-- [CI] **The workflows use Node 24 actions:** `checkout` and `setup-java` moved to v5 and `upload-artifact` to v6, which removes the runner warning about the deprecated Node 20 runtime. `upload-artifact` v5 still defaults to Node 20, so v6 is the version that actually switches.
-- [All] **The sync progress names the images:** the card said "reading the notes" twice in a row. It says "receiving the images" and "sending the images".
-- [All] **An image added to a note is uploaded right away:** it used to wait for an app restart.
-- [All] **An image removed on another device, while this one was offline, comes back:** the returning device uploads it again, so the note never points at a missing file.
-- [All] **The WebDAV folder is chosen by the user:** a new configuration starts with an empty field and cannot be saved without it.
-- [All] **The WebDAV encryption switch follows the folder:** after the app adopts a passphrase from an encrypted folder, the switch and the status card show encryption as on.
-- [All] **A server that does not answer is reported:** a request gives up after 20 seconds with a clear message, instead of waiting for minutes.
-- [All] **Delete all app data also removes the diagnostics:** the sync log and the widget debug log are deleted too.
+- [All] **Sharing and export include the images:** the share sheet receives the files, and the .docx carries them inside the document.
+- [All] **Trash and restore reach the other device:** the flag was uploaded with the old timestamp, so the other device saw no change. A colour, pin or archive change made right after the previous one could be missed the same way; the timestamp now always moves forward.
+- [All] **Permanent deletions are not published again and again:** two devices kept rewriting each other's tombstone, and a device could even rewrite its own, creating a new kDrive version every few minutes. The file is read first and only rewritten when a note came back.
+- [All] **A note in the trash opens read-only:** the editing controls are gone, and the menu only restores the note or deletes it for good. The deletion asks for confirmation.
+- [All] **A removed link preview is hidden on every device:** the removal was local only. It now travels with the note; the preview metadata stays local.
+- [All] **A note written by a newer kMemo is left untouched:** the fields and block types this version does not know are kept and written back, and the app suggests updating instead of overwriting the note.
+- [All] **A note cannot point at a file outside the images folder:** the image paths of a remote note are checked before they are used.
+- [All] **The WebDAV folder is required:** a new configuration starts empty and cannot be saved without a folder. The encryption switch follows the folder after a passphrase is adopted, and a server that does not answer gives up after 20 seconds.
+- [All] **The sync card names each phase:** it says "publishing deletions", "reading the notes", "receiving the images" and "sending the images" instead of repeating "reading the notes".
+- [All] **Images update without an app restart:** a new image is uploaded at once, and one removed on another device while this one was offline comes back.
+- [All] **Delete all app data also removes the logs:** the sync log and the widget debug log are deleted too.
 - [All] **The update dialog renders the release notes:** headings, bold and links are formatted, and the platform tags are hidden.
+- [CI] **The AppImage build completes:** the script no longer stops on a closed pipe, and it needs `file`, which a minimal system does not ship.
+- [CI] **The workflows use Node 24 actions:** `checkout` and `setup-java` moved to v5 and `upload-artifact` to v6.
 
 ## 0.3.3
 
