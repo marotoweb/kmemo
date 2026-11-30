@@ -21,6 +21,35 @@ class _WorkingShare extends SharePlatform {
       ShareResult.unavailable;
 }
 
+class _RecordingShare extends SharePlatform {
+  ShareParams? last;
+  int calls = 0;
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    calls++;
+    last = params;
+    return ShareResult.unavailable;
+  }
+}
+
+/// A platform that shares text but rejects files, the way a desktop build with
+/// no share sheet for attachments behaves.
+class _FilesUnsupportedShare extends SharePlatform {
+  ShareParams? last;
+  int calls = 0;
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    calls++;
+    last = params;
+    if (params.files != null && params.files!.isNotEmpty) {
+      throw Exception('files are not supported');
+    }
+    return ShareResult.unavailable;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -60,6 +89,39 @@ void main() {
     );
 
     expect(shared, isTrue);
+    expect(clipboardWrites, isEmpty);
+  });
+
+  test('passes the note images to the share sheet', () async {
+    final platform = _RecordingShare();
+    final shared = await shareTextOrCopy(
+      text: 'olá',
+      title: 'Nota',
+      imagePaths: ['/tmp/a.jpg', '/tmp/b.png'],
+      sharePlus: SharePlus.custom(platform),
+    );
+
+    expect(shared, isTrue);
+    expect(platform.calls, 1);
+    expect(platform.last!.files, hasLength(2));
+    expect(platform.last!.files![0].path, '/tmp/a.jpg');
+    expect(platform.last!.files![0].mimeType, 'image/jpeg');
+    expect(platform.last!.files![1].mimeType, 'image/png');
+    expect(clipboardWrites, isEmpty);
+  });
+
+  test('retries with the text alone when files cannot be shared', () async {
+    final platform = _FilesUnsupportedShare();
+    final shared = await shareTextOrCopy(
+      text: 'olá',
+      title: 'Nota',
+      imagePaths: ['/tmp/a.jpg'],
+      sharePlus: SharePlus.custom(platform),
+    );
+
+    expect(shared, isTrue);
+    expect(platform.calls, 2);
+    expect(platform.last!.files, isNull, reason: 'second attempt is text only');
     expect(clipboardWrites, isEmpty);
   });
 }

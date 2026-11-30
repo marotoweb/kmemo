@@ -1449,6 +1449,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
         title: _titleController.text.isNotEmpty
             ? _titleController.text
             : AppLocalizations.of(context)!.note,
+        imagePaths: _shareImagePaths(),
       );
       if (!shared && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1535,6 +1536,16 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Absolute paths of this note's images that exist on the device.
+  List<String> _shareImagePaths() {
+    final paths = <String>[];
+    for (final stored in _imageAttachments) {
+      final absolute = _imageAttachmentService.resolve(stored);
+      if (File(absolute).existsSync()) paths.add(absolute);
+    }
+    return paths;
+  }
+
   /// Generates a .docx file from the note content and uploads it to the remote
   /// storage that sync is configured with (kDrive or WebDAV).
   Future<void> _exportToRemoteStorage() async {
@@ -1567,9 +1578,16 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     final docTitle = _titleController.text.trim().isNotEmpty
         ? _titleController.text.trim()
         : l10n.note;
+    final images = await DocxExportService.loadImages(
+      _imageAttachmentService,
+      _imageAttachments,
+    );
+    if (!mounted) return;
 
     final docxBytes = DocxExportService.buildDocx(
-      sections: [DocxSection(title: docTitle, body: textContent)],
+      sections: [
+        DocxSection(title: docTitle, body: textContent, images: images),
+      ],
     );
     debugPrint('[DocxExport] Generated docx size: ${docxBytes.length} bytes');
 

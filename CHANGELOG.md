@@ -20,6 +20,9 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **A sync button on the home screen:** the top bar has a cloud button for a manual sync, next to the pull gesture, and reports how many notes were synced.
 
 ### 🐛 Fixes
+- [All] **Notes with images share and export complete:** the share sheet receives the image files, and the .docx export embeds them in the document.
+- [All] **A change made in the same second is no longer lost:** colour, background, pin, archive, trash, restore and hidden previews compared timestamps at second precision, so a change made right after the previous one could look unchanged to the other device. The timestamp now always moves forward.
+- [All] **A note cannot point at a file outside its folder:** the image paths of a remote note are validated, so a malformed note cannot make the app read or write outside the attachments folder.
 - [All] **A removed link preview is hidden on every device:** the removal lived only in the local preferences, so the other devices kept showing the card. It is now part of the note and syncs; the preview metadata itself stays local.
 - [All] **A note in the trash opens read-only:** the editor hides the add, palette, undo and pin/archive controls and the three dots offer only restoring the note or deleting it for good, which asks for confirmation first.
 - [All] **A note sent to the trash reaches the other device:** the trash flag was uploaded, but the payload kept its old timestamp, so the other device compared it, saw no change and kept the note. Restoring a note had the same problem.

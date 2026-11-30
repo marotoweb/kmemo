@@ -1,6 +1,7 @@
 // lib/ui/screens/home_screen.dart
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -14,6 +15,8 @@ import '../../models/background_images.dart';
 import '../../models/home_sort.dart';
 import '../../models/note_palette.dart';
 import '../../models/shared_text.dart';
+import '../../models/attachment_paths.dart';
+import '../../services/image_attachment_service.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../widgets/memo_card.dart';
@@ -756,6 +759,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       buffer.write('$title\n$body');
     }
 
+    final imageService = ImageAttachmentService();
+    final imagePaths = <String>[];
+    final seenImages = <String>{};
+    for (final memo in memos) {
+      for (final stored in attachmentPathsFromJson(memo.imageAttachments)) {
+        final absolute = imageService.resolve(stored);
+        if (seenImages.add(absolute) && File(absolute).existsSync()) {
+          imagePaths.add(absolute);
+        }
+      }
+    }
+
     if (!mounted) return;
     final shared = await shareTextOrCopy(
       text: buffer.toString().trim(),
@@ -764,6 +779,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? l10n.note
                 : memos.first.title.trim())
           : l10n.sharedNote,
+      imagePaths: imagePaths,
     );
     if (!shared && mounted) {
       // Desktop has no share sheet: the note text is on the clipboard instead.
@@ -799,6 +815,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final sections = <DocxSection>[];
+    final imageService = ImageAttachmentService();
     for (final memo in memos) {
       final blocks = await provider.loadBlocks(memo.uuid);
       final body = blocks
@@ -808,6 +825,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         DocxSection(
           title: memo.title.trim().isEmpty ? l10n.note : memo.title.trim(),
           body: body,
+          images: await DocxExportService.loadImages(
+            imageService,
+            attachmentPathsFromJson(memo.imageAttachments),
+          ),
         ),
       );
     }
