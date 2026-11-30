@@ -112,6 +112,7 @@
   "remoteOverwriteBody": "Dieses Gerät hat {count} Notiz(en) im Zielordner nie gelesen. Beim Ersetzen wird die Version dieses Geräts über diese Kopien hochgeladen; bei kDrive bleiben die vorherigen im Dateiverlauf. Sind die entfernten Kopien verschlüsselt, fragt kMemo zuerst nach der Passphrase und lädt weiter verschlüsselt hoch.",
   "remoteOverwriteConfirm": "Ersetzen",
   "syncPhaseReading": "Notizen werden gelesen",
+  "syncPhasePublishingDeletions": "Löschungen werden veröffentlicht",
   "syncPhaseUploading": "Notizen werden gesendet",
   "syncPhaseReceivingImages": "Bilder werden empfangen",
   "syncPhaseSendingImages": "Bilder werden gesendet",

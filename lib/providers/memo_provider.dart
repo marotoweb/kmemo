@@ -776,10 +776,50 @@ class MemoProvider extends ChangeNotifier {
     final publishedTombstones = <String>{};
     var nextSortIndex = nextTopSortIndex();
 
+    if (toPublish.isNotEmpty) _syncPhase = SyncPhase.publishingDeletions;
     for (final tombstone in toPublish) {
       processed++;
       reportProgress();
+      final remote = remoteByName[tombstone.uuid];
+      if (remote == null) continue;
       try {
+        // Two devices that both know a deleted note used to republish the
+        // tombstone forever: each upload moved the revision the other one had
+        // recorded, so the other wrote the file again on its next cycle. The
+        // deletion is already published when the remote file is a tombstone,
+        // so the revision is recorded and nothing is uploaded. A note that
+        // came back in its place is still overwritten: the deletion wins.
+        //
+        // Only a tombstone that is already published is checked: one marked
+        // as not uploaded is being rewritten on purpose, because the backend
+        // or the encryption setting changed and the copy on the server still
+        // belongs to the old configuration.
+        if (tombstone.isUploaded) {
+          RemoteMemo? current;
+          try {
+            current = await storage.downloadMemo(remote.remoteFileId);
+          } catch (e) {
+            _syncLog(
+              '[MemoProvider] Tombstone check failed for ${tombstone.uuid}: $e',
+            );
+          }
+          if (current != null && current.tombstone) {
+            await (_db.update(
+              _db.syncTombstones,
+            )..where((t) => t.uuid.equals(tombstone.uuid))).write(
+              SyncTombstonesCompanion(
+                isUploaded: const Value(true),
+                remoteFileId: Value(remote.remoteFileId),
+                remoteRevision: Value(remote.updatedAt),
+              ),
+            );
+            _syncLog(
+              '[MemoProvider] Tombstone already on the server: '
+              '${tombstone.uuid}',
+            );
+            continue;
+          }
+        }
         final remoteId = await storage.uploadTombstone(
           tombstone.uuid,
           tombstone.deletedAt,
@@ -795,12 +835,12 @@ class MemoProvider extends ChangeNotifier {
           ),
         );
         publishedTombstones.add(tombstone.uuid);
-        touched.add(tombstone.uuid);
         _syncLog('[MemoProvider] Tombstone published: ${tombstone.uuid}');
       } catch (e) {
         _syncLog('[MemoProvider] Tombstone failed for ${tombstone.uuid}: $e');
       }
     }
+    _syncPhase = SyncPhase.reading;
 
     for (final memo in toInspect) {
       final remote = remoteByName[memo.uuid]!;
@@ -2160,4 +2200,11 @@ class _PassphraseSession {
 }
 
 /// Which part of a cycle is running, for the progress card.
-enum SyncPhase { idle, reading, uploading, downloadingImages, uploadingImages }
+enum SyncPhase {
+  idle,
+  reading,
+  publishingDeletions,
+  uploading,
+  downloadingImages,
+  uploadingImages,
+}

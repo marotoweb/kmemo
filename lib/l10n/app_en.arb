@@ -112,6 +112,7 @@
   "remoteOverwriteBody": "This device has never read {count} note(s) in the destination folder. Replacing them uploads this device's version over those copies; on kDrive the previous ones stay in the file history. If the remote copies are encrypted, kMemo asks for the passphrase first and keeps uploading encrypted.",
   "remoteOverwriteConfirm": "Replace them",
   "syncPhaseReading": "Reading the notes",
+  "syncPhasePublishingDeletions": "Publishing deletions",
   "syncPhaseUploading": "Uploading the notes",
   "syncPhaseReceivingImages": "Receiving the images",
   "syncPhaseSendingImages": "Sending the images",

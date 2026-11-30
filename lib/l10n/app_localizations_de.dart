@@ -341,6 +341,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncPhaseReading => 'Notizen werden gelesen';
 
   @override
+  String get syncPhasePublishingDeletions => 'Löschungen werden veröffentlicht';
+
+  @override
   String get syncPhaseUploading => 'Notizen werden gesendet';
 
   @override

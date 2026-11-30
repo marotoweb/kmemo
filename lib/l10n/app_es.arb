@@ -112,6 +112,7 @@
   "remoteOverwriteBody": "Este dispositivo nunca ha leído {count} nota(s) de la carpeta de destino. Sustituirlas sube la versión de este dispositivo sobre esas copias; en kDrive las anteriores quedan en el historial del archivo. Si las copias remotas están cifradas, kMemo pide primero la frase de paso y sigue subiendo cifrado.",
   "remoteOverwriteConfirm": "Sustituir",
   "syncPhaseReading": "Leyendo las notas",
+  "syncPhasePublishingDeletions": "Publicando eliminaciones",
   "syncPhaseUploading": "Enviando las notas",
   "syncPhaseReceivingImages": "Recibiendo las imágenes",
   "syncPhaseSendingImages": "Enviando las imágenes",

@@ -112,6 +112,7 @@
   "remoteOverwriteBody": "Cet appareil n'a jamais lu {count} note(s) du dossier de destination. Les remplacer envoie la version de cet appareil par-dessus ces copies ; sur kDrive, les précédentes restent dans l'historique du fichier. Si les copies distantes sont chiffrées, kMemo demande d'abord la phrase secrète et continue d'envoyer chiffré.",
   "remoteOverwriteConfirm": "Remplacer",
   "syncPhaseReading": "Lecture des notes",
+  "syncPhasePublishingDeletions": "Publication des suppressions",
   "syncPhaseUploading": "Envoi des notes",
   "syncPhaseReceivingImages": "Réception des images",
   "syncPhaseSendingImages": "Envoi des images",

@@ -341,6 +341,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get syncPhaseReading => 'Leyendo las notas';
 
   @override
+  String get syncPhasePublishingDeletions => 'Publicando eliminaciones';
+
+  @override
   String get syncPhaseUploading => 'Enviando las notas';
 
   @override

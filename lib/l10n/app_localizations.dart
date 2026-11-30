@@ -736,6 +736,12 @@ abstract class AppLocalizations {
   /// **'A ler as notas'**
   String get syncPhaseReading;
 
+  /// No description provided for @syncPhasePublishingDeletions.
+  ///
+  /// In pt, this message translates to:
+  /// **'A publicar eliminações'**
+  String get syncPhasePublishingDeletions;
+
   /// No description provided for @syncPhaseUploading.
   ///
   /// In pt, this message translates to:

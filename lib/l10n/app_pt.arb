@@ -112,6 +112,7 @@
   "remoteOverwriteBody": "Este dispositivo nunca leu {count} nota(s) na pasta de destino. Substituí-las envia a versão deste dispositivo por cima dessas cópias; no kDrive as versões anteriores ficam no histórico do ficheiro. Se as cópias remotas estiverem encriptadas, o kMemo pede primeiro a passphrase e continua a enviar encriptado.",
   "remoteOverwriteConfirm": "Substituir",
   "syncPhaseReading": "A ler as notas",
+  "syncPhasePublishingDeletions": "A publicar eliminações",
   "syncPhaseUploading": "A enviar as notas",
   "syncPhaseReceivingImages": "A receber as imagens",
   "syncPhaseSendingImages": "A enviar as imagens",
