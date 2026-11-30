@@ -183,6 +183,8 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
   bool _isLoading = true;
   bool _isRestoring = false;
   bool _isImportingImage = false;
+  int _imageImportTotal = 0;
+  int _imageImportDone = 0;
   bool _isSearchActive = false;
 
   /// Nothing in the note can be changed, and the options are the trash ones.
@@ -887,82 +889,134 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     );
   }
 
-  /// Imports one image picked from the camera or the gallery.
+  /// Imports the images picked from the camera or the gallery.
   ///
-  /// The image is validated and re-encoded by [ImageAttachmentService]; the
-  /// resize decision comes from the image settings, and "ask" shows the
-  /// confirmation dialog only for an image larger than the maximum side.
+  /// The gallery accepts several images at once. Each one is validated and
+  /// re-encoded by [ImageAttachmentService]; the resize decision is taken once
+  /// for the whole selection, and "ask" shows a single dialog when at least one
+  /// image is larger than the maximum side. The answer applies to all of them
+  /// (an image that already fits is never enlarged).
   Future<void> _pickImage(ImageSourceKind source) async {
     if (_isImportingImage) return;
     final l10n = AppLocalizations.of(context)!;
     final themeProvider = context.read<ThemeProvider>();
 
-    String? picked;
+    List<String> picked;
     try {
       picked = await _mediaPicker.pick(source);
     } catch (_) {
       if (mounted) _showImageError(l10n.imageAttachFailed);
       return;
     }
-    if (picked == null || !mounted) return;
+    if (picked.isEmpty || !mounted) return;
 
-    setState(() => _isImportingImage = true);
+    final maxSide = themeProvider.imageMaxSide;
+    setState(() {
+      _isImportingImage = true;
+      _imageImportTotal = picked.length;
+      _imageImportDone = 0;
+    });
+
+    var added = 0;
+    var failed = 0;
+    ImageAttachmentError? firstError;
     try {
-      final probe = await _imageAttachmentService.probe(picked);
-      final maxSide = themeProvider.imageMaxSide;
-      final tooBig = probe.width > maxSide || probe.height > maxSide;
-      var resize = false;
+      // The header is enough to tell whether an image is larger than the
+      // maximum; the full decode happens in import().
+      final tooBig = <ImageProbe>[];
+      for (final path in picked) {
+        try {
+          final probe = await _imageAttachmentService.probe(path);
+          if (probe.width > maxSide || probe.height > maxSide) {
+            tooBig.add(probe);
+          }
+        } catch (_) {
+          // import() reports the file that cannot be read.
+        }
+      }
 
-      if (tooBig) {
+      var resize = false;
+      if (tooBig.isNotEmpty) {
         switch (themeProvider.imageResizeMode) {
           case ImageResizeMode.always:
             resize = true;
           case ImageResizeMode.never:
             resize = false;
           case ImageResizeMode.ask:
-            final answer = await _askResize(probe, maxSide);
+            final answer = await _askResize(tooBig, maxSide);
             if (answer == null) return;
             resize = answer;
         }
       }
 
-      final imported = await _imageAttachmentService.import(
-        sourcePath: picked,
-        memoUuid: _currentMemo.uuid,
-        maxSide: maxSide,
-        resize: resize,
-      );
-      if (!mounted) return;
-      setState(() => _imageAttachments.add(imported.relativePath));
-      await _persistData();
-    } on ImageAttachmentException catch (error) {
-      if (!mounted) return;
-      _showImageError(switch (error.error) {
-        ImageAttachmentError.tooLarge => l10n.imageTooLarge,
-        ImageAttachmentError.unsupported => l10n.imageUnsupported,
-        ImageAttachmentError.unreadable => l10n.imageAttachFailed,
-      });
-    } catch (_) {
-      if (mounted) _showImageError(l10n.imageAttachFailed);
+      for (final path in picked) {
+        try {
+          final imported = await _imageAttachmentService.import(
+            sourcePath: path,
+            memoUuid: _currentMemo.uuid,
+            maxSide: maxSide,
+            resize: resize,
+          );
+          added++;
+          if (mounted) {
+            setState(() {
+              _imageAttachments.add(imported.relativePath);
+              _imageImportDone++;
+            });
+          }
+        } on ImageAttachmentException catch (error) {
+          failed++;
+          firstError ??= error.error;
+          if (mounted) setState(() => _imageImportDone++);
+        } catch (_) {
+          failed++;
+          if (mounted) setState(() => _imageImportDone++);
+        }
+      }
+
+      if (added > 0 && mounted) await _persistData();
+      if (failed > 0 && mounted) {
+        if (picked.length == 1 && firstError != null) {
+          _showImageError(switch (firstError) {
+            ImageAttachmentError.tooLarge => l10n.imageTooLarge,
+            ImageAttachmentError.unsupported => l10n.imageUnsupported,
+            ImageAttachmentError.unreadable => l10n.imageAttachFailed,
+          });
+        } else {
+          _showImageError(l10n.imagesAttachFailed('$failed'));
+        }
+      }
     } finally {
-      if (mounted) setState(() => _isImportingImage = false);
+      if (mounted) {
+        setState(() {
+          _isImportingImage = false;
+          _imageImportTotal = 0;
+          _imageImportDone = 0;
+        });
+      }
     }
   }
 
   /// True resizes, false keeps the resolution, null cancels the import.
-  Future<bool?> _askResize(ImageProbe probe, int maxSide) {
+  ///
+  /// One dialog for the whole selection: [images] holds the ones that are
+  /// larger than [maxSide], and the answer applies to all of them.
+  Future<bool?> _askResize(List<ImageProbe> images, int maxSide) {
     return showDialog<bool>(
       context: context,
       builder: (ctx) {
         final l10n = AppLocalizations.of(ctx)!;
+        final single = images.length == 1;
         return AlertDialog(
-          title: Text(l10n.resizeImageTitle),
+          title: Text(single ? l10n.resizeImageTitle : l10n.resizeImagesTitle),
           content: Text(
-            l10n.resizeImageBody(
-              '${probe.width}',
-              '${probe.height}',
-              '$maxSide',
-            ),
+            single
+                ? l10n.resizeImageBody(
+                    '${images.first.width}',
+                    '${images.first.height}',
+                    '$maxSide',
+                  )
+                : l10n.resizeImagesBody('${images.length}', '$maxSide'),
           ),
           actions: [
             TextButton(
@@ -1780,7 +1834,12 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           body: Column(
             children: [
               if (_isImportingImage)
-                const LinearProgressIndicator(minHeight: 2),
+                LinearProgressIndicator(
+                  minHeight: 2,
+                  value: _imageImportTotal > 0
+                      ? _imageImportDone / _imageImportTotal
+                      : null,
+                ),
               if (_imageAttachments.isNotEmpty) _buildImagesPreview(),
               if (_linksValues.isNotEmpty || _audioAttachments.isNotEmpty)
                 _buildMetadataWidgets(),

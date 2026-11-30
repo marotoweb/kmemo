@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @addImageFromGallery.
   ///
   /// In pt, this message translates to:
-  /// **'Adicionar imagem da galeria'**
+  /// **'Adicionar imagens da galeria'**
   String get addImageFromGallery;
 
   /// No description provided for @addLinkLower.
@@ -1809,6 +1809,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Está prestes a anexar uma imagem grande ({width}x{height} pixels). Quer reduzi-la para {max} pixels antes de anexar?'**
   String resizeImageBody(String width, String height, String max);
+
+  /// No description provided for @resizeImagesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens grandes'**
+  String get resizeImagesTitle;
+
+  /// No description provided for @resizeImagesBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está prestes a anexar {count} imagens grandes. Quer reduzi-las todas para {max} pixels antes de anexar?'**
+  String resizeImagesBody(String count, String max);
+
+  /// No description provided for @imagesAttachFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível anexar {count} imagens.'**
+  String imagesAttachFailed(String count);
 
   /// No description provided for @resizeImageConfirm.
   ///

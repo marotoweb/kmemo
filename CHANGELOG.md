@@ -10,6 +10,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.4.0
 
 ### ✨ New
+- [All] **Several images at once:** the gallery and the file chooser accept multiple images, and the resize question is asked once for the whole selection, with the same answer applied to all of them.
 - [All] **Images in notes:** attach an image from the camera or the gallery. Large ones can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Notes, Images.
 - [All] **Images sync with their note:** each image travels next to its note and is encrypted like it when a passphrase is set. Removing an image from one note no longer deletes the file while another copy still uses it.
 - [All] **Unused images are cleaned up:** Settings, Notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" does it at once. The cleanup waits for a complete sync, so an offline device can still publish the note that uses the image.

@@ -21,7 +21,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get addLink => 'Adicionar Link';
 
   @override
-  String get addImageFromGallery => 'Adicionar imagem da galeria';
+  String get addImageFromGallery => 'Adicionar imagens da galeria';
 
   @override
   String get addLinkLower => 'Adicionar link';
@@ -971,6 +971,19 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String resizeImageBody(String width, String height, String max) {
     return 'Está prestes a anexar uma imagem grande (${width}x$height pixels). Quer reduzi-la para $max pixels antes de anexar?';
+  }
+
+  @override
+  String get resizeImagesTitle => 'Imagens grandes';
+
+  @override
+  String resizeImagesBody(String count, String max) {
+    return 'Está prestes a anexar $count imagens grandes. Quer reduzi-las todas para $max pixels antes de anexar?';
+  }
+
+  @override
+  String imagesAttachFailed(String count) {
+    return 'Não foi possível anexar $count imagens.';
   }
 
   @override
