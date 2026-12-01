@@ -60,6 +60,59 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settings => 'Paramètres';
 
   @override
+  String get generalTitle => 'Général';
+
+  @override
+  String get generalTitleSubtitle => 'Langue, dates et corbeille';
+
+  @override
+  String get syncTitleSubtitle => 'Stockage distant et journal';
+
+  @override
+  String get appearanceTitle => 'Apparence';
+
+  @override
+  String get appearanceTitleSubtitle => 'Thème et transparence du widget';
+
+  @override
+  String get editorTitle => 'Éditeur et notes';
+
+  @override
+  String get editorTitleSubtitle => 'Éditeur, images et nettoyage';
+
+  @override
+  String get dateFormat => 'Format de date';
+
+  @override
+  String get dateFormatSubtitle =>
+      'Comment les dates apparaissent dans les notes et la synchronisation.';
+
+  @override
+  String get timeFormat => 'Format de l\'heure';
+
+  @override
+  String get timeFormatSubtitle =>
+      'Comment les heures apparaissent dans les notes et la synchronisation.';
+
+  @override
+  String get formatAutomatic => 'Automatique';
+
+  @override
+  String get dateDayMonthYear => 'JJ/MM/AAAA';
+
+  @override
+  String get dateMonthDayYear => 'MM/JJ/AAAA';
+
+  @override
+  String get dateYearMonthDay => 'AAAA-MM-JJ';
+
+  @override
+  String get time24h => '24 heures';
+
+  @override
+  String get time12h => '12 heures';
+
+  @override
   String get disableSync => 'Désactiver la synchronisation';
 
   @override
@@ -285,13 +338,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get language => 'LANGUE';
 
   @override
-  String get appearance => 'APPARENCE';
-
-  @override
-  String get syncSection => 'SYNCHRONISATION';
-
-  @override
-  String get reportProblem => 'SIGNALER UN PROBLÈME';
+  String get reportProblem => 'SIGNALER';
 
   @override
   String get about => 'À PROPOS';
@@ -910,12 +957,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get showLastSyncHintSubtitle =>
       'Affiche la date et l\'heure de la dernière synchronisation lorsque vous tirez la liste vers le bas.';
-
-  @override
-  String get notesSettings => 'Notes';
-
-  @override
-  String get notesSettingsSubtitle => 'Éditeur et images';
 
   @override
   String get images => 'IMAGES';

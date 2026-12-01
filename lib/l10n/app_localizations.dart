@@ -208,6 +208,108 @@ abstract class AppLocalizations {
   /// **'Definições'**
   String get settings;
 
+  /// No description provided for @generalTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Geral'**
+  String get generalTitle;
+
+  /// No description provided for @generalTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idioma, datas e lixeira'**
+  String get generalTitleSubtitle;
+
+  /// No description provided for @syncTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armazenamento remoto e registo'**
+  String get syncTitleSubtitle;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparência'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema e transparência do widget'**
+  String get appearanceTitleSubtitle;
+
+  /// No description provided for @editorTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor e notas'**
+  String get editorTitle;
+
+  /// No description provided for @editorTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor, imagens e limpeza'**
+  String get editorTitleSubtitle;
+
+  /// No description provided for @dateFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato de data'**
+  String get dateFormat;
+
+  /// No description provided for @dateFormatSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como as datas aparecem nas notas e na sincronização.'**
+  String get dateFormatSubtitle;
+
+  /// No description provided for @timeFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato de hora'**
+  String get timeFormat;
+
+  /// No description provided for @timeFormatSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como as horas aparecem nas notas e na sincronização.'**
+  String get timeFormatSubtitle;
+
+  /// No description provided for @formatAutomatic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Automático'**
+  String get formatAutomatic;
+
+  /// No description provided for @dateDayMonthYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'DD/MM/AAAA'**
+  String get dateDayMonthYear;
+
+  /// No description provided for @dateMonthDayYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'MM/DD/AAAA'**
+  String get dateMonthDayYear;
+
+  /// No description provided for @dateYearMonthDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'AAAA-MM-DD'**
+  String get dateYearMonthDay;
+
+  /// No description provided for @time24h.
+  ///
+  /// In pt, this message translates to:
+  /// **'24 horas'**
+  String get time24h;
+
+  /// No description provided for @time12h.
+  ///
+  /// In pt, this message translates to:
+  /// **'12 horas'**
+  String get time12h;
+
   /// No description provided for @disableSync.
   ///
   /// In pt, this message translates to:
@@ -634,22 +736,10 @@ abstract class AppLocalizations {
   /// **'IDIOMA'**
   String get language;
 
-  /// No description provided for @appearance.
-  ///
-  /// In pt, this message translates to:
-  /// **'APARÊNCIA'**
-  String get appearance;
-
-  /// No description provided for @syncSection.
-  ///
-  /// In pt, this message translates to:
-  /// **'SINCRONIZAÇÃO'**
-  String get syncSection;
-
   /// No description provided for @reportProblem.
   ///
   /// In pt, this message translates to:
-  /// **'REPORTAR PROBLEMA'**
+  /// **'REPORTAR'**
   String get reportProblem;
 
   /// No description provided for @about.
@@ -1695,18 +1785,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Mostra a data e hora da última sincronização quando puxa a lista para baixo.'**
   String get showLastSyncHintSubtitle;
-
-  /// No description provided for @notesSettings.
-  ///
-  /// In pt, this message translates to:
-  /// **'Notas'**
-  String get notesSettings;
-
-  /// No description provided for @notesSettingsSubtitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Editor e imagens'**
-  String get notesSettingsSubtitle;
 
   /// No description provided for @images.
   ///

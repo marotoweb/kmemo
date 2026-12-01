@@ -60,6 +60,59 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings => 'Definições';
 
   @override
+  String get generalTitle => 'Geral';
+
+  @override
+  String get generalTitleSubtitle => 'Idioma, datas e lixeira';
+
+  @override
+  String get syncTitleSubtitle => 'Armazenamento remoto e registo';
+
+  @override
+  String get appearanceTitle => 'Aparência';
+
+  @override
+  String get appearanceTitleSubtitle => 'Tema e transparência do widget';
+
+  @override
+  String get editorTitle => 'Editor e notas';
+
+  @override
+  String get editorTitleSubtitle => 'Editor, imagens e limpeza';
+
+  @override
+  String get dateFormat => 'Formato de data';
+
+  @override
+  String get dateFormatSubtitle =>
+      'Como as datas aparecem nas notas e na sincronização.';
+
+  @override
+  String get timeFormat => 'Formato de hora';
+
+  @override
+  String get timeFormatSubtitle =>
+      'Como as horas aparecem nas notas e na sincronização.';
+
+  @override
+  String get formatAutomatic => 'Automático';
+
+  @override
+  String get dateDayMonthYear => 'DD/MM/AAAA';
+
+  @override
+  String get dateMonthDayYear => 'MM/DD/AAAA';
+
+  @override
+  String get dateYearMonthDay => 'AAAA-MM-DD';
+
+  @override
+  String get time24h => '24 horas';
+
+  @override
+  String get time12h => '12 horas';
+
+  @override
   String get disableSync => 'Desativar sincronização';
 
   @override
@@ -285,13 +338,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get language => 'IDIOMA';
 
   @override
-  String get appearance => 'APARÊNCIA';
-
-  @override
-  String get syncSection => 'SINCRONIZAÇÃO';
-
-  @override
-  String get reportProblem => 'REPORTAR PROBLEMA';
+  String get reportProblem => 'REPORTAR';
 
   @override
   String get about => 'SOBRE';
@@ -910,12 +957,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get showLastSyncHintSubtitle =>
       'Mostra a data e hora da última sincronização quando puxa a lista para baixo.';
-
-  @override
-  String get notesSettings => 'Notas';
-
-  @override
-  String get notesSettingsSubtitle => 'Editor e imagens';
 
   @override
   String get images => 'IMAGENS';

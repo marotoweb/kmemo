@@ -60,6 +60,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get generalTitle => 'General';
+
+  @override
+  String get generalTitleSubtitle => 'Language, dates and trash';
+
+  @override
+  String get syncTitleSubtitle => 'Remote storage and log';
+
+  @override
+  String get appearanceTitle => 'Appearance';
+
+  @override
+  String get appearanceTitleSubtitle => 'Theme and widget transparency';
+
+  @override
+  String get editorTitle => 'Editor and notes';
+
+  @override
+  String get editorTitleSubtitle => 'Editor, images and cleanup';
+
+  @override
+  String get dateFormat => 'Date format';
+
+  @override
+  String get dateFormatSubtitle => 'How dates appear in notes and in sync.';
+
+  @override
+  String get timeFormat => 'Time format';
+
+  @override
+  String get timeFormatSubtitle => 'How times appear in notes and in sync.';
+
+  @override
+  String get formatAutomatic => 'Automatic';
+
+  @override
+  String get dateDayMonthYear => 'DD/MM/YYYY';
+
+  @override
+  String get dateMonthDayYear => 'MM/DD/YYYY';
+
+  @override
+  String get dateYearMonthDay => 'YYYY-MM-DD';
+
+  @override
+  String get time24h => '24 hours';
+
+  @override
+  String get time12h => '12 hours';
+
+  @override
   String get disableSync => 'Disable sync';
 
   @override
@@ -285,13 +336,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'LANGUAGE';
 
   @override
-  String get appearance => 'APPEARANCE';
-
-  @override
-  String get syncSection => 'SYNCHRONIZATION';
-
-  @override
-  String get reportProblem => 'REPORT A PROBLEM';
+  String get reportProblem => 'REPORT';
 
   @override
   String get about => 'ABOUT';
@@ -907,12 +952,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get showLastSyncHintSubtitle =>
       'Shows the date and time of the last sync when you pull the list down.';
-
-  @override
-  String get notesSettings => 'Notes';
-
-  @override
-  String get notesSettingsSubtitle => 'Editor and images';
 
   @override
   String get images => 'IMAGES';

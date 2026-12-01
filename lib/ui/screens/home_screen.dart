@@ -1363,7 +1363,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _buildLastSyncHint(MemoProvider provider) {
     final l10n = AppLocalizations.of(context)!;
     final last = provider.storage?.lastSync;
-    final value = last == null ? l10n.lastSyncNever : formatSyncAbsolute(last);
+    final value = last == null
+        ? l10n.lastSyncNever
+        : formatSyncAbsolute(context, last);
     return _buildSyncBanner(
       icon: Icons.schedule,
       message: '${l10n.lastSync}: $value',
@@ -1694,11 +1696,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? l10n.noteArchived
                 : trashMessage(
                     l10n,
-                    retentionDays:
-                        Provider.of<ThemeProvider>(
-                          context,
-                          listen: false,
-                        ).trashRetention.days,
+                    retentionDays: Provider.of<ThemeProvider>(
+                      context,
+                      listen: false,
+                    ).trashRetention.days,
                   ),
             duration: const Duration(seconds: 8),
             actionLabel: l10n.undo,
@@ -1901,11 +1902,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 context,
                                 message: trashMessage(
                                   AppLocalizations.of(context)!,
-                                  retentionDays:
-                                      Provider.of<ThemeProvider>(
-                                        context,
-                                        listen: false,
-                                      ).trashRetention.days,
+                                  retentionDays: Provider.of<ThemeProvider>(
+                                    context,
+                                    listen: false,
+                                  ).trashRetention.days,
                                   count: uuidsToDelete.length,
                                 ),
                                 duration: Duration(seconds: 8),

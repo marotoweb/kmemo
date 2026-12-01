@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../../services/docx_export_service.dart';
 import '../../database/database.dart';
 import '../../models/background_images.dart';
+import '../../models/date_time_format.dart';
 import '../../models/note_palette.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
@@ -1446,8 +1447,18 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
               leading: Icon(Icons.access_time_outlined),
               title: Text(AppLocalizations.of(context)!.lastEdited),
               subtitle: Text(
-                '${_currentMemo.updatedAt.day}/${_currentMemo.updatedAt.month}/${_currentMemo.updatedAt.year} '
-                '${_currentMemo.updatedAt.hour.toString().padLeft(2, '0')}:${_currentMemo.updatedAt.minute.toString().padLeft(2, '0')}',
+                formatNoteDateTime(
+                  _currentMemo.updatedAt,
+                  dateChoice: Provider.of<ThemeProvider>(
+                    context,
+                    listen: false,
+                  ).dateFormat,
+                  timeChoice: Provider.of<ThemeProvider>(
+                    context,
+                    listen: false,
+                  ).timeFormat,
+                  languageCode: Localizations.localeOf(context).languageCode,
+                ),
               ),
               onTap: () => Navigator.pop(ctx),
             ),

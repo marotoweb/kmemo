@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/date_time_format.dart';
+
 /// What to do with an image that is larger than the configured maximum.
 enum ImageResizeMode { ask, always, never }
 
@@ -35,6 +37,11 @@ enum ImageOrphanRetention {
 /// `MemoProvider.purgeExpiredTrash`, so the two never disagree about the name.
 const String kTrashRetentionDaysKey = 'trash_retention_days';
 
+/// SharedPreferences keys of the date and time format choices. Written by
+/// [ThemeProvider] and read by the notes screens through it.
+const String kDateFormatKey = 'date_format';
+const String kTimeFormatKey = 'time_format';
+
 /// Days a note may stay in the trash when the preference was never set.
 const int kTrashRetentionDefaultDays = 30;
 
@@ -67,6 +74,8 @@ class ThemeProvider extends ChangeNotifier {
   ImageResizeMode _imageResizeMode = ImageResizeMode.ask;
   ImageOrphanRetention _imageOrphanRetention = ImageOrphanRetention.day;
   TrashRetention _trashRetention = TrashRetention.month;
+  DateFormatChoice _dateFormat = DateFormatChoice.automatic;
+  TimeFormatChoice _timeFormat = TimeFormatChoice.automatic;
 
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
@@ -80,6 +89,8 @@ class ThemeProvider extends ChangeNotifier {
   ImageResizeMode get imageResizeMode => _imageResizeMode;
   ImageOrphanRetention get imageOrphanRetention => _imageOrphanRetention;
   TrashRetention get trashRetention => _trashRetention;
+  DateFormatChoice get dateFormat => _dateFormat;
+  TimeFormatChoice get timeFormat => _timeFormat;
 
   ThemeProvider() {
     _loadThemePreference();
@@ -118,6 +129,14 @@ class ThemeProvider extends ChangeNotifier {
       (mode) => mode.days == (trashDays ?? kTrashRetentionDefaultDays),
       orElse: () => TrashRetention.month,
     );
+    _dateFormat = DateFormatChoice.values.firstWhere(
+      (choice) => choice.name == prefs.getString(kDateFormatKey),
+      orElse: () => DateFormatChoice.automatic,
+    );
+    _timeFormat = TimeFormatChoice.values.firstWhere(
+      (choice) => choice.name == prefs.getString(kTimeFormatKey),
+      orElse: () => TimeFormatChoice.automatic,
+    );
     if (lang != null && lang.isNotEmpty) {
       _locale = Locale(lang);
     }
@@ -151,6 +170,8 @@ class ThemeProvider extends ChangeNotifier {
     _imageResizeMode = ImageResizeMode.ask;
     _imageOrphanRetention = ImageOrphanRetention.day;
     _trashRetention = TrashRetention.month;
+    _dateFormat = DateFormatChoice.automatic;
+    _timeFormat = TimeFormatChoice.automatic;
     notifyListeners();
   }
 
@@ -233,6 +254,23 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(kTrashRetentionDaysKey, value.days);
+  }
+
+  /// Changes how dates are shown. The notes screens read this provider, so the
+  /// lists are redrawn with the new format.
+  Future<void> setDateFormat(DateFormatChoice value) async {
+    _dateFormat = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(kDateFormatKey, value.name);
+  }
+
+  /// Changes how times are shown.
+  Future<void> setTimeFormat(TimeFormatChoice value) async {
+    _timeFormat = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(kTimeFormatKey, value.name);
   }
 
   Future<void> setShowLastSyncHint(bool value) async {

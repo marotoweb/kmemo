@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../database/database.dart';
 import '../../models/background_images.dart';
+import '../../models/date_time_format.dart';
 import '../../models/note_palette.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
@@ -337,9 +338,9 @@ class MemoCard extends StatelessWidget {
                                 subtitleColor: subtitleColor,
                               ),
                             Text(
-                              AppLocalizations.of(
-                                context,
-                              )!.updatedOn(_formatDate(memo.updatedAt)),
+                              AppLocalizations.of(context)!.updatedOn(
+                                _formatDate(context, memo.updatedAt),
+                              ),
                               style: TextStyle(
                                 fontSize: 10,
                                 color: hasBgImage
@@ -363,8 +364,15 @@ class MemoCard extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  String _formatDate(BuildContext context, DateTime date) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    return formatNoteDateTime(
+      date,
+      dateChoice: themeProvider.dateFormat,
+      timeChoice: themeProvider.timeFormat,
+      languageCode: Localizations.localeOf(context).languageCode,
+      includeYear: false,
+    );
   }
 
   /// First cached preview that was not removed by the user, read synchronously.

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kmemo/database/database.dart';
+import 'package:kmemo/models/date_time_format.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
 import 'package:kmemo/providers/memo_provider.dart';
 import 'package:kmemo/providers/theme_provider.dart';
@@ -227,6 +228,8 @@ void main() {
     await themeProvider.setImageMaxSide(1280);
     await themeProvider.setImageResizeMode(ImageResizeMode.never);
     await themeProvider.setTrashRetention(TrashRetention.quarter);
+    await themeProvider.setDateFormat(DateFormatChoice.monthDayYear);
+    await themeProvider.setTimeFormat(TimeFormatChoice.h12);
 
     await tester.pumpWidget(
       _settingsApp(db, provider, themeProvider: themeProvider),
@@ -261,6 +264,8 @@ void main() {
     expect(themeProvider.imageMaxSide, 1920);
     expect(themeProvider.imageResizeMode, ImageResizeMode.ask);
     expect(themeProvider.trashRetention, TrashRetention.month);
+    expect(themeProvider.dateFormat, DateFormatChoice.automatic);
+    expect(themeProvider.timeFormat, TimeFormatChoice.automatic);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);
 

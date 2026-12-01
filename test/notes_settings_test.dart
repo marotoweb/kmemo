@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the notes card opens the editor and image options', (
+  testWidgets('the editor card opens the editor and image options', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -45,8 +45,8 @@ void main() {
     );
     await tester.pump();
 
-    await tester.scrollUntilVisible(find.text('Notes'), 400);
-    await tester.tap(find.text('Notes'));
+    await tester.scrollUntilVisible(find.text('Editor and notes'), 400);
+    await tester.tap(find.text('Editor and notes'));
     await tester.pumpAndSettle();
 
     // The editor switches moved to this page.
@@ -84,19 +84,9 @@ void main() {
     // The manual cleanup sits next to the delay and asks before deleting.
     expect(find.text('Delete unused images now'), findsOneWidget);
 
-    // The trash cleanup: 30 days by default, and the choice is stored.
-    await tester.scrollUntilVisible(find.text('Automatic deletion'), 200);
-    expect(find.text('30 days'), findsOneWidget);
-    await tester.tap(find.text('30 days'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('90 days').last);
-    await tester.pumpAndSettle();
-    expect(themeProvider.trashRetention, TrashRetention.quarter);
-
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('image_max_side'), 1280);
     expect(prefs.getString('image_resize_mode'), 'never');
     expect(prefs.getInt(kImageOrphanRetentionDaysKey), 7);
-    expect(prefs.getInt(kTrashRetentionDaysKey), 90);
   });
 }
