@@ -75,6 +75,25 @@
       }
     }
   },
+  "syncCompletedDeleted": "Sincronização concluída: {count} nota(s) apagada(s).",
+  "syncCompletedMixed": "Sincronização concluída: {synced} sincronizada(s), {deleted} apagada(s).",
+  "@syncCompletedDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncCompletedMixed": {
+    "placeholders": {
+      "synced": {
+        "type": "String"
+      },
+      "deleted": {
+        "type": "String"
+      }
+    }
+  },
   "theme": "Tema",
   "takePhoto": "Tirar foto",
   "infomaniakToken": "Token da Infomaniak",

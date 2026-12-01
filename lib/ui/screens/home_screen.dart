@@ -36,6 +36,7 @@ import 'settings_screen.dart';
 import 'sync_settings_screen.dart';
 import '../sync_date_format.dart';
 import '../cloud_export.dart';
+import '../sync_message.dart';
 import '../trash_messages.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
 
@@ -1280,12 +1281,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
       return;
     }
-    final synced = provider.lastSyncNoteCount;
     final message = undecryptable > 0
         ? l10n.syncPartialFailure('$undecryptable')
-        : (synced == 0
-              ? l10n.syncUpToDate
-              : l10n.syncCompletedWithCount(synced));
+        : syncResultMessage(
+            l10n,
+            synced: provider.lastSyncNoteCount,
+            deleted: provider.lastSyncDeletedCount,
+          );
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(buildAppSnackBar(context, message: message));
@@ -1575,13 +1577,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mounted ? confirmDeleteRemoteNote(context) : false,
       );
       if (!mounted) return;
-      final count = provider.lastSyncNoteCount;
       final message = undecryptable > 0
           // The string declares `count` as text, unlike the others.
           ? l10n.syncPartialFailure('$undecryptable')
-          : (count == 0
-                ? l10n.syncUpToDate
-                : l10n.syncCompletedWithCount(count));
+          : syncResultMessage(
+              l10n,
+              synced: provider.lastSyncNoteCount,
+              deleted: provider.lastSyncDeletedCount,
+            );
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(buildAppSnackBar(context, message: message));

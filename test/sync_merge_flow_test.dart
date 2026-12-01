@@ -1143,6 +1143,10 @@ void main() {
     expect(await tester.runAsync(() => _stored(first.db, uuid)), isNull);
     expect(await tester.runAsync(() => _stored(second.db, uuid)), isNull);
     expect(decodeRemoteMemo(first.remote.files[uuid]!)!.tombstone, isTrue);
+    // The note that left is reported as a deletion, not as a note that
+    // arrived: the second cycle only removed it.
+    expect(second.provider.lastSyncDeletedCount, 1);
+    expect(second.provider.lastSyncNoteCount, 0);
     // Neither device rewrites the tombstone on the next cycle.
     await tester.runAsync(() => first.provider.performSync(force: true));
     await tester.runAsync(() => second.provider.performSync(force: true));

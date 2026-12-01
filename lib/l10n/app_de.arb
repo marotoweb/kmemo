@@ -75,6 +75,8 @@
       }
     }
   },
+  "syncCompletedDeleted": "Synchronisierung abgeschlossen: {count} Notiz(en) gelöscht.",
+  "syncCompletedMixed": "Synchronisierung abgeschlossen: {synced} synchronisiert, {deleted} gelöscht.",
   "theme": "Design",
   "takePhoto": "Foto aufnehmen",
   "infomaniakToken": "Infomaniak-Token",

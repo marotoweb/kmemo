@@ -75,6 +75,8 @@
       }
     }
   },
+  "syncCompletedDeleted": "Sincronización completada: {count} nota(s) eliminada(s).",
+  "syncCompletedMixed": "Sincronización completada: {synced} sincronizada(s), {deleted} eliminada(s).",
   "theme": "Tema",
   "takePhoto": "Tomar foto",
   "infomaniakToken": "Token de Infomaniak",

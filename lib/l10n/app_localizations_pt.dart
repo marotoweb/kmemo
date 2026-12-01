@@ -218,6 +218,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get syncUpToDate => 'Tudo em dia.';
 
   @override
+  String syncCompletedDeleted(String count) {
+    return 'Sincronização concluída: $count nota(s) apagada(s).';
+  }
+
+  @override
+  String syncCompletedMixed(String synced, String deleted) {
+    return 'Sincronização concluída: $synced sincronizada(s), $deleted apagada(s).';
+  }
+
+  @override
   String get theme => 'Tema';
 
   @override

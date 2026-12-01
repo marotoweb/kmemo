@@ -514,6 +514,18 @@ abstract class AppLocalizations {
   /// **'Tudo em dia.'**
   String get syncUpToDate;
 
+  /// No description provided for @syncCompletedDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização concluída: {count} nota(s) apagada(s).'**
+  String syncCompletedDeleted(String count);
+
+  /// No description provided for @syncCompletedMixed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização concluída: {synced} sincronizada(s), {deleted} apagada(s).'**
+  String syncCompletedMixed(String synced, String deleted);
+
   /// No description provided for @theme.
   ///
   /// In pt, this message translates to:

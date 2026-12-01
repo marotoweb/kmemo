@@ -22,6 +22,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **Share and export several notes at once:** selecting notes on the home screen offers Send (the grouped text and the images) and the same backend-aware export as a single .docx.
 
 ### 🐛 Fixes
+- [All] **The sync report counts deletions as deletions:** when another device deletes a note for good, the report says "1 note deleted" instead of "1 note synced"; a cycle that both syncs and deletes shows both counts.
 - [All] **The palette tabs carry no counts:** the two labels said "(16)" next to Colours and Images even with five images, and the number was written into the translation. They now show just the name.
 - [All] **Sharper image previews:** the single image on the home card and the editor strip now use the full picture, and the local thumbnails are larger, so the previews no longer look blurry.
 - [All] **Sharing and export include the images:** the share sheet receives the files, and the .docx carries them inside the document.

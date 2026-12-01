@@ -61,7 +61,15 @@ class MemoProvider extends ChangeNotifier {
   bool _sortAscending = false;
 
   /// Number of notes uploaded or downloaded during the last sync.
+  ///
+  /// A note deleted because another device published its tombstone is not
+  /// counted here: it is not a note that arrived, it is one that left, and the
+  /// report says so with [lastSyncDeletedCount].
   int lastSyncNoteCount = 0;
+
+  /// Number of local notes deleted during the last sync because another device
+  /// published their tombstone.
+  int lastSyncDeletedCount = 0;
 
   /// Remote notes the last sync could not read (missing passphrase, wrong
   /// passphrase or a corrupted file).
@@ -658,6 +666,7 @@ class MemoProvider extends ChangeNotifier {
   }) async {
     final storage = _storage;
     lastSyncNoteCount = 0;
+    lastSyncDeletedCount = 0;
     if (storage == null || !storage.isConfigured) return 0;
 
     // Encryption is configured but the passphrase is not loaded (secure
@@ -721,6 +730,7 @@ class MemoProvider extends ChangeNotifier {
     // that downloads 56 notes and re-encodes them used to report 112, which
     // reads as if the library had doubled.
     final touched = <String>{};
+    final deleted = <String>{};
 
     _syncLog(
       '[MemoProvider] sync start: ${localMemos.length} notes, '
@@ -949,7 +959,7 @@ class MemoProvider extends ChangeNotifier {
             isUploaded: true,
           );
           await _db.deleteMemoCascading(memo.uuid);
-          touched.add(memo.uuid);
+          deleted.add(memo.uuid);
           _syncLog('[MemoProvider] Deleted on another device: ${memo.uuid}');
           continue;
         }
@@ -1297,8 +1307,10 @@ class MemoProvider extends ChangeNotifier {
     onProgress?.call(total, total);
     storage.markSyncedNow();
     lastSyncNoteCount = touched.length;
+    lastSyncDeletedCount = deleted.length;
     _syncLog(
       '[MemoProvider] sync done: ${touched.length} notes touched, '
+      '${deleted.length} deleted here, '
       '$decryptionFailures unreadable, $attachmentFailures attachments '
       'unreadable',
     );

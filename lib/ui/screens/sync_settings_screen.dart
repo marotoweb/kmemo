@@ -11,6 +11,7 @@ import '../../services/storage_repository.dart';
 import '../../services/webdav_storage.dart';
 import '../widgets/sync_prompts.dart';
 import '../widgets/sync_progress_bar.dart';
+import '../sync_message.dart';
 import '../widgets/app_snackbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -332,16 +333,18 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
             ),
           );
         } else {
-          final synced = Provider.of<MemoProvider>(
+          final provider = Provider.of<MemoProvider>(
             context,
             listen: false,
-          ).lastSyncNoteCount;
+          );
           ScaffoldMessenger.of(context).showSnackBar(
             buildAppSnackBar(
               context,
-              message: AppLocalizations.of(
-                context,
-              )!.syncCompletedWithCount(synced),
+              message: syncResultMessage(
+                AppLocalizations.of(context)!,
+                synced: provider.lastSyncNoteCount,
+                deleted: provider.lastSyncDeletedCount,
+              ),
               backgroundColor: Colors.green,
             ),
           );
@@ -738,14 +741,18 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ),
         );
       } else {
-        final synced = Provider.of<MemoProvider>(
+        final provider = Provider.of<MemoProvider>(
           context,
           listen: false,
-        ).lastSyncNoteCount;
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           buildAppSnackBar(
             context,
-            message: l10n.syncCompletedWithCount(synced),
+            message: syncResultMessage(
+              l10n,
+              synced: provider.lastSyncNoteCount,
+              deleted: provider.lastSyncDeletedCount,
+            ),
             backgroundColor: Colors.green,
           ),
         );

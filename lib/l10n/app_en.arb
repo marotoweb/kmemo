@@ -75,6 +75,8 @@
       }
     }
   },
+  "syncCompletedDeleted": "Sync completed: {count} note(s) deleted.",
+  "syncCompletedMixed": "Sync completed: {synced} synced, {deleted} deleted.",
   "theme": "Theme",
   "takePhoto": "Take photo",
   "infomaniakToken": "Infomaniak token",
