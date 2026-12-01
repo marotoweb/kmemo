@@ -75,9 +75,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteNote => 'Elimina nota';
 
   @override
-  String get deletePermanently2 => 'Elimina definitivamente';
-
-  @override
   String get cannotBeUndone => 'Questa azione non può essere annullata.';
 
   @override
@@ -394,10 +391,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get copiedToClipboard => 'Copiato negli appunti';
 
   @override
-  String get colorsTab => 'Colori (16)';
+  String get colorsTab => 'Colori';
 
   @override
-  String get imagesTab => 'Immagini (16)';
+  String get imagesTab => 'Immagini';
 
   @override
   String get noteSentToTrash => 'Nota spostata nel cestino';
@@ -541,11 +538,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get restore => 'Ripristina';
 
   @override
-  String imageAttachmentsCount(String count) {
-    return 'Allegati immagine ($count)';
-  }
-
-  @override
   String updatedOn(String date) {
     return 'Aggiornato: $date';
   }
@@ -628,9 +620,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get editLink => 'Modifica';
-
-  @override
-  String get kdriveNotConfigured => 'kDrive non configurato';
 
   @override
   String get copiedToKdrive => 'Copiato su kDrive';

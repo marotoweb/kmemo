@@ -22,7 +22,6 @@
   "delete": "Eliminar",
   "deletePermanently": "Eliminar definitivamente",
   "deleteNote": "Eliminar nota",
-  "deletePermanently2": "Eliminar permanentemente",
   "cannotBeUndone": "Esta ação não pode ser anulada.",
   "encryptNotes": "Encriptar notas",
   "send": "Enviar",
@@ -155,8 +154,8 @@
   "reportBugSubtitle": "Reporte um bug, sugira uma funcionalidade, ou deixe um comentário",
   "sharedNote": "Nota partilhada",
   "copiedToClipboard": "Copiado para a área de transferência",
-  "colorsTab": "Cores (16)",
-  "imagesTab": "Imagens (16)",
+  "colorsTab": "Cores",
+  "imagesTab": "Imagens",
   "noteSentToTrash": "Nota enviada para a lixeira",
   "notesArchivedCount": "{count} notas arquivadas",
   "@notesArchivedCount": {
@@ -314,14 +313,6 @@
     }
   },
   "restore": "Restaurar",
-  "imageAttachmentsCount": "Anexos de imagem ({count})",
-  "@imageAttachmentsCount": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
   "updatedOn": "Atualizado: {date}",
   "@updatedOn": {
     "placeholders": {
@@ -384,7 +375,6 @@
   "removePreview": "Remover",
   "openLinkShort": "Abrir",
   "editLink": "Editar",
-  "kdriveNotConfigured": "kDrive não está configurado",
   "copiedToKdrive": "Copiado para o kDrive",
   "copyToKdriveFailed": "Falha ao copiar para o kDrive",
   "copyToCloud": "Copiar para a nuvem",

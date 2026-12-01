@@ -75,9 +75,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteNote => 'Supprimer la note';
 
   @override
-  String get deletePermanently2 => 'Supprimer définitivement';
-
-  @override
   String get cannotBeUndone => 'Cette action est irréversible.';
 
   @override
@@ -395,10 +392,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get copiedToClipboard => 'Copié dans le presse-papiers';
 
   @override
-  String get colorsTab => 'Couleurs (16)';
+  String get colorsTab => 'Couleurs';
 
   @override
-  String get imagesTab => 'Images (16)';
+  String get imagesTab => 'Images';
 
   @override
   String get noteSentToTrash => 'Note envoyée à la corbeille';
@@ -542,11 +539,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restore => 'Restaurer';
 
   @override
-  String imageAttachmentsCount(String count) {
-    return 'Pièces jointes image ($count)';
-  }
-
-  @override
   String updatedOn(String date) {
     return 'Mis à jour : $date';
   }
@@ -629,9 +621,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editLink => 'Modifier';
-
-  @override
-  String get kdriveNotConfigured => 'kDrive non configuré';
 
   @override
   String get copiedToKdrive => 'Copié sur kDrive';

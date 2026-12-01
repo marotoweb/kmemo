@@ -238,12 +238,6 @@ abstract class AppLocalizations {
   /// **'Eliminar nota'**
   String get deleteNote;
 
-  /// No description provided for @deletePermanently2.
-  ///
-  /// In pt, this message translates to:
-  /// **'Eliminar permanentemente'**
-  String get deletePermanently2;
-
   /// No description provided for @cannotBeUndone.
   ///
   /// In pt, this message translates to:
@@ -829,13 +823,13 @@ abstract class AppLocalizations {
   /// No description provided for @colorsTab.
   ///
   /// In pt, this message translates to:
-  /// **'Cores (16)'**
+  /// **'Cores'**
   String get colorsTab;
 
   /// No description provided for @imagesTab.
   ///
   /// In pt, this message translates to:
-  /// **'Imagens (16)'**
+  /// **'Imagens'**
   String get imagesTab;
 
   /// No description provided for @noteSentToTrash.
@@ -1048,12 +1042,6 @@ abstract class AppLocalizations {
   /// **'Restaurar'**
   String get restore;
 
-  /// No description provided for @imageAttachmentsCount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Anexos de imagem ({count})'**
-  String imageAttachmentsCount(String count);
-
   /// No description provided for @updatedOn.
   ///
   /// In pt, this message translates to:
@@ -1197,12 +1185,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Editar'**
   String get editLink;
-
-  /// No description provided for @kdriveNotConfigured.
-  ///
-  /// In pt, this message translates to:
-  /// **'kDrive não está configurado'**
-  String get kdriveNotConfigured;
 
   /// No description provided for @copiedToKdrive.
   ///

@@ -75,9 +75,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteNote => 'Notiz löschen';
 
   @override
-  String get deletePermanently2 => 'Endgültig löschen';
-
-  @override
   String get cannotBeUndone =>
       'Diese Aktion kann nicht rückgängig gemacht werden.';
 
@@ -395,10 +392,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get copiedToClipboard => 'In die Zwischenablage kopiert';
 
   @override
-  String get colorsTab => 'Farben (16)';
+  String get colorsTab => 'Farben';
 
   @override
-  String get imagesTab => 'Bilder (16)';
+  String get imagesTab => 'Bilder';
 
   @override
   String get noteSentToTrash => 'Notiz in den Papierkorb verschoben';
@@ -542,11 +539,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get restore => 'Wiederherstellen';
 
   @override
-  String imageAttachmentsCount(String count) {
-    return 'Bildanhänge ($count)';
-  }
-
-  @override
   String updatedOn(String date) {
     return 'Aktualisiert: $date';
   }
@@ -630,9 +622,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editLink => 'Bearbeiten';
-
-  @override
-  String get kdriveNotConfigured => 'kDrive nicht konfiguriert';
 
   @override
   String get copiedToKdrive => 'In kDrive kopiert';
