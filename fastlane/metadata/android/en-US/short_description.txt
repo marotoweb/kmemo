@@ -1,1 +1,1 @@
-Offline-first block notes with kDrive or WebDAV sync
+Offline-first block notes with images and kDrive or WebDAV sync

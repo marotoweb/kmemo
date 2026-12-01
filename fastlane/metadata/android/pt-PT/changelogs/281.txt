@@ -1,7 +1,7 @@
 O kMemo passa a guardar imagens nas notas:
-- Anexa uma ou várias fotos da câmara ou da galeria. Viajam com a nota, encriptadas como ela quando há passphrase.
+- Anexa uma ou várias fotos. Viajam com a nota, encriptadas como ela.
 - O cartão da home e o widget mostram as fotos no topo.
-- As imagens sem uso e as notas na lixeira são limpas ao fim do tempo que escolheres.
-- O widget mostra uma pré-visualização de 30 notas.
 - Partilha fotos de outra app e chegam anexadas a uma nota nova.
+- A lixeira esvazia-se ao fim do tempo que escolheres.
+- As definições estão divididas em Geral, Sincronização, Aparência e Editor e notas, com os formatos de data e hora em Geral.
 - Novo botão de sincronização na home.
