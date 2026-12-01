@@ -82,7 +82,11 @@ void main() {
     final memo = provider.memos.firstWhere((m) => m.uuid == uuid);
     expect(memo.isDeleted, isTrue);
     expect(memo.isArchived, isTrue);
-    expect(find.text('Note moved to trash'), findsOneWidget);
+    // The message names the automatic deletion, which is 30 days by default.
+    expect(
+      find.text('Note moved to trash. It is deleted in 30 days.'),
+      findsOneWidget,
+    );
 
     // Let the snackbar timeout and the sync debounce fire.
     await tester.pump(const Duration(seconds: 9));

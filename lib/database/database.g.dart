@@ -222,6 +222,17 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isPinnedMeta = const VerificationMeta(
     'isPinned',
   );
@@ -269,6 +280,7 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     removedLinkPreviews,
     isArchived,
     isDeleted,
+    deletedAt,
     isPinned,
     sortIndex,
   ];
@@ -428,6 +440,12 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     if (data.containsKey('is_pinned')) {
       context.handle(
         _isPinnedMeta,
@@ -521,6 +539,10 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_deleted'],
       )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
       isPinned: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_pinned'],
@@ -563,6 +585,15 @@ class Memo extends DataClass implements Insertable<Memo> {
   final String? removedLinkPreviews;
   final bool isArchived;
   final bool isDeleted;
+
+  /// When this device learned that the note is in the trash.
+  ///
+  /// Local only, never part of the remote payload: each device starts its own
+  /// countdown when it sees the note in the trash, and the automatic cleanup
+  /// reads it to decide when the note is deleted for good. It is set when the
+  /// note is moved to the trash, cleared when it is restored, and left
+  /// untouched by a local edit.
+  final DateTime? deletedAt;
   final bool isPinned;
   final int sortIndex;
   const Memo({
@@ -584,6 +615,7 @@ class Memo extends DataClass implements Insertable<Memo> {
     this.removedLinkPreviews,
     required this.isArchived,
     required this.isDeleted,
+    this.deletedAt,
     required this.isPinned,
     required this.sortIndex,
   });
@@ -620,6 +652,9 @@ class Memo extends DataClass implements Insertable<Memo> {
     }
     map['is_archived'] = Variable<bool>(isArchived);
     map['is_deleted'] = Variable<bool>(isDeleted);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['is_pinned'] = Variable<bool>(isPinned);
     map['sort_index'] = Variable<int>(sortIndex);
     return map;
@@ -657,6 +692,9 @@ class Memo extends DataClass implements Insertable<Memo> {
           : Value(removedLinkPreviews),
       isArchived: Value(isArchived),
       isDeleted: Value(isDeleted),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       isPinned: Value(isPinned),
       sortIndex: Value(sortIndex),
     );
@@ -688,6 +726,7 @@ class Memo extends DataClass implements Insertable<Memo> {
       ),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       isPinned: serializer.fromJson<bool>(json['isPinned']),
       sortIndex: serializer.fromJson<int>(json['sortIndex']),
     );
@@ -714,6 +753,7 @@ class Memo extends DataClass implements Insertable<Memo> {
       'removedLinkPreviews': serializer.toJson<String?>(removedLinkPreviews),
       'isArchived': serializer.toJson<bool>(isArchived),
       'isDeleted': serializer.toJson<bool>(isDeleted),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'isPinned': serializer.toJson<bool>(isPinned),
       'sortIndex': serializer.toJson<int>(sortIndex),
     };
@@ -738,6 +778,7 @@ class Memo extends DataClass implements Insertable<Memo> {
     Value<String?> removedLinkPreviews = const Value.absent(),
     bool? isArchived,
     bool? isDeleted,
+    Value<DateTime?> deletedAt = const Value.absent(),
     bool? isPinned,
     int? sortIndex,
   }) => Memo(
@@ -765,6 +806,7 @@ class Memo extends DataClass implements Insertable<Memo> {
         : this.removedLinkPreviews,
     isArchived: isArchived ?? this.isArchived,
     isDeleted: isDeleted ?? this.isDeleted,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     isPinned: isPinned ?? this.isPinned,
     sortIndex: sortIndex ?? this.sortIndex,
   );
@@ -812,6 +854,7 @@ class Memo extends DataClass implements Insertable<Memo> {
           ? data.isArchived.value
           : this.isArchived,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
       sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
     );
@@ -838,6 +881,7 @@ class Memo extends DataClass implements Insertable<Memo> {
           ..write('removedLinkPreviews: $removedLinkPreviews, ')
           ..write('isArchived: $isArchived, ')
           ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('isPinned: $isPinned, ')
           ..write('sortIndex: $sortIndex')
           ..write(')'))
@@ -845,7 +889,7 @@ class Memo extends DataClass implements Insertable<Memo> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     uuid,
     title,
     createdAt,
@@ -864,9 +908,10 @@ class Memo extends DataClass implements Insertable<Memo> {
     removedLinkPreviews,
     isArchived,
     isDeleted,
+    deletedAt,
     isPinned,
     sortIndex,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -889,6 +934,7 @@ class Memo extends DataClass implements Insertable<Memo> {
           other.removedLinkPreviews == this.removedLinkPreviews &&
           other.isArchived == this.isArchived &&
           other.isDeleted == this.isDeleted &&
+          other.deletedAt == this.deletedAt &&
           other.isPinned == this.isPinned &&
           other.sortIndex == this.sortIndex);
 }
@@ -912,6 +958,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
   final Value<String?> removedLinkPreviews;
   final Value<bool> isArchived;
   final Value<bool> isDeleted;
+  final Value<DateTime?> deletedAt;
   final Value<bool> isPinned;
   final Value<int> sortIndex;
   final Value<int> rowid;
@@ -934,6 +981,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.removedLinkPreviews = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.sortIndex = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -957,6 +1005,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.removedLinkPreviews = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.sortIndex = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -982,6 +1031,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Expression<String>? removedLinkPreviews,
     Expression<bool>? isArchived,
     Expression<bool>? isDeleted,
+    Expression<DateTime>? deletedAt,
     Expression<bool>? isPinned,
     Expression<int>? sortIndex,
     Expression<int>? rowid,
@@ -1006,6 +1056,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
         'removed_link_previews': removedLinkPreviews,
       if (isArchived != null) 'is_archived': isArchived,
       if (isDeleted != null) 'is_deleted': isDeleted,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (isPinned != null) 'is_pinned': isPinned,
       if (sortIndex != null) 'sort_index': sortIndex,
       if (rowid != null) 'rowid': rowid,
@@ -1031,6 +1082,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Value<String?>? removedLinkPreviews,
     Value<bool>? isArchived,
     Value<bool>? isDeleted,
+    Value<DateTime?>? deletedAt,
     Value<bool>? isPinned,
     Value<int>? sortIndex,
     Value<int>? rowid,
@@ -1054,6 +1106,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       removedLinkPreviews: removedLinkPreviews ?? this.removedLinkPreviews,
       isArchived: isArchived ?? this.isArchived,
       isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
       isPinned: isPinned ?? this.isPinned,
       sortIndex: sortIndex ?? this.sortIndex,
       rowid: rowid ?? this.rowid,
@@ -1119,6 +1172,9 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     if (isDeleted.present) {
       map['is_deleted'] = Variable<bool>(isDeleted.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (isPinned.present) {
       map['is_pinned'] = Variable<bool>(isPinned.value);
     }
@@ -1152,6 +1208,7 @@ class MemosCompanion extends UpdateCompanion<Memo> {
           ..write('removedLinkPreviews: $removedLinkPreviews, ')
           ..write('isArchived: $isArchived, ')
           ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('isPinned: $isPinned, ')
           ..write('sortIndex: $sortIndex, ')
           ..write('rowid: $rowid')
@@ -2578,6 +2635,7 @@ typedef $$MemosTableCreateCompanionBuilder =
       Value<String?> removedLinkPreviews,
       Value<bool> isArchived,
       Value<bool> isDeleted,
+      Value<DateTime?> deletedAt,
       Value<bool> isPinned,
       Value<int> sortIndex,
       Value<int> rowid,
@@ -2602,6 +2660,7 @@ typedef $$MemosTableUpdateCompanionBuilder =
       Value<String?> removedLinkPreviews,
       Value<bool> isArchived,
       Value<bool> isDeleted,
+      Value<DateTime?> deletedAt,
       Value<bool> isPinned,
       Value<int> sortIndex,
       Value<int> rowid,
@@ -2726,6 +2785,11 @@ class $$MemosTableFilterComposer extends Composer<_$AppDatabase, $MemosTable> {
 
   ColumnFilters<bool> get isDeleted => $composableBuilder(
     column: $table.isDeleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2864,6 +2928,11 @@ class $$MemosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isPinned => $composableBuilder(
     column: $table.isPinned,
     builder: (column) => ColumnOrderings(column),
@@ -2962,6 +3031,9 @@ class $$MemosTableAnnotationComposer
   GeneratedColumn<bool> get isDeleted =>
       $composableBuilder(column: $table.isDeleted, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
   GeneratedColumn<bool> get isPinned =>
       $composableBuilder(column: $table.isPinned, builder: (column) => column);
 
@@ -3040,6 +3112,7 @@ class $$MemosTableTableManager
                 Value<String?> removedLinkPreviews = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3062,6 +3135,7 @@ class $$MemosTableTableManager
                 removedLinkPreviews: removedLinkPreviews,
                 isArchived: isArchived,
                 isDeleted: isDeleted,
+                deletedAt: deletedAt,
                 isPinned: isPinned,
                 sortIndex: sortIndex,
                 rowid: rowid,
@@ -3086,6 +3160,7 @@ class $$MemosTableTableManager
                 Value<String?> removedLinkPreviews = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3108,6 +3183,7 @@ class $$MemosTableTableManager
                 removedLinkPreviews: removedLinkPreviews,
                 isArchived: isArchived,
                 isDeleted: isDeleted,
+                deletedAt: deletedAt,
                 isPinned: isPinned,
                 sortIndex: sortIndex,
                 rowid: rowid,

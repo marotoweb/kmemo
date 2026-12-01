@@ -58,6 +58,15 @@ class Memos extends Table {
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
 
+  /// When this device learned that the note is in the trash.
+  ///
+  /// Local only, never part of the remote payload: each device starts its own
+  /// countdown when it sees the note in the trash, and the automatic cleanup
+  /// reads it to decide when the note is deleted for good. It is set when the
+  /// note is moved to the trash, cleared when it is restored, and left
+  /// untouched by a local edit.
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
   // Home ordering: pinned notes always come first; sortIndex is the manual
   // position used by the "custom order" sort mode (local to the device).
   BoolColumn get isPinned => boolean().withDefault(const Constant(false))();
@@ -202,8 +211,9 @@ class AppDatabase extends _$AppDatabase {
   // attachment rows that let the image files sync and be swept; v9 adds the
   // payload schema and the unknown parts of the remote payload, so a note
   // written by a newer kMemo keeps what this build cannot read; v10 adds the
-  // removed link previews, which now travel with the note.
-  int get schemaVersion => 10;
+  // removed link previews, which now travel with the note; v11 adds the moment
+  // a note entered the trash, which drives the automatic cleanup.
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -238,6 +248,17 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 10) {
         await m.addColumn(memos, memos.removedLinkPreviews);
+      }
+      if (from < 11) {
+        await m.addColumn(memos, memos.deletedAt);
+        // The notes already in the trash start their countdown now. Seeding it
+        // from their last edit would delete on the first start after the
+        // upgrade notes the user had never been warned about.
+        final seconds = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+        await customStatement(
+          'UPDATE memos SET deleted_at = ? WHERE is_deleted = 1',
+          [seconds],
+        );
       }
       if (from < 6) {
         await m.addColumn(memos, memos.remoteUpdatedAt);
@@ -305,7 +326,20 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     await transaction(() async {
       if (writeSyncBookkeeping) {
-        await into(memos).insert(memo, mode: InsertMode.insertOrReplace);
+        // `deletedAt` is local, so a payload never carries it. A note that
+        // arrives flagged as deleted starts its countdown here; one already
+        // stored keeps the moment it entered this device's trash.
+        var row = memo;
+        if (memo.isDeleted) {
+          final stored =
+              await (select(memos)
+                    ..where((t) => t.uuid.equals(memo.uuid)))
+                  .getSingleOrNull();
+          row = memo.copyWith(
+            deletedAt: Value(stored?.deletedAt ?? DateTime.now().toUtc()),
+          );
+        }
+        await into(memos).insert(row, mode: InsertMode.insertOrReplace);
       } else {
         await saveMemoRow(memo);
       }

@@ -400,6 +400,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteSentToTrash => 'Note moved to trash';
 
   @override
+  String get trashRetention => 'Automatic deletion';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'A note in the trash is deleted for good after the time you choose.';
+
+  @override
+  String get trashRetentionNever => 'Never';
+
+  @override
+  String get trashRetentionWeek => '7 days';
+
+  @override
+  String get trashRetentionMonth => '30 days';
+
+  @override
+  String get trashRetentionQuarter => '90 days';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Note moved to trash. It is deleted in $days days.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count notes moved to trash. They are deleted in $days days.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'Notes in the trash are deleted automatically after $days days.';
+  }
+
+  @override
   String notesArchivedCount(String count) {
     return '$count notes archived';
   }

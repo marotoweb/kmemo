@@ -1,7 +1,7 @@
 kMemo keeps images in your notes now:
 - Attach one or more photos from the camera or the gallery. They travel with the note, encrypted like it when a passphrase is set.
 - The home card and the widget show the pictures at the top.
-- Unused images are cleaned up after the time you choose.
+- Unused images and trashed notes are cleaned up after the time you choose.
 - The widget shows a preview of 30 notes.
 - Share photos from another app and they arrive attached to a new note.
 - New sync button on the home screen.

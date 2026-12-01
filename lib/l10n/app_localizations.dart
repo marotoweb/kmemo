@@ -838,6 +838,60 @@ abstract class AppLocalizations {
   /// **'Nota enviada para a lixeira'**
   String get noteSentToTrash;
 
+  /// No description provided for @trashRetention.
+  ///
+  /// In pt, this message translates to:
+  /// **'Eliminação automática'**
+  String get trashRetention;
+
+  /// No description provided for @trashRetentionSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma nota na lixeira é eliminada definitivamente depois do tempo escolhido.'**
+  String get trashRetentionSubtitle;
+
+  /// No description provided for @trashRetentionNever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca'**
+  String get trashRetentionNever;
+
+  /// No description provided for @trashRetentionWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'7 dias'**
+  String get trashRetentionWeek;
+
+  /// No description provided for @trashRetentionMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'30 dias'**
+  String get trashRetentionMonth;
+
+  /// No description provided for @trashRetentionQuarter.
+  ///
+  /// In pt, this message translates to:
+  /// **'90 dias'**
+  String get trashRetentionQuarter;
+
+  /// No description provided for @noteSentToTrashAutoDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota enviada para a lixeira. É eliminada em {days} dias.'**
+  String noteSentToTrashAutoDelete(String days);
+
+  /// No description provided for @notesSentToTrashAutoDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} notas enviadas para a lixeira. São eliminadas em {days} dias.'**
+  String notesSentToTrashAutoDelete(String count, String days);
+
+  /// No description provided for @trashAutoDeleteHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas na lixeira são eliminadas automaticamente após {days} dias.'**
+  String trashAutoDeleteHint(String days);
+
   /// No description provided for @notesArchivedCount.
   ///
   /// In pt, this message translates to:

@@ -36,6 +36,7 @@ import 'settings_screen.dart';
 import 'sync_settings_screen.dart';
 import '../sync_date_format.dart';
 import '../cloud_export.dart';
+import '../trash_messages.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -130,6 +131,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // still have been reported as backgrounded while starting).
       if (mounted) {
         Provider.of<MemoProvider>(context, listen: false).refreshWidget();
+        // Apply the trash retention before the user sees the lists: a note
+        // that expired while the app was closed is gone from the trash.
+        Provider.of<MemoProvider>(context, listen: false).purgeExpiredTrash();
       }
       // Shared text and the widget launch intent come from the Android
       // activity. On desktop there is no channel to talk to, so nothing is
@@ -572,6 +576,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Apply any widget reload that was deferred while the app was in the
       // background (it is deferred to avoid resetting the widget scroll).
       Provider.of<MemoProvider>(context, listen: false).refreshWidget();
+      // The app can stay open for days, so the retention is applied again on
+      // every return to the foreground.
+      Provider.of<MemoProvider>(context, listen: false).purgeExpiredTrash();
     }
   }
 
@@ -1683,7 +1690,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final snackBarController = scaffoldMessenger.showSnackBar(
           buildAppSnackBar(
             context,
-            message: isArchive ? l10n.noteArchived : l10n.noteSentToTrash,
+            message: isArchive
+                ? l10n.noteArchived
+                : trashMessage(
+                    l10n,
+                    retentionDays:
+                        Provider.of<ThemeProvider>(
+                          context,
+                          listen: false,
+                        ).trashRetention.days,
+                  ),
             duration: const Duration(seconds: 8),
             actionLabel: l10n.undo,
             onAction: () async {
@@ -1883,15 +1899,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             .showSnackBar(
                               buildAppSnackBar(
                                 context,
-                                message: uuidsToDelete.length > 1
-                                    ? AppLocalizations.of(
+                                message: trashMessage(
+                                  AppLocalizations.of(context)!,
+                                  retentionDays:
+                                      Provider.of<ThemeProvider>(
                                         context,
-                                      )!.notesSentToTrashCount(
-                                        '${uuidsToDelete.length}',
-                                      )
-                                    : AppLocalizations.of(
-                                        context,
-                                      )!.noteSentToTrash,
+                                        listen: false,
+                                      ).trashRetention.days,
+                                  count: uuidsToDelete.length,
+                                ),
                                 duration: Duration(seconds: 8),
                                 actionLabel: AppLocalizations.of(context)!.undo,
                                 onAction: () async {

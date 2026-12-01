@@ -30,6 +30,30 @@ enum ImageOrphanRetention {
   final int days;
 }
 
+/// SharedPreferences key holding the days a note may stay in the trash before
+/// it is deleted for good. Written by [ThemeProvider] and read by
+/// `MemoProvider.purgeExpiredTrash`, so the two never disagree about the name.
+const String kTrashRetentionDaysKey = 'trash_retention_days';
+
+/// Days a note may stay in the trash when the preference was never set.
+const int kTrashRetentionDefaultDays = 30;
+
+/// How long a note stays in the trash before it is deleted for good.
+///
+/// [never] keeps the old behaviour: a trashed note stays until the user removes
+/// it by hand.
+enum TrashRetention {
+  never(0),
+  week(7),
+  month(30),
+  quarter(90);
+
+  const TrashRetention(this.days);
+
+  /// Days the note waits, `0` for "never".
+  final int days;
+}
+
 class ThemeProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   Locale? _locale;
@@ -42,6 +66,7 @@ class ThemeProvider extends ChangeNotifier {
   int _imageMaxSide = 1920;
   ImageResizeMode _imageResizeMode = ImageResizeMode.ask;
   ImageOrphanRetention _imageOrphanRetention = ImageOrphanRetention.day;
+  TrashRetention _trashRetention = TrashRetention.month;
 
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
@@ -54,6 +79,7 @@ class ThemeProvider extends ChangeNotifier {
   int get imageMaxSide => _imageMaxSide;
   ImageResizeMode get imageResizeMode => _imageResizeMode;
   ImageOrphanRetention get imageOrphanRetention => _imageOrphanRetention;
+  TrashRetention get trashRetention => _trashRetention;
 
   ThemeProvider() {
     _loadThemePreference();
@@ -87,6 +113,11 @@ class ThemeProvider extends ChangeNotifier {
       (mode) => mode.days == (retentionDays ?? 1),
       orElse: () => ImageOrphanRetention.day,
     );
+    final trashDays = prefs.getInt(kTrashRetentionDaysKey);
+    _trashRetention = TrashRetention.values.firstWhere(
+      (mode) => mode.days == (trashDays ?? kTrashRetentionDefaultDays),
+      orElse: () => TrashRetention.month,
+    );
     if (lang != null && lang.isNotEmpty) {
       _locale = Locale(lang);
     }
@@ -119,6 +150,7 @@ class ThemeProvider extends ChangeNotifier {
     _imageMaxSide = 1920;
     _imageResizeMode = ImageResizeMode.ask;
     _imageOrphanRetention = ImageOrphanRetention.day;
+    _trashRetention = TrashRetention.month;
     notifyListeners();
   }
 
@@ -190,6 +222,17 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(kImageOrphanRetentionDaysKey, value.days);
+  }
+
+  /// Changes how long a note stays in the trash before it is deleted for good.
+  ///
+  /// The cleanup runs on the next start, resume or trash screen visit, so the
+  /// stored value is the only thing this setter has to do.
+  Future<void> setTrashRetention(TrashRetention value) async {
+    _trashRetention = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(kTrashRetentionDaysKey, value.days);
   }
 
   Future<void> setShowLastSyncHint(bool value) async {

@@ -157,6 +157,39 @@
   "colorsTab": "Cores",
   "imagesTab": "Imagens",
   "noteSentToTrash": "Nota enviada para a lixeira",
+  "trashRetention": "Eliminação automática",
+  "trashRetentionSubtitle": "Uma nota na lixeira é eliminada definitivamente depois do tempo escolhido.",
+  "trashRetentionNever": "Nunca",
+  "trashRetentionWeek": "7 dias",
+  "trashRetentionMonth": "30 dias",
+  "trashRetentionQuarter": "90 dias",
+  "noteSentToTrashAutoDelete": "Nota enviada para a lixeira. É eliminada em {days} dias.",
+  "notesSentToTrashAutoDelete": "{count} notas enviadas para a lixeira. São eliminadas em {days} dias.",
+  "trashAutoDeleteHint": "As notas na lixeira são eliminadas automaticamente após {days} dias.",
+  "@noteSentToTrashAutoDelete": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "@notesSentToTrashAutoDelete": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "@trashAutoDeleteHint": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "notesArchivedCount": "{count} notas arquivadas",
   "@notesArchivedCount": {
     "placeholders": {

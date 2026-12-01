@@ -17,7 +17,8 @@ import '../services/widget_service.dart';
 import '../services/sync_debug_log.dart';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'theme_provider.dart' show kImageOrphanRetentionDaysKey;
+import 'theme_provider.dart'
+    show kImageOrphanRetentionDaysKey, kTrashRetentionDaysKey, kTrashRetentionDefaultDays;
 
 class MemoProvider extends ChangeNotifier {
   final AppDatabase _db;
@@ -1845,6 +1846,9 @@ class MemoProvider extends ChangeNotifier {
       // non-pinned section instead of reordering the pinned ones).
       isPinned: false,
       sortIndex: sortIndex,
+      // A copy of a note that was in the trash starts its own countdown here,
+      // so the automatic cleanup can reach it too.
+      deletedAt: payload.memo.isDeleted ? Value(now) : const Value(null),
       remoteFileId: const Value(null),
       remoteUpdatedAt: const Value(null),
       remoteRevision: const Value(null),
@@ -1916,10 +1920,14 @@ class MemoProvider extends ChangeNotifier {
     // moves its timestamp, which is how the other devices download it already
     // flagged as being in the trash. The note is addressed by uuid, so the
     // action also works before the provider has loaded it.
+    // `deletedAt` starts the countdown of the automatic cleanup. It is local
+    // and never part of the payload: each device starts its own when it sees
+    // the note in the trash.
+    final now = DateTime.now().toUtc();
     for (final id in uuids) {
       await _db.updateMemoState(
         id,
-        const MemosCompanion(isDeleted: Value(true)),
+        MemosCompanion(isDeleted: const Value(true), deletedAt: Value(now)),
       );
       debugPrint('[MemoProvider] softDeleteMultiple: saved $id isDeleted=true');
     }
@@ -1935,7 +1943,7 @@ class MemoProvider extends ChangeNotifier {
       // its trash.
       await _db.updateMemoState(
         id,
-        const MemosCompanion(isDeleted: Value(false)),
+        const MemosCompanion(isDeleted: Value(false), deletedAt: Value(null)),
       );
     }
     _scheduleSync();
@@ -1945,17 +1953,19 @@ class MemoProvider extends ChangeNotifier {
   Future<void> deleteMultiplePermanent(List<String> uuids) async {
     final deletedAt = DateTime.now().toUtc();
     for (final id in uuids) {
-      final cached = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      // Fall back to the database so a note that is no longer in memory can
-      // still be permanently removed instead of throwing.
+      // The stored row is authoritative. The in-memory list can lag behind a
+      // write that has not reached the stream yet, and reading a stale
+      // `remoteFileId` from it would skip the tombstone and let the note come
+      // back on the other devices. The cached note is the fallback for a row
+      // that is already gone, so the call never throws.
       final memo =
-          cached ??
           await (_db.select(
             _db.memos,
-          )..where((t) => t.uuid.equals(id))).getSingleOrNull();
+          )..where((t) => t.uuid.equals(id))).getSingleOrNull() ??
+          _memos.cast<Memo?>().firstWhere(
+            (m) => m?.uuid == id,
+            orElse: () => null,
+          );
       // Removing the remote file would be invisible to every other device,
       // which would then see "no remote copy" and upload the note back. The
       // deletion is published as a tombstone under the same file name instead
@@ -1970,6 +1980,41 @@ class MemoProvider extends ChangeNotifier {
       await _db.deleteMemoCascading(id);
     }
     _scheduleSync();
+  }
+
+  /// Deletes for good the notes that have been in the trash for longer than the
+  /// retention the user chose.
+  ///
+  /// The retention is read here, like the home sort preferences, so the screens
+  /// only have to call this. `0` means "never delete" and leaves the trash
+  /// alone. The notes go through [deleteMultiplePermanent], so the deletion is
+  /// published as a tombstone and the other devices remove their copy too.
+  /// Returns the number of notes that were removed.
+  Future<int> purgeExpiredTrash() async {
+    int days;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      days = prefs.getInt(kTrashRetentionDaysKey) ?? kTrashRetentionDefaultDays;
+    } catch (_) {
+      days = kTrashRetentionDefaultDays;
+    }
+    if (days <= 0) return 0;
+
+    final cutoff = DateTime.now().toUtc().subtract(Duration(days: days));
+    final expired = await (_db.select(_db.memos)..where(
+          (t) =>
+              t.isDeleted.equals(true) &
+              t.deletedAt.isSmallerThanValue(cutoff),
+        ))
+        .get();
+    if (expired.isEmpty) return 0;
+
+    await deleteMultiplePermanent(expired.map((m) => m.uuid).toList());
+    _syncLog(
+      '[MemoProvider] trash purge: ${expired.length} note(s) older than '
+      '$days day(s)',
+    );
+    return expired.length;
   }
 
   /// Removes every note from this device (active, archived and in the trash)
@@ -2176,6 +2221,7 @@ class MemoProvider extends ChangeNotifier {
         updatedAt: now,
         isSynced: false,
         isDeleted: false,
+        deletedAt: const Value(null),
         isPinned: false,
         sortIndex: nextSortIndex--,
         // The copy is a new note: it must not inherit the remote file of the

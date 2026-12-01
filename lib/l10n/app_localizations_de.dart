@@ -401,6 +401,40 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteSentToTrash => 'Notiz in den Papierkorb verschoben';
 
   @override
+  String get trashRetention => 'Automatisches Löschen';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'Eine Notiz im Papierkorb wird nach der gewählten Zeit endgültig gelöscht.';
+
+  @override
+  String get trashRetentionNever => 'Nie';
+
+  @override
+  String get trashRetentionWeek => '7 Tage';
+
+  @override
+  String get trashRetentionMonth => '30 Tage';
+
+  @override
+  String get trashRetentionQuarter => '90 Tage';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Notiz in den Papierkorb verschoben. Sie wird in $days Tagen gelöscht.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count Notizen in den Papierkorb verschoben. Sie werden in $days Tagen gelöscht.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'Notizen im Papierkorb werden nach $days Tagen automatisch gelöscht.';
+  }
+
+  @override
   String notesArchivedCount(String count) {
     return '$count Notizen archiviert';
   }

@@ -226,6 +226,7 @@ void main() {
     await themeProvider.setAutoWrap(false);
     await themeProvider.setImageMaxSide(1280);
     await themeProvider.setImageResizeMode(ImageResizeMode.never);
+    await themeProvider.setTrashRetention(TrashRetention.quarter);
 
     await tester.pumpWidget(
       _settingsApp(db, provider, themeProvider: themeProvider),
@@ -259,6 +260,7 @@ void main() {
     expect(themeProvider.locale, isNull);
     expect(themeProvider.imageMaxSide, 1920);
     expect(themeProvider.imageResizeMode, ImageResizeMode.ask);
+    expect(themeProvider.trashRetention, TrashRetention.month);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);
 

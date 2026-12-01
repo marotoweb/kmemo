@@ -400,6 +400,40 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noteSentToTrash => 'Nota spostata nel cestino';
 
   @override
+  String get trashRetention => 'Eliminazione automatica';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'Una nota nel cestino viene eliminata definitivamente dopo il tempo scelto.';
+
+  @override
+  String get trashRetentionNever => 'Mai';
+
+  @override
+  String get trashRetentionWeek => '7 giorni';
+
+  @override
+  String get trashRetentionMonth => '30 giorni';
+
+  @override
+  String get trashRetentionQuarter => '90 giorni';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Nota spostata nel cestino. Viene eliminata tra $days giorni.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count note spostate nel cestino. Vengono eliminate tra $days giorni.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'Le note nel cestino vengono eliminate automaticamente dopo $days giorni.';
+  }
+
+  @override
   String notesArchivedCount(String count) {
     return '$count note archiviate';
   }

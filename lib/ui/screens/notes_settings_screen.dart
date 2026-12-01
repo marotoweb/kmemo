@@ -186,6 +186,45 @@ class NotesSettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 24),
+          _sectionTitle(l10n.trash),
+          _card(
+            isDarkMode,
+            ListTile(
+              title: Text(l10n.trashRetention),
+              subtitle: Text(
+                l10n.trashRetentionSubtitle,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              trailing: DropdownButton<TrashRetention>(
+                value: themeProvider.trashRetention,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(
+                    value: TrashRetention.never,
+                    child: Text(l10n.trashRetentionNever),
+                  ),
+                  DropdownMenuItem(
+                    value: TrashRetention.week,
+                    child: Text(l10n.trashRetentionWeek),
+                  ),
+                  DropdownMenuItem(
+                    value: TrashRetention.month,
+                    child: Text(l10n.trashRetentionMonth),
+                  ),
+                  DropdownMenuItem(
+                    value: TrashRetention.quarter,
+                    child: Text(l10n.trashRetentionQuarter),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    themeProvider.setTrashRetention(value);
+                  }
+                },
+              ),
+            ),
+          ),
         ],
       ),
     );

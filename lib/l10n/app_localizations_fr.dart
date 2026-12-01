@@ -401,6 +401,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noteSentToTrash => 'Note envoyée à la corbeille';
 
   @override
+  String get trashRetention => 'Suppression automatique';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'Une note dans la corbeille est supprimée définitivement après le délai choisi.';
+
+  @override
+  String get trashRetentionNever => 'Jamais';
+
+  @override
+  String get trashRetentionWeek => '7 jours';
+
+  @override
+  String get trashRetentionMonth => '30 jours';
+
+  @override
+  String get trashRetentionQuarter => '90 jours';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Note déplacée dans la corbeille. Elle est supprimée dans $days jours.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count notes déplacées dans la corbeille. Elles sont supprimées dans $days jours.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'Les notes dans la corbeille sont supprimées automatiquement après $days jours.';
+  }
+
+  @override
   String notesArchivedCount(String count) {
     return '$count notes archivées';
   }

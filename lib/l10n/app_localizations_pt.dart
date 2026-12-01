@@ -400,6 +400,40 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noteSentToTrash => 'Nota enviada para a lixeira';
 
   @override
+  String get trashRetention => 'Eliminação automática';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'Uma nota na lixeira é eliminada definitivamente depois do tempo escolhido.';
+
+  @override
+  String get trashRetentionNever => 'Nunca';
+
+  @override
+  String get trashRetentionWeek => '7 dias';
+
+  @override
+  String get trashRetentionMonth => '30 dias';
+
+  @override
+  String get trashRetentionQuarter => '90 dias';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Nota enviada para a lixeira. É eliminada em $days dias.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count notas enviadas para a lixeira. São eliminadas em $days dias.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'As notas na lixeira são eliminadas automaticamente após $days dias.';
+  }
+
+  @override
   String notesArchivedCount(String count) {
     return '$count notas arquivadas';
   }

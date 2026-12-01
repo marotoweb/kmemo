@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/memo_provider.dart';
+import '../../providers/theme_provider.dart';
+import '../trash_messages.dart';
 import '../widgets/memo_card.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/swipe_action_card.dart';
@@ -274,7 +276,14 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                           context,
                           message: isUnarchive
                               ? l10n.noteRemovedFromArchive
-                              : l10n.noteSentToTrash,
+                              : trashMessage(
+                                  l10n,
+                                  retentionDays:
+                                      Provider.of<ThemeProvider>(
+                                        context,
+                                        listen: false,
+                                      ).trashRetention.days,
+                                ),
                           duration: Duration(seconds: 8),
                           actionLabel: l10n.undo,
                           onAction: () async {
