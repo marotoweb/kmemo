@@ -71,7 +71,10 @@ void main() {
     final thumb = File(service.thumbnailPath(imported.relativePath));
     expect(thumb.existsSync(), isTrue);
     final thumbImage = img.decodeImage(thumb.readAsBytesSync())!;
-    expect(thumbImage.width, lessThanOrEqualTo(300));
+    expect(
+      thumbImage.width,
+      lessThanOrEqualTo(ImageAttachmentService.thumbnailSide),
+    );
   });
 
   test('keeps the dimensions when the caller does not resize', () async {
@@ -166,8 +169,8 @@ void main() {
     final thumb = img.decodeImage(
       File(service.thumbnailPath(imported.relativePath)).readAsBytesSync(),
     )!;
-    expect(thumb.width, 300);
-    expect(thumb.height, 100);
+    expect(thumb.width, ImageAttachmentService.thumbnailSide);
+    expect(thumb.height, 213);
   });
 
   test('rejects a file that is not an image', () async {

@@ -2732,7 +2732,15 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
           final stored = _imageAttachments[index];
           final thumb = _imageAttachmentService.thumbnailPath(stored);
           final full = _imageAttachmentService.resolve(stored);
-          final preview = File(thumb).existsSync() ? thumb : full;
+          // The strip shows the full file decoded at its own size, so an old
+          // 300 px thumbnail does not make the tile look soft; the thumbnail is
+          // the fallback when the full file is gone.
+          final preview = File(full).existsSync()
+              ? full
+              : (File(thumb).existsSync() ? thumb : full);
+          final cacheWidth = (90 * MediaQuery.devicePixelRatioOf(context))
+              .round()
+              .clamp(180, 360);
           return Padding(
             padding: EdgeInsets.only(right: 8.0),
             child: Stack(
@@ -2746,6 +2754,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                       height: 90,
                       width: 90,
                       fit: BoxFit.cover,
+                      cacheWidth: cacheWidth,
                       errorBuilder: (context, error, stackTrace) => Container(
                         height: 90,
                         width: 90,

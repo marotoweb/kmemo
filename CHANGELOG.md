@@ -18,6 +18,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **A sync button on the home screen:** a cloud button for a manual sync next to the pull gesture, reporting how many notes were synced.
 
 ### 🐛 Fixes
+- [All] **Sharper image previews:** the single image on the home card and the editor strip now use the full picture, and the local thumbnails are larger, so the previews no longer look blurry.
 - [All] **Sharing and export include the images:** the share sheet receives the files, and the .docx carries them inside the document.
 - [All] **Trash and restore reach the other device:** the flag was uploaded with the old timestamp, so the other device saw no change. A colour, pin or archive change made right after the previous one could be missed the same way; the timestamp now always moves forward.
 - [All] **Permanent deletions are not published again and again:** two devices kept rewriting each other's tombstone, and a device could even rewrite its own, creating a new kDrive version every few minutes. The file is read first and only rewritten when a note came back.

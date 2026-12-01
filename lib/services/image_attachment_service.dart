@@ -57,8 +57,13 @@ class ImportedImage {
 class ImageAttachmentService {
   static const int maxFileBytes = 50 * 1024 * 1024;
   static const int maxPixels = 24 * 1000 * 1000;
-  static const int thumbnailSide = 300;
+
+  /// Long side of the local preview file, in pixels. It is what the lists
+  /// decode, so it has to cover a card tile on a high-density screen without
+  /// stretching the full photo.
+  static const int thumbnailSide = 640;
   static const int jpegQuality = 85;
+  static const int thumbnailQuality = 85;
 
   static const List<int> _pngSignature = <int>[
     0x89,
@@ -171,7 +176,7 @@ class ImageAttachmentService {
       try {
         final thumb = _thumbnail(decoded);
         await File(thumbnailPath(stored)).writeAsBytes(
-          Uint8List.fromList(img.encodeJpg(thumb, quality: 80)),
+          Uint8List.fromList(img.encodeJpg(thumb, quality: thumbnailQuality)),
           flush: true,
         );
       } finally {
@@ -211,7 +216,9 @@ class ImageAttachmentService {
           ? Uint8List.fromList(img.encodePng(decoded))
           : Uint8List.fromList(img.encodeJpg(decoded, quality: jpegQuality));
       final thumb = _thumbnail(decoded);
-      final thumbBytes = Uint8List.fromList(img.encodeJpg(thumb, quality: 80));
+      final thumbBytes = Uint8List.fromList(
+        img.encodeJpg(thumb, quality: thumbnailQuality),
+      );
 
       final base = await ensureBaseDir();
       final folder = Directory(p.join(base, 'attachments', memoUuid));

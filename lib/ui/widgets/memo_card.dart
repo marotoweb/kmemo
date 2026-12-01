@@ -409,6 +409,12 @@ class _CardImagesPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final media = MediaQuery.of(context);
+    // A single image fills the card width, so it is decoded from the full file
+    // at the screen resolution: the thumbnail would be stretched.
+    final singleWidth = (media.size.width * media.devicePixelRatio)
+        .round()
+        .clamp(600, 1440);
     // The card also clips its content, but the strip gets its own rounded top
     // corners so it does not depend on the decoration's clip behaviour.
     const topCorners = BorderRadius.vertical(top: Radius.circular(12));
@@ -418,7 +424,12 @@ class _CardImagesPreview extends StatelessWidget {
         child: SizedBox(
           height: _singleHeight,
           width: double.infinity,
-          child: _tile(paths.first, isDarkMode),
+          child: _tile(
+            paths.first,
+            isDarkMode,
+            useFullImage: true,
+            cacheWidth: singleWidth,
+          ),
         ),
       );
     }
@@ -436,7 +447,12 @@ class _CardImagesPreview extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _tile(visible[i], isDarkMode),
+                    _tile(
+                      visible[i],
+                      isDarkMode,
+                      useFullImage: false,
+                      cacheWidth: 320,
+                    ),
                     if (i == visible.length - 1 && hidden > 0)
                       ColoredBox(
                         color: Colors.black54,
@@ -460,13 +476,22 @@ class _CardImagesPreview extends StatelessWidget {
     );
   }
 
-  Widget _tile(String stored, bool isDarkMode) {
+  Widget _tile(
+    String stored,
+    bool isDarkMode, {
+    required bool useFullImage,
+    required int cacheWidth,
+  }) {
     final service = ImageAttachmentService();
     final thumbnail = service.thumbnailPath(stored);
     final full = service.resolve(stored);
-    final file = File(thumbnail).existsSync()
-        ? File(thumbnail)
-        : (File(full).existsSync() ? File(full) : null);
+    final file = useFullImage
+        ? (File(full).existsSync()
+              ? File(full)
+              : (File(thumbnail).existsSync() ? File(thumbnail) : null))
+        : (File(thumbnail).existsSync()
+              ? File(thumbnail)
+              : (File(full).existsSync() ? File(full) : null));
 
     if (file == null) {
       // The note arrived before its file: keep the slot so the card does not
@@ -483,9 +508,9 @@ class _CardImagesPreview extends StatelessWidget {
     return Image.file(
       file,
       fit: BoxFit.cover,
-      // Thumbnails are 300 px wide; ask for a little more than the tile so a
-      // 4-tile strip does not decode the full image for every card.
-      cacheWidth: paths.length == 1 ? 800 : 400,
+      // The single image is decoded at the card width; a tile from the 640 px
+      // thumbnail at a little more than its own size.
+      cacheWidth: cacheWidth,
       errorBuilder: (context, error, stackTrace) => Container(
         color: isDarkMode ? Colors.grey.shade800 : Colors.grey.shade200,
         child: Icon(
