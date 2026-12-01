@@ -55,7 +55,7 @@ void main() {
 
     // Image options, with 1920 and "Ask" as the defaults.
     expect(find.text('IMAGES'), findsOneWidget);
-    expect(find.text('Maximum size'), findsOneWidget);
+    expect(find.text('Maximum image size'), findsOneWidget);
     expect(find.text('1920 px'), findsOneWidget);
     expect(find.text('Ask'), findsOneWidget);
 

@@ -85,14 +85,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dateFormatSubtitle =>
-      'Wie Daten in den Notizen und in der Synchronisierung erscheinen.';
+      'Gilt für die Notizkarten, den Editor und den Synchronisierungsstatus.';
 
   @override
   String get timeFormat => 'Zeitformat';
 
   @override
   String get timeFormatSubtitle =>
-      'Wie Uhrzeiten in den Notizen und in der Synchronisierung erscheinen.';
+      'Gilt für die Notizkarten, den Editor und den Synchronisierungsstatus.';
 
   @override
   String get formatAutomatic => 'Automatisch';
@@ -423,14 +423,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Kopiert, was die Synchronisierung entschieden hat (ohne Notizinhalte).';
+      'Kopiert das Synchronisierungsprotokoll, ohne den Inhalt der Notizen.';
 
   @override
   String get syncLogEmpty => 'Das Protokoll ist leer. Synchronisiere zuerst.';
 
   @override
   String get reportBugSubtitle =>
-      'Melden Sie einen Fehler, schlagen Sie eine Funktion vor oder hinterlassen Sie einen Kommentar';
+      'Melde einen Fehler, schlage eine Funktion vor oder hinterlasse einen Kommentar';
 
   @override
   String get sharedNote => 'Geteilte Notiz';
@@ -452,7 +452,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get trashRetentionSubtitle =>
-      'Eine Notiz im Papierkorb wird nach der gewählten Zeit endgültig gelöscht.';
+      'Notizen im Papierkorb werden nach der gewählten Zeit endgültig gelöscht.';
 
   @override
   String get trashRetentionNever => 'Nie';
@@ -670,7 +670,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Lange Zeilen in Titeln und Listenelementen umbrechen.';
+      'Ausgeschaltet bleibt jede Zeile einzeilig und lässt sich seitlich scrollen.';
 
   @override
   String get strikethroughChecked =>
@@ -678,7 +678,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Streicht Listenelemente durch, die als erledigt markiert sind.';
+      'Gilt für die als erledigt markierten Einträge.';
 
   @override
   String get previewLink => 'Vorschau';
@@ -770,7 +770,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Vorschaukarten für Links in Notizen anzeigen';
+      'Karten werden nur geladen, wenn du eine Linkvorschau anforderst.';
 
   @override
   String get enableEncryptionTitle => 'Verschlüsselung aktivieren';
@@ -958,13 +958,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Zeigt Datum und Uhrzeit der letzten Synchronisierung, während du die Liste nach unten ziehst.';
+      'Erscheint, während du die Liste ziehst, und verschwindet beim Loslassen.';
 
   @override
   String get images => 'BILDER';
 
   @override
-  String get imageMaxSize => 'Maximale Größe';
+  String get imageMaxSize => 'Maximale Bildgröße';
 
   @override
   String get imageMaxSizeSubtitle =>
@@ -975,7 +975,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get imageResizeModeSubtitle =>
-      'Fragen zeigt den Dialog vor dem Verkleinern, Verkleinern verkleinert ein großes Bild immer, und Nie behält die Originalgröße.';
+      'Große Bilder vor dem Hinzufügen zu einer Notiz verkleinern, damit die gespeicherten Dateien kleiner bleiben.';
 
   @override
   String get imageResizeAsk => 'Fragen';
@@ -991,7 +991,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Erst nach einer vollständigen Synchronisierung und wenn keine Notiz sie nutzt. Bis dahin bleibt das Bild auf dem Server.';
+      'Bilder, die keine Notiz mehr verwendet, werden nach dieser Zeit am Ende einer vollständigen Synchronisierung vom Server gelöscht.';
 
   @override
   String get imageOrphanRetentionNever => 'Nie';
@@ -1010,7 +1010,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Löscht die Bilder, die keine Notiz nutzt, sofort, ohne die obige Frist abzuwarten.';
+      'Löscht die Bilder, die keine Notiz verwendet, sofort, ohne die Frist abzuwarten.';
 
   @override
   String get imageCleanupConfirmTitle => 'Ungenutzte Bilder löschen?';

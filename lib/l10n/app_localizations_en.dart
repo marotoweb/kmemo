@@ -84,13 +84,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateFormat => 'Date format';
 
   @override
-  String get dateFormatSubtitle => 'How dates appear in notes and in sync.';
+  String get dateFormatSubtitle =>
+      'Applies to the note cards, the editor and the sync status.';
 
   @override
   String get timeFormat => 'Time format';
 
   @override
-  String get timeFormatSubtitle => 'How times appear in notes and in sync.';
+  String get timeFormatSubtitle =>
+      'Applies to the note cards, the editor and the sync status.';
 
   @override
   String get formatAutomatic => 'Automatic';
@@ -420,14 +422,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copies what the sync decided (no note content).';
+      'Copies the sync log, without the note contents.';
 
   @override
   String get syncLogEmpty => 'The log is empty. Sync first.';
 
   @override
   String get reportBugSubtitle =>
-      'Report a bug, suggest a feature, or leave a comment';
+      'Report a bug, suggest a feature or leave a comment';
 
   @override
   String get sharedNote => 'Shared note';
@@ -449,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trashRetentionSubtitle =>
-      'A note in the trash is deleted for good after the time you choose.';
+      'Notes in the trash are deleted for good after the chosen time.';
 
   @override
   String get trashRetentionNever => 'Never';
@@ -666,14 +668,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Wrap long lines in titles and list items.';
+      'When off, each line stays on one row and scrolls sideways.';
 
   @override
   String get strikethroughChecked => 'Strikethrough checked list items';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Apply strikethrough to list items marked as done.';
+      'Applies to the items marked as done.';
 
   @override
   String get previewLink => 'Preview';
@@ -765,7 +767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Show preview cards for links in notes';
+      'Cards are only fetched when you ask for a link preview.';
 
   @override
   String get enableEncryptionTitle => 'Enable encryption';
@@ -951,13 +953,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Shows the date and time of the last sync when you pull the list down.';
+      'Appears while you pull the list and disappears when you let go.';
 
   @override
   String get images => 'IMAGES';
 
   @override
-  String get imageMaxSize => 'Maximum size';
+  String get imageMaxSize => 'Maximum image size';
 
   @override
   String get imageMaxSizeSubtitle =>
@@ -968,7 +970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageResizeModeSubtitle =>
-      'Ask shows the dialog before resizing, Resize always shrinks a large image, and Never keeps the original size.';
+      'Resize large images before adding them to a note, which keeps the stored files smaller.';
 
   @override
   String get imageResizeAsk => 'Ask';
@@ -984,7 +986,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Only after a full sync and when no note uses it. The image stays on the server until then.';
+      'Images no note uses are deleted from the server after this time, at the end of a complete sync.';
 
   @override
   String get imageOrphanRetentionNever => 'Never';
@@ -1003,7 +1005,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Deletes the images no note uses right away, without waiting for the delay above.';
+      'Deletes the images no note uses right away, without waiting for the time above.';
 
   @override
   String get imageCleanupConfirmTitle => 'Delete unused images?';

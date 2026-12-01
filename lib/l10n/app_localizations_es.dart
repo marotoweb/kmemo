@@ -85,14 +85,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dateFormatSubtitle =>
-      'Cómo aparecen las fechas en las notas y en la sincronización.';
+      'Se aplica a las tarjetas de las notas, al editor y al estado de la sincronización.';
 
   @override
   String get timeFormat => 'Formato de hora';
 
   @override
   String get timeFormatSubtitle =>
-      'Cómo aparecen las horas en las notas y en la sincronización.';
+      'Se aplica a las tarjetas de las notas, al editor y al estado de la sincronización.';
 
   @override
   String get formatAutomatic => 'Automático';
@@ -422,7 +422,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copia lo que decidió la sincronización (sin el contenido de las notas).';
+      'Copia el registro de la sincronización, sin el contenido de las notas.';
 
   @override
   String get syncLogEmpty => 'El registro está vacío. Sincroniza primero.';
@@ -451,7 +451,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get trashRetentionSubtitle =>
-      'Una nota en la papelera se elimina definitivamente después del tiempo elegido.';
+      'Las notas de la papelera se eliminan definitivamente después del tiempo elegido.';
 
   @override
   String get trashRetentionNever => 'Nunca';
@@ -669,14 +669,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Divide las líneas largas en títulos y elementos de lista.';
+      'Desactivada, cada línea queda en una sola y se desplaza en horizontal.';
 
   @override
   String get strikethroughChecked => 'Tachar elementos marcados';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Aplica tachado a los elementos de lista marcados como completados.';
+      'Se aplica a los elementos marcados como hechos.';
 
   @override
   String get previewLink => 'Vista previa';
@@ -770,7 +770,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Mostrar tarjetas de vista previa para enlaces en las notas';
+      'Las tarjetas solo se obtienen cuando pides la vista previa de un enlace.';
 
   @override
   String get enableEncryptionTitle => 'Activar cifrado';
@@ -958,13 +958,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Muestra la fecha y la hora de la última sincronización mientras deslizas la lista hacia abajo.';
+      'Aparece mientras tiras de la lista y desaparece al soltar.';
 
   @override
   String get images => 'IMÁGENES';
 
   @override
-  String get imageMaxSize => 'Tamaño máximo';
+  String get imageMaxSize => 'Tamaño máximo de las imágenes';
 
   @override
   String get imageMaxSizeSubtitle =>
@@ -975,7 +975,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get imageResizeModeSubtitle =>
-      'Preguntar muestra el diálogo antes de reducir, Reducir reduce siempre una imagen grande y Nunca mantiene el tamaño original.';
+      'Redimensiona las imágenes grandes antes de añadirlas a las notas, para reducir el tamaño de los archivos guardados.';
 
   @override
   String get imageResizeAsk => 'Preguntar';
@@ -991,7 +991,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Solo después de una sincronización completa y cuando ninguna nota la usa. Hasta entonces la imagen sigue en el servidor.';
+      'Las imágenes que ninguna nota usa se eliminan del servidor después de este plazo, al final de una sincronización completa.';
 
   @override
   String get imageOrphanRetentionNever => 'Nunca';
@@ -1010,7 +1010,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Elimina de inmediato las imágenes que ninguna nota usa, sin esperar el plazo de arriba.';
+      'Elimina ya las imágenes que ninguna nota usa, sin esperar al plazo.';
 
   @override
   String get imageCleanupConfirmTitle => '¿Eliminar las imágenes sin usar?';

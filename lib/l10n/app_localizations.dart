@@ -259,7 +259,7 @@ abstract class AppLocalizations {
   /// No description provided for @dateFormatSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Como as datas aparecem nas notas e na sincronização.'**
+  /// **'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.'**
   String get dateFormatSubtitle;
 
   /// No description provided for @timeFormat.
@@ -271,7 +271,7 @@ abstract class AppLocalizations {
   /// No description provided for @timeFormatSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Como as horas aparecem nas notas e na sincronização.'**
+  /// **'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.'**
   String get timeFormatSubtitle;
 
   /// No description provided for @formatAutomatic.
@@ -883,7 +883,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncLogSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Copia o que o sync decidiu (sem conteúdo das notas).'**
+  /// **'Copia o registo da sincronização, sem o conteúdo das notas.'**
   String get syncLogSubtitle;
 
   /// No description provided for @syncLogEmpty.
@@ -895,7 +895,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportBugSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Reporte um bug, sugira uma funcionalidade, ou deixe um comentário'**
+  /// **'Reporte um bug, sugira uma funcionalidade ou deixe um comentário'**
   String get reportBugSubtitle;
 
   /// No description provided for @sharedNote.
@@ -937,7 +937,7 @@ abstract class AppLocalizations {
   /// No description provided for @trashRetentionSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Uma nota na lixeira é eliminada definitivamente depois do tempo escolhido.'**
+  /// **'As notas na lixeira são eliminadas definitivamente depois do tempo escolhido.'**
   String get trashRetentionSubtitle;
 
   /// No description provided for @trashRetentionNever.
@@ -1267,7 +1267,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoWrapLinesSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Quebra linhas longas em títulos e itens de lista.'**
+  /// **'Desligada, cada linha fica numa só e desliza na horizontal.'**
   String get autoWrapLinesSubtitle;
 
   /// No description provided for @strikethroughChecked.
@@ -1279,7 +1279,7 @@ abstract class AppLocalizations {
   /// No description provided for @strikethroughCheckedSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Aplica tachado aos itens de lista marcados como concluídos.'**
+  /// **'Aplica-se aos itens marcados como concluídos.'**
   String get strikethroughCheckedSubtitle;
 
   /// No description provided for @previewLink.
@@ -1453,7 +1453,7 @@ abstract class AppLocalizations {
   /// No description provided for @showLinkPreviewsSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Mostra cartões de pré-visualização para links nas notas'**
+  /// **'Os cartões só são obtidos quando pedes a pré-visualização de um link.'**
   String get showLinkPreviewsSubtitle;
 
   /// No description provided for @enableEncryptionTitle.
@@ -1783,7 +1783,7 @@ abstract class AppLocalizations {
   /// No description provided for @showLastSyncHintSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Mostra a data e hora da última sincronização quando puxa a lista para baixo.'**
+  /// **'Aparece enquanto puxas a lista e desaparece ao largar.'**
   String get showLastSyncHintSubtitle;
 
   /// No description provided for @images.
@@ -1795,7 +1795,7 @@ abstract class AppLocalizations {
   /// No description provided for @imageMaxSize.
   ///
   /// In pt, this message translates to:
-  /// **'Tamanho máximo'**
+  /// **'Tamanho máximo das imagens'**
   String get imageMaxSize;
 
   /// No description provided for @imageMaxSizeSubtitle.
@@ -1813,7 +1813,7 @@ abstract class AppLocalizations {
   /// No description provided for @imageResizeModeSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Perguntar pergunta antes de reduzir, Reduzir reduz sempre que anexas uma imagem grande e Nunca mantém o tamanho original.'**
+  /// **'Redimensionar imagens grandes antes de as adicionar às notas, reduzindo o tamanho dos ficheiros armazenados.'**
   String get imageResizeModeSubtitle;
 
   /// No description provided for @imageResizeAsk.
@@ -1843,7 +1843,7 @@ abstract class AppLocalizations {
   /// No description provided for @imageOrphanRetentionSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Só depois de uma sincronização completa e quando nenhuma nota a usa. A imagem fica no servidor até esse prazo.'**
+  /// **'As imagens que nenhuma nota usa são apagadas do servidor depois deste prazo, no fim de uma sincronização completa.'**
   String get imageOrphanRetentionSubtitle;
 
   /// No description provided for @imageOrphanRetentionNever.
@@ -1879,7 +1879,7 @@ abstract class AppLocalizations {
   /// No description provided for @imageCleanupNowSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Apaga de imediato as imagens que nenhuma nota usa, sem esperar o prazo acima.'**
+  /// **'Apaga já as imagens que nenhuma nota usa, sem esperar pelo prazo.'**
   String get imageCleanupNowSubtitle;
 
   /// No description provided for @imageCleanupConfirmTitle.

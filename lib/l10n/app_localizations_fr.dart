@@ -85,14 +85,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get dateFormatSubtitle =>
-      'Comment les dates apparaissent dans les notes et la synchronisation.';
+      'S\'applique aux cartes des notes, à l\'éditeur et à l\'état de la synchronisation.';
 
   @override
   String get timeFormat => 'Format de l\'heure';
 
   @override
   String get timeFormatSubtitle =>
-      'Comment les heures apparaissent dans les notes et la synchronisation.';
+      'S\'applique aux cartes des notes, à l\'éditeur et à l\'état de la synchronisation.';
 
   @override
   String get formatAutomatic => 'Automatique';
@@ -422,7 +422,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copie ce que la synchronisation a décidé (sans le contenu des notes).';
+      'Copie le journal de synchronisation, sans le contenu des notes.';
 
   @override
   String get syncLogEmpty =>
@@ -430,7 +430,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reportBugSubtitle =>
-      'Signalez un bug, suggérez une fonctionnalité ou laissez un commentaire';
+      'Signale un bug, propose une fonctionnalité ou laisse un commentaire';
 
   @override
   String get sharedNote => 'Note partagée';
@@ -452,7 +452,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trashRetentionSubtitle =>
-      'Une note dans la corbeille est supprimée définitivement après le délai choisi.';
+      'Les notes dans la corbeille sont supprimées définitivement après le délai choisi.';
 
   @override
   String get trashRetentionNever => 'Jamais';
@@ -670,14 +670,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Coupe les longues lignes dans les titres et les éléments de liste.';
+      'Désactivée, chaque ligne reste sur une seule ligne et défile horizontalement.';
 
   @override
   String get strikethroughChecked => 'Barrer les éléments cochés';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Applique le barré aux éléments de liste marqués comme terminés.';
+      'S’applique aux éléments marqués comme terminés.';
 
   @override
   String get previewLink => 'Aperçu';
@@ -769,7 +769,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Afficher des cartes d\'aperçu pour les liens dans les notes';
+      'Les cartes ne sont récupérées que lorsque tu demandes un aperçu du lien.';
 
   @override
   String get enableEncryptionTitle => 'Activer le chiffrement';
@@ -956,13 +956,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Affiche la date et l\'heure de la dernière synchronisation lorsque vous tirez la liste vers le bas.';
+      'Apparaît pendant que tu tires la liste et disparaît quand tu relâches.';
 
   @override
   String get images => 'IMAGES';
 
   @override
-  String get imageMaxSize => 'Taille maximale';
+  String get imageMaxSize => 'Taille maximale des images';
 
   @override
   String get imageMaxSizeSubtitle =>
@@ -973,7 +973,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get imageResizeModeSubtitle =>
-      'Demander affiche le dialogue avant de réduire, Réduire réduit toujours une grande image, et Jamais garde la taille d\'origine.';
+      'Redimensionner les grandes images avant de les ajouter aux notes, pour réduire la taille des fichiers enregistrés.';
 
   @override
   String get imageResizeAsk => 'Demander';
@@ -989,7 +989,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Seulement après une synchronisation complète et quand aucune note ne l\'utilise. L\'image reste sur le serveur jusque-là.';
+      'Les images qu\'aucune note n\'utilise sont supprimées du serveur après ce délai, à la fin d\'une synchronisation complète.';
 
   @override
   String get imageOrphanRetentionNever => 'Jamais';
@@ -1008,7 +1008,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Supprime tout de suite les images qu\'aucune note n\'utilise, sans attendre le délai ci-dessus.';
+      'Supprime tout de suite les images qu\'aucune note n\'utilise, sans attendre le délai.';
 
   @override
   String get imageCleanupConfirmTitle => 'Supprimer les images inutilisées ?';

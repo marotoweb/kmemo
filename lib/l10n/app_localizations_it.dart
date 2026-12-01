@@ -85,14 +85,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get dateFormatSubtitle =>
-      'Come appaiono le date nelle note e nella sincronizzazione.';
+      'Si applica alle schede delle note, all’editor e allo stato della sincronizzazione.';
 
   @override
   String get timeFormat => 'Formato ora';
 
   @override
   String get timeFormatSubtitle =>
-      'Come appaiono gli orari nelle note e nella sincronizzazione.';
+      'Si applica alle schede delle note, all’editor e allo stato della sincronizzazione.';
 
   @override
   String get formatAutomatic => 'Automatico';
@@ -422,7 +422,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copia ciò che la sincronizzazione ha deciso (senza il contenuto delle note).';
+      'Copia il registro della sincronizzazione, senza il contenuto delle note.';
 
   @override
   String get syncLogEmpty => 'Il registro è vuoto. Sincronizza prima.';
@@ -451,7 +451,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get trashRetentionSubtitle =>
-      'Una nota nel cestino viene eliminata definitivamente dopo il tempo scelto.';
+      'Le note nel cestino vengono eliminate definitivamente dopo il tempo scelto.';
 
   @override
   String get trashRetentionNever => 'Mai';
@@ -669,14 +669,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Va a capo sulle righe lunghe in titoli ed elementi di lista.';
+      'Disattivata, ogni riga resta su una sola e scorre in orizzontale.';
 
   @override
   String get strikethroughChecked => 'Barrare gli elementi spuntati';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Applica il barrato agli elementi di lista segnati come completati.';
+      'Si applica agli elementi segnati come completati.';
 
   @override
   String get previewLink => 'Anteprima';
@@ -768,7 +768,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Mostra schede di anteprima per i link nelle note';
+      'Le schede vengono scaricate solo quando chiedi l\'anteprima di un link.';
 
   @override
   String get enableEncryptionTitle => 'Attiva crittografia';
@@ -957,13 +957,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Mostra data e ora dell\'ultima sincronizzazione mentre trascini la lista verso il basso.';
+      'Compare mentre trascini la lista e scompare quando la rilasci.';
 
   @override
   String get images => 'IMMAGINI';
 
   @override
-  String get imageMaxSize => 'Dimensione massima';
+  String get imageMaxSize => 'Dimensione massima delle immagini';
 
   @override
   String get imageMaxSizeSubtitle =>
@@ -974,7 +974,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get imageResizeModeSubtitle =>
-      'Chiedi mostra il dialogo prima di ridurre, Riduci riduce sempre un\'immagine grande, e Mai mantiene le dimensioni originali.';
+      'Ridimensiona le immagini grandi prima di aggiungerle alle note, per ridurre la dimensione dei file salvati.';
 
   @override
   String get imageResizeAsk => 'Chiedi';
@@ -990,7 +990,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Solo dopo una sincronizzazione completa e quando nessuna nota la usa. Fino ad allora l\'immagine resta sul server.';
+      'Le immagini che nessuna nota usa vengono eliminate dal server dopo questo tempo, al termine di una sincronizzazione completa.';
 
   @override
   String get imageOrphanRetentionNever => 'Mai';
@@ -1009,7 +1009,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Elimina subito le immagini che nessuna nota usa, senza attendere il termine indicato sopra.';
+      'Elimina subito le immagini che nessuna nota usa, senza attendere il tempo.';
 
   @override
   String get imageCleanupConfirmTitle => 'Eliminare le immagini non usate?';

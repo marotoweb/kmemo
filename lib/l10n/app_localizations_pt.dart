@@ -85,14 +85,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get dateFormatSubtitle =>
-      'Como as datas aparecem nas notas e na sincronização.';
+      'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.';
 
   @override
   String get timeFormat => 'Formato de hora';
 
   @override
   String get timeFormatSubtitle =>
-      'Como as horas aparecem nas notas e na sincronização.';
+      'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.';
 
   @override
   String get formatAutomatic => 'Automático';
@@ -421,7 +421,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copia o que o sync decidiu (sem conteúdo das notas).';
+      'Copia o registo da sincronização, sem o conteúdo das notas.';
 
   @override
   String get syncLogEmpty =>
@@ -429,7 +429,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reportBugSubtitle =>
-      'Reporte um bug, sugira uma funcionalidade, ou deixe um comentário';
+      'Reporte um bug, sugira uma funcionalidade ou deixe um comentário';
 
   @override
   String get sharedNote => 'Nota partilhada';
@@ -451,7 +451,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get trashRetentionSubtitle =>
-      'Uma nota na lixeira é eliminada definitivamente depois do tempo escolhido.';
+      'As notas na lixeira são eliminadas definitivamente depois do tempo escolhido.';
 
   @override
   String get trashRetentionNever => 'Nunca';
@@ -669,14 +669,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Quebra linhas longas em títulos e itens de lista.';
+      'Desligada, cada linha fica numa só e desliza na horizontal.';
 
   @override
   String get strikethroughChecked => 'Rasurar texto de itens marcados';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Aplica tachado aos itens de lista marcados como concluídos.';
+      'Aplica-se aos itens marcados como concluídos.';
 
   @override
   String get previewLink => 'Pré-visualizar';
@@ -769,7 +769,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Mostra cartões de pré-visualização para links nas notas';
+      'Os cartões só são obtidos quando pedes a pré-visualização de um link.';
 
   @override
   String get enableEncryptionTitle => 'Ativar encriptação';
@@ -956,13 +956,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Mostra a data e hora da última sincronização quando puxa a lista para baixo.';
+      'Aparece enquanto puxas a lista e desaparece ao largar.';
 
   @override
   String get images => 'IMAGENS';
 
   @override
-  String get imageMaxSize => 'Tamanho máximo';
+  String get imageMaxSize => 'Tamanho máximo das imagens';
 
   @override
   String get imageMaxSizeSubtitle =>
@@ -973,7 +973,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get imageResizeModeSubtitle =>
-      'Perguntar pergunta antes de reduzir, Reduzir reduz sempre que anexas uma imagem grande e Nunca mantém o tamanho original.';
+      'Redimensionar imagens grandes antes de as adicionar às notas, reduzindo o tamanho dos ficheiros armazenados.';
 
   @override
   String get imageResizeAsk => 'Perguntar';
@@ -989,7 +989,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get imageOrphanRetentionSubtitle =>
-      'Só depois de uma sincronização completa e quando nenhuma nota a usa. A imagem fica no servidor até esse prazo.';
+      'As imagens que nenhuma nota usa são apagadas do servidor depois deste prazo, no fim de uma sincronização completa.';
 
   @override
   String get imageOrphanRetentionNever => 'Nunca';
@@ -1008,7 +1008,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get imageCleanupNowSubtitle =>
-      'Apaga de imediato as imagens que nenhuma nota usa, sem esperar o prazo acima.';
+      'Apaga já as imagens que nenhuma nota usa, sem esperar pelo prazo.';
 
   @override
   String get imageCleanupConfirmTitle => 'Limpar imagens não usadas?';
