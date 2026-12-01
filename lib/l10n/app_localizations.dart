@@ -1807,13 +1807,13 @@ abstract class AppLocalizations {
   /// No description provided for @imageResizeMode.
   ///
   /// In pt, this message translates to:
-  /// **'Imagens grandes'**
+  /// **'Reduzir imagens grandes'**
   String get imageResizeMode;
 
   /// No description provided for @imageResizeModeSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Perguntar mostra o diálogo antes de reduzir.'**
+  /// **'Perguntar pergunta antes de reduzir, Reduzir reduz sempre que anexas uma imagem grande e Nunca mantém o tamanho original.'**
   String get imageResizeModeSubtitle;
 
   /// No description provided for @imageResizeAsk.
@@ -1825,13 +1825,13 @@ abstract class AppLocalizations {
   /// No description provided for @imageResizeAlways.
   ///
   /// In pt, this message translates to:
-  /// **'Reduzir sempre'**
+  /// **'Reduzir'**
   String get imageResizeAlways;
 
   /// No description provided for @imageResizeNever.
   ///
   /// In pt, this message translates to:
-  /// **'Nunca reduzir'**
+  /// **'Nunca'**
   String get imageResizeNever;
 
   /// No description provided for @imageOrphanRetention.

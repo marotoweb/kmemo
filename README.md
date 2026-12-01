@@ -24,7 +24,7 @@
 - **Offline-first persistence:** All data management is local through SQLite (via Drift), ensuring instant speed and absolute privacy.
 - **Automatic dark theme (Dark Mode):** Full, dynamic support adapted to system settings, including dark, deep and desaturated color palettes for note and card backgrounds across all views.
 - **Reactive ecosystem:** Uses `Provider` combined with native Drift streams for real-time updates in the UI and the home screen widget.
-- **Home screen widget (4×3):** Native Android widget that shows the latest notes directly on the home screen, with a colored background per note, the note's image strip, text preview and checkbox icons for lists. It is limited to a preview of the first 30 notes; the full list is in the app. Background and card transparency can be adjusted in Settings → Widgets.
+- **Home screen widget (4×3):** Native Android widget that shows the latest notes directly on the home screen, with a colored background per note, the note's image strip, text preview and checkbox icons for lists. It is limited to a preview of the first 30 notes; the full list is in the app. Background and card transparency can be adjusted in Settings → Appearance.
 - **Internationalization:** Support for Portuguese, English, French, German, Italian and Spanish, with a "System" option to follow the device language.
 - **Date and time formats:** choose between automatic (follows the language), day/month/year, month/day/year or year-month-day, and between the 24-hour and the 12-hour clock. The setting applies to the note cards, the editor and the sync status.
 - **Text and image sharing:** receives text shared from other apps (Share Plus) and creates a new note. Sharing one or several photos creates a note with them attached, and any text sent with them becomes the body. Notes can also be shared with other apps.
@@ -34,8 +34,8 @@
 - **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings, next to the sync log.
 - **APP link:** Support for opening notes via APP link *kmemo://*
 - **Editor options:** automatic line wrapping in titles and list items, and optional strikethrough for checked checklist items (configurable in Settings). The home screen widget respects these options in the preview.
-- **Images:** attach one or several from the camera or the gallery. The gallery takes a whole selection and asks the resize question once. Large images can be reduced to 1280 or 1920 pixels, and the size and the ask/always/never behaviour live in Settings → Notes. Every import is re-encoded to remove its metadata, stored with a thumbnail, and can be viewed full screen or removed.
-- **Images travel with the note:** the files are encrypted when a passphrase is set and show at the top of the home card and in the Android widget. Settings → Notes decides how long an unused image stays on the server, and "Delete unused images now" runs the cleanup at once. Both devices need a version that syncs images.
+- **Images:** attach one or several from the camera or the gallery. The gallery takes a whole selection and asks the resize question once. Large images can be reduced to 1280 or 1920 pixels, and the size and the ask/resize/never behaviour live in Settings → Editor and notes. Every import is re-encoded to remove its metadata, stored with a thumbnail, and can be viewed full screen or removed.
+- **Images travel with the note:** the files are encrypted when a passphrase is set and show at the top of the home card and in the Android widget. Settings → Editor and notes decides how long an unused image stays on the server, and "Delete unused images now" runs the cleanup at once. Both devices need a version that syncs images.
 - **List reordering:** drag checklist items to reorder, with automatic persistence.
 - **Home sorting and search:** sort notes by last modification, creation date or a custom order (ascending/descending for dates), and search by title and content from the app bar.
 - **Find in note:** the editor has its own search. Every match is highlighted while you type (the one in focus in a stronger colour), the caret stays in the field, and Enter or the arrows move between matches and scroll them into view. It also works with keyboards that need conversion, such as Japanese.
@@ -132,7 +132,7 @@ The native Android widget shows active notes directly on the home screen:
 - **Ordering:** follows the home list order: pinned notes first, then the selected sort mode.
 - **Limit:** a preview of the first 30 notes; the full list is in the app.
 - **Colors:** Each card uses the background color defined for each note, respecting the color palette of each theme defined in Settings (Light and Dark). The widget window uses its own background color, so neutral cards never blend into it.
-- **Transparency:** Settings → Widgets has two sliders for the widget window background and the cards (0% = fully opaque, 100% = fully transparent). Adjustments are debounced, so the widget is rebuilt once the value settles.
+- **Transparency:** Settings → Appearance has two sliders for the widget window background and the cards (0% = fully opaque, 100% = fully transparent). Adjustments are debounced, so the widget is rebuilt once the value settles.
 - **Editing:** Tapping a note in the widget opens the app in edit mode for the selected note.
 
 ---
@@ -164,7 +164,7 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 
 ### Configuration
 
-1. Go to **Settings → Sync**.
+1. Go to **Settings → Sync → Remote storage**.
 2. Generate an API token at [manager.infomaniak.com](https://manager.infomaniak.com/v3/ng/accounts/token/list) with the `drive`, `user_info`, `accounts` scopes.
 3. Paste the token into the app.
 4. Select the kDrive drive where you want to store notes; the drive is discovered and pre-selected if it is the only one.
@@ -182,11 +182,11 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 
 ## ☁️ Remote Sync (WebDAV)
 
-kMemo can also sync to any **WebDAV** server (Nextcloud, ownCloud, Synology, Box, a self-hosted server, …). The protocol selector at the top of **Settings → Sync** switches between kDrive and WebDAV.
+kMemo can also sync to any **WebDAV** server (Nextcloud, ownCloud, Synology, Box, a self-hosted server, …). The protocol selector at the top of **Settings → Sync → Remote storage** switches between kDrive and WebDAV.
 
 ### Configuration
 
-1. Go to **Settings → Sync** and select **WebDAV**.
+1. Go to **Settings → Sync → Remote storage** and select **WebDAV**.
 2. Enter the **server URL**, including the path where your files live. The scheme is optional — HTTPS is assumed, so `cloud.example.com/...` and `https://cloud.example.com/...` are the same (use `http://` only for a local server without TLS). Examples:
    - Nextcloud: `cloud.example.com/remote.php/dav/files/<username>/`
    - Synology: `nas.example.com:5006/`

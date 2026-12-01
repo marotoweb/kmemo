@@ -969,20 +969,20 @@ class AppLocalizationsPt extends AppLocalizations {
       'As imagens maiores são reduzidas antes de serem anexadas.';
 
   @override
-  String get imageResizeMode => 'Imagens grandes';
+  String get imageResizeMode => 'Reduzir imagens grandes';
 
   @override
   String get imageResizeModeSubtitle =>
-      'Perguntar mostra o diálogo antes de reduzir.';
+      'Perguntar pergunta antes de reduzir, Reduzir reduz sempre que anexas uma imagem grande e Nunca mantém o tamanho original.';
 
   @override
   String get imageResizeAsk => 'Perguntar';
 
   @override
-  String get imageResizeAlways => 'Reduzir sempre';
+  String get imageResizeAlways => 'Reduzir';
 
   @override
-  String get imageResizeNever => 'Nunca reduzir';
+  String get imageResizeNever => 'Nunca';
 
   @override
   String get imageOrphanRetention => 'Apagar imagens não usadas';

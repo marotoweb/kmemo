@@ -32,9 +32,8 @@ class GeneralSettingsScreen extends StatelessWidget {
               children: [
                 ListTile(
                   title: Text(l10n.languageSetting),
-                  trailing: DropdownButton<String?>(
+                  trailing: SettingsDropdown<String?>(
                     value: themeProvider.locale?.languageCode,
-                    underline: const SizedBox.shrink(),
                     items: [
                       DropdownMenuItem<String?>(
                         value: null,
@@ -84,9 +83,8 @@ class GeneralSettingsScreen extends StatelessWidget {
                     l10n.dateFormatSubtitle,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  trailing: DropdownButton<DateFormatChoice>(
+                  trailing: SettingsDropdown<DateFormatChoice>(
                     value: themeProvider.dateFormat,
-                    underline: const SizedBox.shrink(),
                     items: [
                       DropdownMenuItem(
                         value: DateFormatChoice.automatic,
@@ -117,9 +115,8 @@ class GeneralSettingsScreen extends StatelessWidget {
                     l10n.timeFormatSubtitle,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  trailing: DropdownButton<TimeFormatChoice>(
+                  trailing: SettingsDropdown<TimeFormatChoice>(
                     value: themeProvider.timeFormat,
-                    underline: const SizedBox.shrink(),
                     items: [
                       DropdownMenuItem(
                         value: TimeFormatChoice.automatic,
@@ -151,9 +148,8 @@ class GeneralSettingsScreen extends StatelessWidget {
                 l10n.trashRetentionSubtitle,
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
-              trailing: DropdownButton<TrashRetention>(
+              trailing: SettingsDropdown<TrashRetention>(
                 value: themeProvider.trashRetention,
-                underline: const SizedBox.shrink(),
                 items: [
                   DropdownMenuItem(
                     value: TrashRetention.never,

@@ -971,20 +971,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Größere Bilder werden vor dem Anhängen verkleinert.';
 
   @override
-  String get imageResizeMode => 'Große Bilder';
+  String get imageResizeMode => 'Große Bilder verkleinern';
 
   @override
   String get imageResizeModeSubtitle =>
-      'Fragen zeigt den Dialog vor dem Verkleinern.';
+      'Fragen zeigt den Dialog vor dem Verkleinern, Verkleinern verkleinert ein großes Bild immer, und Nie behält die Originalgröße.';
 
   @override
   String get imageResizeAsk => 'Fragen';
 
   @override
-  String get imageResizeAlways => 'Immer verkleinern';
+  String get imageResizeAlways => 'Verkleinern';
 
   @override
-  String get imageResizeNever => 'Nie verkleinern';
+  String get imageResizeNever => 'Nie';
 
   @override
   String get imageOrphanRetention => 'Ungenutzte Bilder löschen';

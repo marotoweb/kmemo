@@ -67,7 +67,7 @@ void main() {
 
     await tester.tap(find.text('Ask'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Never resize').last);
+    await tester.tap(find.text('Never').last);
     await tester.pumpAndSettle();
     expect(themeProvider.imageResizeMode, ImageResizeMode.never);
 

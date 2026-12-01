@@ -964,20 +964,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Larger images are scaled down before they are attached.';
 
   @override
-  String get imageResizeMode => 'Large images';
+  String get imageResizeMode => 'Resize large images';
 
   @override
   String get imageResizeModeSubtitle =>
-      'Ask shows the dialog before scaling down.';
+      'Ask shows the dialog before resizing, Resize always shrinks a large image, and Never keeps the original size.';
 
   @override
   String get imageResizeAsk => 'Ask';
 
   @override
-  String get imageResizeAlways => 'Always resize';
+  String get imageResizeAlways => 'Resize';
 
   @override
-  String get imageResizeNever => 'Never resize';
+  String get imageResizeNever => 'Never';
 
   @override
   String get imageOrphanRetention => 'Delete unused images';

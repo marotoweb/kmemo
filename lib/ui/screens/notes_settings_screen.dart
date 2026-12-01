@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../widgets/settings_widgets.dart';
 
 /// Editor and image options, opened from the settings screen.
 ///
@@ -93,9 +94,8 @@ class NotesSettingsScreen extends StatelessWidget {
                     l10n.imageMaxSizeSubtitle,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  trailing: DropdownButton<int>(
+                  trailing: SettingsDropdown<int>(
                     value: themeProvider.imageMaxSide,
-                    underline: const SizedBox.shrink(),
                     items: const [
                       DropdownMenuItem(value: 1280, child: Text('1280 px')),
                       DropdownMenuItem(value: 1920, child: Text('1920 px')),
@@ -114,9 +114,8 @@ class NotesSettingsScreen extends StatelessWidget {
                     l10n.imageResizeModeSubtitle,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  trailing: DropdownButton<ImageResizeMode>(
+                  trailing: SettingsDropdown<ImageResizeMode>(
                     value: themeProvider.imageResizeMode,
-                    underline: const SizedBox.shrink(),
                     items: [
                       DropdownMenuItem(
                         value: ImageResizeMode.ask,
@@ -145,9 +144,8 @@ class NotesSettingsScreen extends StatelessWidget {
                     l10n.imageOrphanRetentionSubtitle,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  trailing: DropdownButton<ImageOrphanRetention>(
+                  trailing: SettingsDropdown<ImageOrphanRetention>(
                     value: themeProvider.imageOrphanRetention,
-                    underline: const SizedBox.shrink(),
                     items: [
                       DropdownMenuItem(
                         value: ImageOrphanRetention.never,
