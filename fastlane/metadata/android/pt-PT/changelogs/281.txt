@@ -3,4 +3,5 @@ O kMemo passa a guardar imagens nas notas:
 - O cartão da home e o widget mostram as fotos no topo.
 - As imagens sem uso são limpas ao fim do tempo que escolheres.
 - O widget mostra uma pré-visualização de 30 notas.
+- Partilha fotos de outra app e chegam anexadas a uma nota nova.
 - Novo botão de sincronização na home.

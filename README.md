@@ -26,7 +26,7 @@
 - **Reactive ecosystem:** Uses `Provider` combined with native Drift streams for real-time updates in the UI and the home screen widget.
 - **Home screen widget (4×3):** Native Android widget that shows the latest notes directly on the home screen, with a colored background per note, the note's image strip, text preview and checkbox icons for lists. It is limited to a preview of the first 30 notes; the full list is in the app. Background and card transparency can be adjusted in Settings → Widgets.
 - **Internationalization:** Support for Portuguese, English, French, German, Italian and Spanish, with a "System" option to follow the device language.
-- **Text sharing:** Receives text shared from other apps (Share Plus) and automatically creates a new note, or shares your notes with external apps.
+- **Text and image sharing:** receives text shared from other apps (Share Plus) and creates a new note. Sharing one or several photos creates a note with them attached, and any text sent with them becomes the body. Notes can also be shared with other apps.
 - **Empty note rejection:** Notes created but left empty are automatically deleted on exit, avoiding the accumulation of empty notes.
 - **Remote sync (kDrive or WebDAV):** Upload and download notes to kDrive (Infomaniak) or to any WebDAV server, with optional client-side AES encryption.
 - **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings, next to the sync log.

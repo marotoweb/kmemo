@@ -372,6 +372,75 @@ class MemoProvider extends ChangeNotifier {
     return memo;
   }
 
+  /// Creates a note from images shared by another app.
+  ///
+  /// [sourcePaths] are the private copies the Android activity made from the
+  /// shared content URIs, and [caption] is the optional text that came with
+  /// them. Every image goes through [ImageAttachmentService.import], so it is
+  /// validated and re-encoded like a picked one; a file that cannot be read is
+  /// left out. Returns null when nothing could be attached and there is no
+  /// caption, so the caller does not create an empty note.
+  Future<Memo?> createNoteFromSharedImages({
+    required List<String> sourcePaths,
+    required int maxSide,
+    required bool resize,
+    String caption = '',
+  }) async {
+    if (sourcePaths.isEmpty && caption.isEmpty) return null;
+    final now = DateTime.now().toUtc();
+    final memo = Memo(
+      uuid: _uuid.v4(),
+      title: '',
+      createdAt: now,
+      updatedAt: now,
+      isSynced: false,
+      colorIndex: 0,
+      bgImageIndex: -1,
+      imageAttachments: '[]',
+      audioAttachments: '[]',
+      linkAttachments: '[]',
+      isArchived: false,
+      isDeleted: false,
+      isPinned: false,
+      sortIndex: nextTopSortIndex(),
+    );
+
+    final service = _attachmentServiceFactory();
+    final attachments = <String>[];
+    for (final path in sourcePaths) {
+      try {
+        final imported = await service.import(
+          sourcePath: path,
+          memoUuid: memo.uuid,
+          maxSide: maxSide,
+          resize: resize,
+        );
+        attachments.add(imported.relativePath);
+      } catch (_) {
+        // Not a JPEG/PNG, too large or unreadable: leave it out.
+      }
+    }
+    if (attachments.isEmpty && caption.isEmpty) return null;
+
+    final note = memo.copyWith(imageAttachments: jsonEncode(attachments));
+    final blocks = <Block>[];
+    if (caption.isNotEmpty) {
+      blocks.add(
+        Block(
+          id: 0,
+          uuid: _uuid.v4(),
+          memoUuid: note.uuid,
+          type: BlockType.text,
+          content: {'text': caption},
+          sortOrder: 0,
+          isDeleted: false,
+        ),
+      );
+    }
+    await saveMemo(note, blocks);
+    return note;
+  }
+
   Future<List<Block>> loadBlocks(String memoUuid) async {
     final cached = _blocksByMemo[memoUuid];
     if (cached != null) return cached;

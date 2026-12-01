@@ -3,8 +3,12 @@ package com.marotoweb.kmemo
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
 
@@ -13,6 +17,16 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CHANNEL = "com.marotoweb.kmemo/widget"
         const val SHARED_TEXT_KEY = "kmemo.shared_text"
+        const val SHARED_IMAGES_KEY = "kmemo.shared_images"
+        const val SHARED_IMAGES_TEXT_KEY = "kmemo.shared_images_text"
+
+        /** Folder under the app cache that receives the shared images. */
+        const val SHARED_IMAGES_DIR = "shared_images"
+
+        /** A share can carry a few photos, not a photo library. */
+        const val MAX_SHARED_IMAGES = 10
+        const val MAX_SHARED_IMAGE_BYTES = 50L * 1024 * 1024
+        const val MAX_SHARED_IMAGE_TOTAL_BYTES = 100L * 1024 * 1024
     }
 
     private var pendingNoteUuid: String? = null
@@ -82,6 +96,7 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null) {
             handleWidgetIntent(intent)
             handleSharedTextIntent(intent)
+            handleSharedImagesIntent(intent)
         }
     }
 
@@ -115,6 +130,7 @@ class MainActivity : FlutterActivity() {
         Log.d("WIDGET_DEBUG", "Intent note_uuid: ${intent.getStringExtra("note_uuid")}")
         handleWidgetIntent(intent)
         handleSharedTextIntent(intent)
+        handleSharedImagesIntent(intent)
     }
 
     private fun handleWidgetIntent(intent: Intent?) {
@@ -189,6 +205,106 @@ class MainActivity : FlutterActivity() {
                 Log.d("WIDGET_DEBUG", "No UUID found in intent")
             }
         }
+    }
+
+    /**
+     * Copies the images of a share to the app cache and tells Flutter about
+     * them.
+     *
+     * The content URIs and their bytes come from another app, so they are
+     * treated as untrusted: only shares with an image MIME type are read, at most
+     * [MAX_SHARED_IMAGES] files, with a per-file and a total byte limit, and
+     * every file goes to a random name inside the app private cache. The
+     * extension is neutral because the bytes are validated by the image
+     * pipeline after this point (JPEG or PNG only, size and pixel limits).
+     */
+    private fun handleSharedImagesIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) {
+            return
+        }
+        val type = intent.type ?: return
+        if (!type.startsWith("image/")) return
+
+        val uris = LinkedHashSet<Uri>()
+        if (action == Intent.ACTION_SEND) {
+            val stream = if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            stream?.let { uris.add(it) }
+        } else {
+            val streams = if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+            }
+            streams?.forEach { uris.add(it) }
+        }
+        // Some senders only set the clip data.
+        intent.clipData?.let { clip ->
+            for (index in 0 until clip.itemCount) {
+                clip.getItemAt(index).uri?.let { uris.add(it) }
+            }
+        }
+        if (uris.isEmpty()) return
+
+        val dir = File(cacheDir, SHARED_IMAGES_DIR)
+        // A new share starts from an empty folder; anything left from an
+        // earlier one was already imported or abandoned.
+        dir.listFiles()?.forEach { it.delete() }
+        if (!dir.exists() && !dir.mkdirs()) return
+
+        val saved = mutableListOf<String>()
+        var total = 0L
+        for (uri in uris.take(MAX_SHARED_IMAGES)) {
+            val target = File(dir, "${UUID.randomUUID()}.img")
+            var copied = 0L
+            try {
+                val input = contentResolver.openInputStream(uri) ?: continue
+                input.use { source ->
+                    target.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = source.read(buffer)
+                            if (read <= 0) break
+                            copied += read
+                            if (copied > MAX_SHARED_IMAGE_BYTES ||
+                                total + copied > MAX_SHARED_IMAGE_TOTAL_BYTES
+                            ) {
+                                throw IOException("shared image too large")
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                }
+                if (copied == 0L) {
+                    target.delete()
+                    continue
+                }
+                total += copied
+                saved.add(target.absolutePath)
+            } catch (e: Exception) {
+                target.delete()
+                // Never log the content or the URI itself.
+                Log.d("SHARE_DEBUG", "shared image skipped: ${e.javaClass.simpleName}")
+            }
+        }
+        if (saved.isEmpty()) return
+
+        val caption = intent.getStringExtra(Intent.EXTRA_TEXT) ?: ""
+        val prefs = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+        // commit() and not apply(): Flutter reads the values right after the
+        // method call and must see them on disk.
+        prefs.edit()
+            .putString("flutter.$SHARED_IMAGES_KEY", saved.joinToString("\n"))
+            .putString("flutter.$SHARED_IMAGES_TEXT_KEY", caption)
+            .commit()
+        Log.d("SHARE_DEBUG", "shared images saved: ${saved.size}")
+        sharedChannel.invokeMethod("onSharedImagesReceived", null)
     }
 
     private fun handleSharedTextIntent(intent: Intent?) {

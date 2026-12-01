@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -136,8 +138,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Prioritize shared text over pending widget note to avoid
         // overlapping navigation.
         final prefs = await SharedPreferences.getInstance();
+        final sharedImages = prefs.getString('kmemo.shared_images');
         final sharedText = prefs.getString('kmemo.shared_text');
-        if (sharedText != null && sharedText.isNotEmpty) {
+        if (sharedImages != null && sharedImages.isNotEmpty) {
+          await _checkSharedImages();
+        } else if (sharedText != null && sharedText.isNotEmpty) {
           await _checkSharedText();
         } else {
           await _checkWidgetLaunch();
@@ -176,6 +181,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } else if (call.method == 'onSharedTextReceived') {
         debugPrint('[HomeScreen] Widget channel: onSharedTextReceived');
         await _checkSharedText();
+      } else if (call.method == 'onSharedImagesReceived') {
+        debugPrint('[HomeScreen] Widget channel: onSharedImagesReceived');
+        await _checkSharedImages();
       }
     });
   }
@@ -351,6 +359,102 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       result = result.substring(0, maxLength);
     }
     return result;
+  }
+
+  /// Creates a note from the images another app shared, with their caption.
+  ///
+  /// The native side copies the content URIs to `<cache>/shared_images` and
+  /// sends their absolute paths separated by newlines. Only files inside that
+  /// folder are accepted, so a malformed value cannot point the import at
+  /// another file, and the copies are deleted once they are imported. A shared
+  /// image goes through the same validation and re-encoding as a picked one.
+  Future<void> _checkSharedImages() async {
+    if (_isOpeningNote) {
+      debugPrint('[HomeScreen] Already opening note, skipping shared images');
+      return;
+    }
+    _isOpeningNote = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('kmemo.shared_images');
+      if (raw == null || raw.isEmpty) return;
+      final caption = prefs.getString('kmemo.shared_images_text') ?? '';
+      final sharedCount = raw
+          .split('\n')
+          .where((path) => path.isNotEmpty)
+          .length;
+      await prefs.setString('kmemo.shared_images', '');
+      await prefs.setString('kmemo.shared_images_text', '');
+      await prefs.setString('kmemo.shared_text', '');
+      await prefs.setString('flutter.clicked_note_uuid', '');
+
+      final temp = await getTemporaryDirectory();
+      final sharedDir = p.join(temp.path, 'shared_images');
+      final paths = raw
+          .split('\n')
+          .where((path) => path.isNotEmpty && p.isWithin(sharedDir, path))
+          .where((path) => File(path).existsSync())
+          .take(10)
+          .toList();
+      final sanitizedCaption = _sanitizeSharedText(caption);
+      if (paths.isEmpty && sanitizedCaption.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            buildAppSnackBar(
+              context,
+              message: AppLocalizations.of(
+                context,
+              )!.imagesAttachFailed('$sharedCount'),
+            ),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+
+      final provider = context.read<MemoProvider>();
+      final themeProvider = context.read<ThemeProvider>();
+      Memo? note;
+      try {
+        note = await provider.createNoteFromSharedImages(
+          sourcePaths: paths,
+          maxSide: themeProvider.imageMaxSide,
+          // A share has no dialog: "ask" uses the configured maximum.
+          resize: themeProvider.imageResizeMode != ImageResizeMode.never,
+          caption: sanitizedCaption,
+        );
+      } finally {
+        for (final path in paths) {
+          try {
+            await File(path).delete();
+          } catch (_) {
+            // The cache copy is best effort: the note already has its own.
+          }
+        }
+      }
+      if (note == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            buildAppSnackBar(
+              context,
+              message: AppLocalizations.of(
+                context,
+              )!.imagesAttachFailed('$sharedCount'),
+            ),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MemoDetailScreen(memo: note!, isNew: true),
+        ),
+      );
+    } finally {
+      _isOpeningNote = false;
+    }
   }
 
   /// Checks if there is text shared from another app and creates a new note with that content.

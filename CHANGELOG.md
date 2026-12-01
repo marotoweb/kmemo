@@ -10,6 +10,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.4.0
 
 ### ✨ New
+- [Android] **Share images to kMemo:** sharing one or several photos from another app creates a note with them attached, and any text sent with them becomes the note body.
 - [All] **Images in notes:** attach one or several from the camera or the gallery. Large images can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Notes, Images.
 - [All] **Images sync with the note:** each file travels next to its note and is encrypted like it when a passphrase is set. Both devices need this version to show the pictures.
 - [All] **Unused images are cleaned up:** Settings, Notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" runs the cleanup at once. The cleanup waits for a complete sync.
