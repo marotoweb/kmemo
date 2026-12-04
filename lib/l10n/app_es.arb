@@ -224,6 +224,7 @@
   "cloudNotConfigured": "No hay ningún almacenamiento remoto configurado",
   "docxNotEncrypted": "El archivo .docx no está cifrado.",
   "checkForUpdates": "Buscar actualizaciones",
+  "currentVersion": "Versión actual: {version}",
   "upToDateMessage": "Estás usando la versión más reciente ({version}).",
   "@upToDateMessage": {
     "placeholders": {

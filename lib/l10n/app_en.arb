@@ -224,6 +224,14 @@
   "cloudNotConfigured": "No remote storage is configured",
   "docxNotEncrypted": "The .docx file is not encrypted.",
   "checkForUpdates": "Check for updates",
+  "currentVersion": "Current version: {version}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "upToDateMessage": "You're running the latest version ({version}).",
   "@upToDateMessage": {
     "placeholders": {

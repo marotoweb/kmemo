@@ -453,6 +453,14 @@
   "cloudNotConfigured": "Nenhum armazenamento remoto está configurado",
   "docxNotEncrypted": "O ficheiro .docx não é cifrado.",
   "checkForUpdates": "Verificar atualizações",
+  "currentVersion": "Versão atual: {version}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "upToDateMessage": "Está a usar a versão mais recente ({version}).",
   "@upToDateMessage": {
     "placeholders": {

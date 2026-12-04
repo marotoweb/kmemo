@@ -224,6 +224,7 @@
   "cloudNotConfigured": "Aucun stockage distant n'est configuré",
   "docxNotEncrypted": "Le fichier .docx n'est pas chiffré.",
   "checkForUpdates": "Vérifier les mises à jour",
+  "currentVersion": "Version actuelle : {version}",
   "upToDateMessage": "Vous utilisez la dernière version ({version}).",
   "@upToDateMessage": {
     "placeholders": {

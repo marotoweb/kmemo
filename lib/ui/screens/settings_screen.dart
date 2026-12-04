@@ -399,7 +399,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   title: Text(l10n.checkForUpdates),
                   subtitle: Text(
-                    _appVersion,
+                    l10n.currentVersion(_appVersion),
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   trailing: _isCheckingUpdate

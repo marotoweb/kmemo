@@ -1408,6 +1408,12 @@ abstract class AppLocalizations {
   /// **'Verificar atualizações'**
   String get checkForUpdates;
 
+  /// No description provided for @currentVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão atual: {version}'**
+  String currentVersion(String version);
+
   /// No description provided for @upToDateMessage.
   ///
   /// In pt, this message translates to:

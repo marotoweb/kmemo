@@ -745,6 +745,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkForUpdates => 'Check for updates';
 
   @override
+  String currentVersion(String version) {
+    return 'Current version: $version';
+  }
+
+  @override
   String upToDateMessage(String version) {
     return 'You\'re running the latest version ($version).';
   }
