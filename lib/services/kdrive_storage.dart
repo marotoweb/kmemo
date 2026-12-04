@@ -884,7 +884,7 @@ class KDriveStorage extends StorageRepository {
       '[KDriveStorage] uploadMemo(${memo.uuid}): colorIndex=${memo.colorIndex}, bgImageIndex=${memo.bgImageIndex}, imageAttachments=${memo.imageAttachments}',
     );
 
-    return _uploadBytes('${memo.uuid}.json', bytes, label: memo.uuid);
+    return _uploadBytes(remoteNoteName(memo.uuid), bytes, label: memo.uuid);
   }
 
   /// Overwrites the note's file with its tombstone.
@@ -904,7 +904,7 @@ class KDriveStorage extends StorageRepository {
       deletedAt,
       encryptionRequired: _encryptionEnabled,
     );
-    return _uploadBytes('$uuid.json', bytes, label: 'tombstone $uuid');
+    return _uploadBytes(remoteNoteName(uuid), bytes, label: 'tombstone $uuid');
   }
 
   /// Uploads [bytes] as [fileName] in the notes folder.
@@ -1242,14 +1242,14 @@ class KDriveStorage extends StorageRepository {
   Future<List<RemoteMemoInfo>> listRemoteMemos() async {
     if (!isConfigured) return [];
 
-    // List selected destination folder for .json files
+    // List selected destination folder for note payloads
     final folderId = _folderId ?? _rootFolderId;
     final files = await _listFolderContentsV3(folderId);
 
     final result = <RemoteMemoInfo>[];
     for (var file in files) {
       final name = file['name'] as String? ?? '';
-      if (!name.endsWith('.json')) continue;
+      if (!name.endsWith(remoteNoteSuffix)) continue;
       final id = file['id']?.toString() ?? '';
       if (id.isEmpty) continue;
       final revisionSeconds = _fileRevisionSeconds(file);

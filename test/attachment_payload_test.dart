@@ -78,7 +78,7 @@ void main() {
 
     test('the remote name is neutral and reversible', () {
       final name = attachmentRemoteName('8f3a');
-      expect(name, '8f3a.kmemo');
+      expect(name, '8f3a.kmi');
       expect(attachmentIdFromRemoteName(name), '8f3a');
       expect(attachmentIdFromRemoteName('memo.json'), isNull);
     });

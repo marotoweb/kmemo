@@ -62,7 +62,7 @@ class RemoteAttachmentInfo {
   /// Backend id of the file: a path on WebDAV, a file id on kDrive.
   final String remoteFileId;
 
-  /// File name, always `<attachmentId>.kmemo`.
+  /// File name, `<attachmentId>` plus the suffix of its kind (`<id>.kmi`).
   final String name;
 
   RemoteAttachmentInfo({required this.remoteFileId, required this.name});

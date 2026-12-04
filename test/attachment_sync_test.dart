@@ -19,7 +19,7 @@ import 'package:kmemo/services/storage_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Remote folder of notes and attachments, with the same layout the real
-/// backends use: `<uuid>.json` and `attachments/<id>.kmemo`.
+/// backends use: `<uuid>.json` and `attachments/<id>.kmi`.
 class _FakeRemote extends StorageRepository {
   final Map<String, List<int>> notes = {};
   final Map<String, RemoteMemoInfo> infos = {};

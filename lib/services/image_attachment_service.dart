@@ -125,7 +125,7 @@ class ImageAttachmentService {
   /// it is neither.
   ///
   /// Used after a download, where the remote file name is neutral
-  /// (`<id>.kmemo`) and the real format is only known from the bytes.
+  /// (`<id>.kmi` or `<id>.kma`) and the real format is only known from the bytes.
   static String? extensionFor(List<int> bytes) {
     if (_hasPngSignature(bytes)) return 'png';
     if (bytes.length >= 3 &&

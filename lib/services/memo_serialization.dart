@@ -25,6 +25,25 @@ DateTime _parseUtc(Object? value) => DateTime.parse(value as String).toUtc();
 /// over it (see [MemoProvider]).
 const int remotePayloadSchema = 1;
 
+/// Extension of a note payload in the remote folder: `<uuid>.json`.
+///
+/// The suffix names the kind of file, not its state: a note is `.json` whether
+/// it is encrypted or not. The passphrase can change at any time, and renaming
+/// every note on the server when it does would be a mass operation the backends
+/// do not need. The payload's magic bytes say whether the file is encrypted.
+const String remoteNoteSuffix = '.json';
+
+/// The remote file name of a note: `<uuid>.json`.
+String remoteNoteName(String uuid) => '$uuid$remoteNoteSuffix';
+
+/// The note uuid carried by a remote file name, or null when [name] is not a
+/// note payload.
+String? noteUuidFromRemoteName(String name) {
+  if (!name.endsWith(remoteNoteSuffix)) return null;
+  final uuid = name.substring(0, name.length - remoteNoteSuffix.length);
+  return uuid.isEmpty ? null : uuid;
+}
+
 const Set<String> _knownPayloadKeys = {
   'schema',
   'memo',

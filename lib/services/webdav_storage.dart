@@ -447,9 +447,8 @@ class WebDAVStorage extends StorageRepository {
       blocks,
       encryptionRequired: _encryptionEnabled,
     );
-    final relativePath = _folderPath.isEmpty
-        ? '${memo.uuid}.json'
-        : '$_folderPath/${memo.uuid}.json';
+    final name = remoteNoteName(memo.uuid);
+    final relativePath = _folderPath.isEmpty ? name : '$_folderPath/$name';
 
     await _putBytes(relativePath, bytes, label: memo.uuid);
     debugPrint(
@@ -476,9 +475,8 @@ class WebDAVStorage extends StorageRepository {
       deletedAt,
       encryptionRequired: _encryptionEnabled,
     );
-    final relativePath = _folderPath.isEmpty
-        ? '$uuid.json'
-        : '$_folderPath/$uuid.json';
+    final name = remoteNoteName(uuid);
+    final relativePath = _folderPath.isEmpty ? name : '$_folderPath/$name';
     await _putBytes(relativePath, bytes, label: 'tombstone $uuid');
     debugPrint('[WebDAVStorage] uploadTombstone($uuid): written');
     return relativePath;
@@ -636,7 +634,7 @@ class WebDAVStorage extends StorageRepository {
       final hrefs = element.findAllElements('href', namespace: '*');
       if (hrefs.isEmpty) continue;
       final name = _fileNameFromHref(hrefs.first.innerText.trim());
-      if (name == null || !name.endsWith('.json')) continue;
+      if (name == null || !name.endsWith(remoteNoteSuffix)) continue;
 
       final modifiedElements = element.findAllElements(
         'getlastmodified',
@@ -707,7 +705,7 @@ class WebDAVStorage extends StorageRepository {
   /// Folder that holds the image files, inside the notes folder.
   ///
   /// A subfolder keeps the notes listing clean: it is one entry, and the
-  /// `.json` filter ignores it.
+  /// note filter ignores it.
   String get _attachmentFolderPath =>
       _folderPath.isEmpty ? 'attachments' : '$_folderPath/attachments';
 

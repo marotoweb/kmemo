@@ -758,7 +758,8 @@ class MemoProvider extends ChangeNotifier {
     try {
       final remoteMemos = await storage.listRemoteMemos();
       for (final remote in remoteMemos) {
-        remoteByName[remote.name.replaceAll('.json', '')] = remote;
+        final uuid = noteUuidFromRemoteName(remote.name);
+        if (uuid != null) remoteByName[uuid] = remote;
       }
       listingOk = true;
     } catch (e) {
@@ -767,12 +768,13 @@ class MemoProvider extends ChangeNotifier {
 
     final localUuids = localMemos.map((m) => m.uuid).toSet();
     final remoteOnly = listingOk
-        ? remoteByName.values
+        ? remoteByName.entries
               .where(
-                (r) =>
-                    !localUuids.contains(r.name.replaceAll('.json', '')) &&
-                    !tombstonedUuids.contains(r.name.replaceAll('.json', '')),
+                (entry) =>
+                    !localUuids.contains(entry.key) &&
+                    !tombstonedUuids.contains(entry.key),
               )
+              .map((entry) => entry.value)
               .toList()
         : <RemoteMemoInfo>[];
 
@@ -1041,7 +1043,7 @@ class MemoProvider extends ChangeNotifier {
 
     // Remote notes this device has never seen.
     for (final remote in remoteOnly) {
-      final memoUuid = remote.name.replaceAll('.json', '');
+      final memoUuid = noteUuidFromRemoteName(remote.name)!;
       processed++;
       reportProgress();
       try {
@@ -1231,10 +1233,11 @@ class MemoProvider extends ChangeNotifier {
     if (justUploaded.isNotEmpty || publishedTombstones.isNotEmpty) {
       try {
         final after = await storage.listRemoteMemos();
-        final byUuid = {
-          for (final remote in after)
-            remote.name.replaceAll('.json', ''): remote,
-        };
+        final byUuid = <String, RemoteMemoInfo>{};
+        for (final remote in after) {
+          final uuid = noteUuidFromRemoteName(remote.name);
+          if (uuid != null) byUuid[uuid] = remote;
+        }
         await _db.batch((batch) {
           for (final uuid in justUploaded) {
             final remote = byUuid[uuid];

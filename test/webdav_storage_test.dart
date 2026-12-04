@@ -509,8 +509,8 @@ void main() {
         final storage = await _configured(server);
 
         final remoteId = await storage.uploadAttachment('photo-1', [1, 2, 3]);
-        const file = '/dav/kmemo/notes/attachments/photo-1.kmemo';
-        expect(remoteId, 'kmemo/notes/attachments/photo-1.kmemo');
+        const file = '/dav/kmemo/notes/attachments/photo-1.kmi';
+        expect(remoteId, 'kmemo/notes/attachments/photo-1.kmi');
         expect(server.files[file], [1, 2, 3]);
         // The subfolder is created inside the notes folder, so the notes listing
         // still sees a single ignored entry.
@@ -520,7 +520,7 @@ void main() {
         );
 
         final listed = await storage.listRemoteAttachments();
-        expect(listed.single.name, 'photo-1.kmemo');
+        expect(listed.single.name, 'photo-1.kmi');
         expect(await storage.downloadAttachment('photo-1'), [1, 2, 3]);
 
         await storage.deleteAttachment(listed.single.remoteFileId);
