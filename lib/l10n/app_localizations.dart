@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @addImageFromGallery.
   ///
   /// In pt, this message translates to:
-  /// **'Adicionar imagem da galeria'**
+  /// **'Adicionar imagens da galeria'**
   String get addImageFromGallery;
 
   /// No description provided for @addLinkLower.
@@ -208,6 +208,108 @@ abstract class AppLocalizations {
   /// **'Definições'**
   String get settings;
 
+  /// No description provided for @generalTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Geral'**
+  String get generalTitle;
+
+  /// No description provided for @generalTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idioma, datas e lixeira'**
+  String get generalTitleSubtitle;
+
+  /// No description provided for @syncTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armazenamento remoto e registo'**
+  String get syncTitleSubtitle;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparência'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema e transparência do widget'**
+  String get appearanceTitleSubtitle;
+
+  /// No description provided for @editorTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor e notas'**
+  String get editorTitle;
+
+  /// No description provided for @editorTitleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor, imagens e limpeza'**
+  String get editorTitleSubtitle;
+
+  /// No description provided for @dateFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato de data'**
+  String get dateFormat;
+
+  /// No description provided for @dateFormatSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.'**
+  String get dateFormatSubtitle;
+
+  /// No description provided for @timeFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato de hora'**
+  String get timeFormat;
+
+  /// No description provided for @timeFormatSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.'**
+  String get timeFormatSubtitle;
+
+  /// No description provided for @formatAutomatic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Automático'**
+  String get formatAutomatic;
+
+  /// No description provided for @dateDayMonthYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'DD/MM/AAAA'**
+  String get dateDayMonthYear;
+
+  /// No description provided for @dateMonthDayYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'MM/DD/AAAA'**
+  String get dateMonthDayYear;
+
+  /// No description provided for @dateYearMonthDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'AAAA-MM-DD'**
+  String get dateYearMonthDay;
+
+  /// No description provided for @time24h.
+  ///
+  /// In pt, this message translates to:
+  /// **'24 horas'**
+  String get time24h;
+
+  /// No description provided for @time12h.
+  ///
+  /// In pt, this message translates to:
+  /// **'12 horas'**
+  String get time12h;
+
   /// No description provided for @disableSync.
   ///
   /// In pt, this message translates to:
@@ -238,11 +340,11 @@ abstract class AppLocalizations {
   /// **'Eliminar nota'**
   String get deleteNote;
 
-  /// No description provided for @deletePermanently2.
+  /// No description provided for @cannotBeUndone.
   ///
   /// In pt, this message translates to:
-  /// **'Eliminar permanentemente'**
-  String get deletePermanently2;
+  /// **'Esta ação não pode ser anulada.'**
+  String get cannotBeUndone;
 
   /// No description provided for @encryptNotes.
   ///
@@ -411,6 +513,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Tudo em dia.'**
   String get syncUpToDate;
+
+  /// No description provided for @syncCompletedDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização concluída: {count} nota(s) apagada(s).'**
+  String syncCompletedDeleted(String count);
+
+  /// No description provided for @syncCompletedMixed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização concluída: {synced} sincronizada(s), {deleted} apagada(s).'**
+  String syncCompletedMixed(String synced, String deleted);
 
   /// No description provided for @theme.
   ///
@@ -634,22 +748,10 @@ abstract class AppLocalizations {
   /// **'IDIOMA'**
   String get language;
 
-  /// No description provided for @appearance.
-  ///
-  /// In pt, this message translates to:
-  /// **'APARÊNCIA'**
-  String get appearance;
-
-  /// No description provided for @syncSection.
-  ///
-  /// In pt, this message translates to:
-  /// **'SINCRONIZAÇÃO'**
-  String get syncSection;
-
   /// No description provided for @reportProblem.
   ///
   /// In pt, this message translates to:
-  /// **'REPORTAR PROBLEMA'**
+  /// **'REPORTAR'**
   String get reportProblem;
 
   /// No description provided for @about.
@@ -736,17 +838,41 @@ abstract class AppLocalizations {
   /// **'A ler as notas'**
   String get syncPhaseReading;
 
+  /// No description provided for @syncPhasePublishingDeletions.
+  ///
+  /// In pt, this message translates to:
+  /// **'A publicar eliminações'**
+  String get syncPhasePublishingDeletions;
+
   /// No description provided for @syncPhaseUploading.
   ///
   /// In pt, this message translates to:
   /// **'A enviar as notas'**
   String get syncPhaseUploading;
 
+  /// No description provided for @syncPhaseReceivingImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'A receber as imagens'**
+  String get syncPhaseReceivingImages;
+
+  /// No description provided for @syncPhaseSendingImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'A enviar as imagens'**
+  String get syncPhaseSendingImages;
+
   /// No description provided for @syncUndecryptableNotes.
   ///
   /// In pt, this message translates to:
   /// **'Há notas que não foi possível decifrar ({count}). Verifica a passphrase nas definições de sincronização.'**
   String syncUndecryptableNotes(int count);
+
+  /// No description provided for @syncNewerVersionNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há {count} nota(s) criadas por uma versão mais recente do kMemo. Atualiza a aplicação para as sincronizar.'**
+  String syncNewerVersionNotes(int count);
 
   /// No description provided for @secretStoreUnavailable.
   ///
@@ -769,7 +895,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncLogSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Copia o que o sync decidiu (sem conteúdo das notas).'**
+  /// **'Copia o registo da sincronização, sem o conteúdo das notas.'**
   String get syncLogSubtitle;
 
   /// No description provided for @syncLogEmpty.
@@ -781,7 +907,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportBugSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Reporte um bug, sugira uma funcionalidade, ou deixe um comentário'**
+  /// **'Reporte um bug, sugira uma funcionalidade ou deixe um comentário'**
   String get reportBugSubtitle;
 
   /// No description provided for @sharedNote.
@@ -799,13 +925,13 @@ abstract class AppLocalizations {
   /// No description provided for @colorsTab.
   ///
   /// In pt, this message translates to:
-  /// **'Cores (16)'**
+  /// **'Cores'**
   String get colorsTab;
 
   /// No description provided for @imagesTab.
   ///
   /// In pt, this message translates to:
-  /// **'Imagens (16)'**
+  /// **'Imagens'**
   String get imagesTab;
 
   /// No description provided for @noteSentToTrash.
@@ -813,6 +939,60 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nota enviada para a lixeira'**
   String get noteSentToTrash;
+
+  /// No description provided for @trashRetention.
+  ///
+  /// In pt, this message translates to:
+  /// **'Eliminação automática'**
+  String get trashRetention;
+
+  /// No description provided for @trashRetentionSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas na lixeira são eliminadas definitivamente depois do tempo escolhido.'**
+  String get trashRetentionSubtitle;
+
+  /// No description provided for @trashRetentionNever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca'**
+  String get trashRetentionNever;
+
+  /// No description provided for @trashRetentionWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'7 dias'**
+  String get trashRetentionWeek;
+
+  /// No description provided for @trashRetentionMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'30 dias'**
+  String get trashRetentionMonth;
+
+  /// No description provided for @trashRetentionQuarter.
+  ///
+  /// In pt, this message translates to:
+  /// **'90 dias'**
+  String get trashRetentionQuarter;
+
+  /// No description provided for @noteSentToTrashAutoDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota enviada para a lixeira. É eliminada em {days} dias.'**
+  String noteSentToTrashAutoDelete(String days);
+
+  /// No description provided for @notesSentToTrashAutoDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} notas enviadas para a lixeira. São eliminadas em {days} dias.'**
+  String notesSentToTrashAutoDelete(String count, String days);
+
+  /// No description provided for @trashAutoDeleteHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas na lixeira são eliminadas automaticamente após {days} dias.'**
+  String trashAutoDeleteHint(String days);
 
   /// No description provided for @notesArchivedCount.
   ///
@@ -1018,12 +1198,6 @@ abstract class AppLocalizations {
   /// **'Restaurar'**
   String get restore;
 
-  /// No description provided for @imageAttachmentsCount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Anexos de imagem ({count})'**
-  String imageAttachmentsCount(String count);
-
   /// No description provided for @updatedOn.
   ///
   /// In pt, this message translates to:
@@ -1066,6 +1240,12 @@ abstract class AppLocalizations {
   /// **'Nota vazia'**
   String get widgetEmptyNote;
 
+  /// No description provided for @widgetMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver mais'**
+  String get widgetMore;
+
   /// No description provided for @emptyNoteRejected.
   ///
   /// In pt, this message translates to:
@@ -1099,7 +1279,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoWrapLinesSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Quebra linhas longas em títulos e itens de lista.'**
+  /// **'Desligada, cada linha fica numa só e desliza na horizontal.'**
   String get autoWrapLinesSubtitle;
 
   /// No description provided for @strikethroughChecked.
@@ -1111,7 +1291,7 @@ abstract class AppLocalizations {
   /// No description provided for @strikethroughCheckedSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Aplica tachado aos itens de lista marcados como concluídos.'**
+  /// **'Aplica-se aos itens marcados como concluídos.'**
   String get strikethroughCheckedSubtitle;
 
   /// No description provided for @previewLink.
@@ -1161,12 +1341,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Editar'**
   String get editLink;
-
-  /// No description provided for @kdriveNotConfigured.
-  ///
-  /// In pt, this message translates to:
-  /// **'kDrive não está configurado'**
-  String get kdriveNotConfigured;
 
   /// No description provided for @copiedToKdrive.
   ///
@@ -1234,6 +1408,12 @@ abstract class AppLocalizations {
   /// **'Verificar atualizações'**
   String get checkForUpdates;
 
+  /// No description provided for @currentVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão atual: {version}'**
+  String currentVersion(String version);
+
   /// No description provided for @upToDateMessage.
   ///
   /// In pt, this message translates to:
@@ -1291,7 +1471,7 @@ abstract class AppLocalizations {
   /// No description provided for @showLinkPreviewsSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Mostra cartões de pré-visualização para links nas notas'**
+  /// **'Os cartões só são obtidos quando pedes a pré-visualização de um link.'**
   String get showLinkPreviewsSubtitle;
 
   /// No description provided for @enableEncryptionTitle.
@@ -1480,6 +1660,12 @@ abstract class AppLocalizations {
   /// **'Pasta de destino'**
   String get webdavFolderLabel;
 
+  /// No description provided for @webdavFolderHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Caminho dentro do servidor, escolhido por ti. Exemplo: kmemo/notes.'**
+  String get webdavFolderHint;
+
   /// No description provided for @webdavTestConnection.
   ///
   /// In pt, this message translates to:
@@ -1491,6 +1677,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Ligação estabelecida'**
   String get webdavConnectionOk;
+
+  /// No description provided for @webdavConnectionTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'O servidor não respondeu em {seconds} segundos. Confirma o endereço, a porta e se o serviço está acessível.'**
+  String webdavConnectionTimeout(int seconds);
 
   /// No description provided for @webdavConnectionFailed.
   ///
@@ -1513,7 +1705,7 @@ abstract class AppLocalizations {
   /// No description provided for @webdavMissingFields.
   ///
   /// In pt, this message translates to:
-  /// **'Preencha o URL, o utilizador e a palavra-passe.'**
+  /// **'Preenche a URL, o utilizador, a palavra-passe e a pasta de destino.'**
   String get webdavMissingFields;
 
   /// No description provided for @save.
@@ -1609,8 +1801,194 @@ abstract class AppLocalizations {
   /// No description provided for @showLastSyncHintSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Mostra a data e hora da última sincronização quando puxa a lista para baixo.'**
+  /// **'Aparece enquanto puxas a lista e desaparece ao largar.'**
   String get showLastSyncHintSubtitle;
+
+  /// No description provided for @images.
+  ///
+  /// In pt, this message translates to:
+  /// **'IMAGENS'**
+  String get images;
+
+  /// No description provided for @imageMaxSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho máximo das imagens'**
+  String get imageMaxSize;
+
+  /// No description provided for @imageMaxSizeSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'As imagens maiores são reduzidas antes de serem anexadas.'**
+  String get imageMaxSizeSubtitle;
+
+  /// No description provided for @imageResizeMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reduzir imagens grandes'**
+  String get imageResizeMode;
+
+  /// No description provided for @imageResizeModeSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Redimensionar imagens grandes antes de as adicionar às notas, reduzindo o tamanho dos ficheiros armazenados.'**
+  String get imageResizeModeSubtitle;
+
+  /// No description provided for @imageResizeAsk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Perguntar'**
+  String get imageResizeAsk;
+
+  /// No description provided for @imageResizeAlways.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reduzir'**
+  String get imageResizeAlways;
+
+  /// No description provided for @imageResizeNever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca'**
+  String get imageResizeNever;
+
+  /// No description provided for @imageOrphanRetention.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar imagens não usadas'**
+  String get imageOrphanRetention;
+
+  /// No description provided for @imageOrphanRetentionSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'As imagens que nenhuma nota usa são apagadas do servidor depois deste prazo, no fim de uma sincronização completa.'**
+  String get imageOrphanRetentionSubtitle;
+
+  /// No description provided for @imageOrphanRetentionNever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca'**
+  String get imageOrphanRetentionNever;
+
+  /// No description provided for @imageOrphanRetentionDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'24 horas'**
+  String get imageOrphanRetentionDay;
+
+  /// No description provided for @imageOrphanRetentionWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'7 dias'**
+  String get imageOrphanRetentionWeek;
+
+  /// No description provided for @imageOrphanRetentionMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'30 dias'**
+  String get imageOrphanRetentionMonth;
+
+  /// No description provided for @imageCleanupNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar imagens não usadas agora'**
+  String get imageCleanupNow;
+
+  /// No description provided for @imageCleanupNowSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apaga já as imagens que nenhuma nota usa, sem esperar pelo prazo.'**
+  String get imageCleanupNowSubtitle;
+
+  /// No description provided for @imageCleanupConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar imagens não usadas?'**
+  String get imageCleanupConfirmTitle;
+
+  /// No description provided for @imageCleanupConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As imagens que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.'**
+  String get imageCleanupConfirmBody;
+
+  /// No description provided for @imageCleanupDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens apagadas: {count}.'**
+  String imageCleanupDone(int count);
+
+  /// No description provided for @imageCleanupNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há imagens para apagar.'**
+  String get imageCleanupNothing;
+
+  /// No description provided for @imageCleanupBlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar imagens.'**
+  String get imageCleanupBlocked;
+
+  /// No description provided for @resizeImageTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagem grande'**
+  String get resizeImageTitle;
+
+  /// No description provided for @resizeImageBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está prestes a anexar uma imagem grande ({width}x{height} pixels). Quer reduzi-la para {max} pixels antes de anexar?'**
+  String resizeImageBody(String width, String height, String max);
+
+  /// No description provided for @resizeImagesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens grandes'**
+  String get resizeImagesTitle;
+
+  /// No description provided for @resizeImagesBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está prestes a anexar {count} imagens grandes. Quer reduzi-las todas para {max} pixels antes de anexar?'**
+  String resizeImagesBody(String count, String max);
+
+  /// No description provided for @imagesAttachFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível anexar {count} imagens.'**
+  String imagesAttachFailed(String count);
+
+  /// No description provided for @resizeImageConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reduzir'**
+  String get resizeImageConfirm;
+
+  /// No description provided for @resizeImageKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter original'**
+  String get resizeImageKeep;
+
+  /// No description provided for @imageAttachFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível anexar a imagem.'**
+  String get imageAttachFailed;
+
+  /// No description provided for @imageUnsupported.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato de imagem não suportado.'**
+  String get imageUnsupported;
+
+  /// No description provided for @imageTooLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagem demasiado grande.'**
+  String get imageTooLarge;
 }
 
 class _AppLocalizationsDelegate

@@ -69,7 +69,9 @@ cp -a "$BUNDLE/." "$APPDIR/usr/bin/"
 # travels with the AppImage, together with its two small dependencies. GTK and
 # GLib are left to the system: they are what the window itself needs.
 for name in libsecret-1.so.0 libgcrypt.so.20 libgpg-error.so.0; do
-  path="$(ldconfig -p | awk -v n="$name" '$1 == n {print $NF; exit}')"
+  # No early exit in awk: closing the pipe would give ldconfig a SIGPIPE and,
+  # with pipefail, kill the script (it did on Debian 12).
+  path="$(ldconfig -p | awk -v n="$name" '$1 == n {found=$NF} END {print found}')"
   if [ -n "$path" ]; then
     cp -L "$path" "$APPDIR/usr/bin/lib/"
     echo "bundled $(basename "$path")"

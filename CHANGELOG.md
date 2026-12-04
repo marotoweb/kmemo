@@ -7,6 +7,39 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
+## 0.4.0
+
+### ✨ New
+- [All] **Settings organized by category:** General, Sync, Appearance and Editor and notes are now separate pages, and the report, the about card and the danger zone stay on the first one. General holds the language and the trash cleanup, and the version appears once, next to the update check.
+- [All] **Date and time formats:** the app follows the language by default (English puts the month first and uses a 12-hour clock, German uses dots, the other languages use day first and 24 hours), and Settings, General lets you fix the order and the clock. It applies to the note cards, the editor and the sync status.
+- [Android] **Share images to kMemo:** sharing one or several photos from another app creates a note with them attached, and any text sent with them becomes the note body.
+- [All] **The trash empties itself:** a note stays in the trash for 7, 30 or 90 days (30 by default) and is then deleted for good. "Never" keeps the old behaviour. Settings, General sets the time, the message shown when a note goes to the trash names the deadline, and the trash screen repeats it.
+- [All] **Images in notes:** attach one or several from the camera or the gallery, and a whole gallery selection asks the resize question once. Large images can be resized to 1280 or 1920 pixels, and every import is re-encoded to strip GPS and other metadata. The options live in Settings, Editor and notes, Images.
+- [All] **Images sync with the note:** each file travels next to its note and is encrypted like it when a passphrase is set. Both devices need this version to show the pictures.
+- [All] **Unused images are cleaned up:** Settings, Editor and notes, Images sets how long an image that no note uses stays on the server (24 hours, 7 days, 30 days or never), and "Delete unused images now" runs the cleanup at once. The cleanup waits for a complete sync.
+- [All] **Images on the home card and the widget:** a note with images shows them above the title, one full width or several as small previews with a "+N". The widget shows the same strip and previews the first 30 notes, pinned ones first.
+- [All] **A sync button on the home screen:** a cloud button for a manual sync next to the pull gesture, reporting how many notes were synced.
+- [All] **Share and export several notes at once:** selecting notes on the home screen offers Send (the grouped text and the images) and the same backend-aware export as a single .docx.
+
+### 🐛 Fixes
+- [All] **The sync report counts deletions as deletions:** when another device deletes a note for good, the report says "1 note deleted" instead of "1 note synced"; a cycle that both syncs and deletes shows both counts.
+- [All] **The palette tabs carry no counts:** the two labels said "(16)" next to Colours and Images even with five images, and the number was written into the translation. They now show just the name.
+- [All] **Sharper image previews:** the single image on the home card and the editor strip now use the full picture, and the local thumbnails are larger, so the previews no longer look blurry.
+- [All] **Sharing and export include the images:** the share sheet receives the files, and the .docx carries them inside the document.
+- [All] **Trash and restore reach the other device:** the flag was uploaded with the old timestamp, so the other device saw no change. A colour, pin or archive change made right after the previous one could be missed the same way; the timestamp now always moves forward.
+- [All] **Permanent deletions are not published again and again:** two devices kept rewriting each other's tombstone, and a device could even rewrite its own, creating a new kDrive version every few minutes. The file is read first and only rewritten when a note came back.
+- [All] **A note in the trash opens read-only:** the editing controls are gone, and the menu only restores the note or deletes it for good. The deletion asks for confirmation.
+- [All] **A removed link preview is hidden on every device:** the removal was local only. It now travels with the note; the preview metadata stays local.
+- [All] **A note written by a newer kMemo is left untouched:** the fields and block types this version does not know are kept and written back, and the app suggests updating instead of overwriting the note.
+- [All] **A note cannot point at a file outside the images folder:** the image paths of a remote note are checked before they are used.
+- [All] **The WebDAV folder is required:** a new configuration starts empty and cannot be saved without a folder. The encryption switch follows the folder after a passphrase is adopted, and a server that does not answer gives up after 20 seconds.
+- [All] **The sync card names each phase:** it says "publishing deletions", "reading the notes", "receiving the images" and "sending the images" instead of repeating "reading the notes".
+- [All] **Images update without an app restart:** a new image is uploaded at once, and one removed on another device while this one was offline comes back.
+- [All] **Delete all app data also removes the logs:** the sync log and the widget debug log are deleted too.
+- [All] **The update dialog renders the release notes:** headings, bold and links are formatted, and the platform tags are hidden.
+- [CI] **The AppImage build completes:** the script no longer stops on a closed pipe, and it needs `file`, which a minimal system does not ship.
+- [CI] **The workflows use Node 24 actions:** `checkout` and `setup-java` moved to v5 and `upload-artifact` to v6.
+
 ## 0.3.3
 
 ### ✨ New
@@ -59,9 +92,9 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [Desktop] **A locked keyring no longer closes the app:** the token, password and passphrase are read at startup, and on Linux (desktop keyring) a locked or missing keyring threw before the notes screen existed. The app now opens without sync, and the sync settings explain that the credentials could not be stored instead of failing silently.
 - [All] **Pull the note list down to sync:** the home list is now a pull-to-refresh surface. It runs the same manual pass as "Sincronizar agora" and reports the result ("4 notes synced", "Everything is up to date", or the error). With no remote storage configured it says so and offers the settings instead of doing nothing.
 - [All] **Colour, background and archive changes now reach the other device:** they were saved without marking the note as changed and without refreshing its timestamp, so the other device compared the payload with the one it already had, answered "nothing to do" and kept the old look until the note was edited for another reason. They now behave like pinning.
-- [All] **Deleting a note from the trash now deletes it everywhere:** a permanent deletion used to remove the remote file, which was invisible to the other devices — one of them still had the note, saw "no remote copy" and uploaded it back, so the notes reappeared after the next sync. The deletion is now published as a tombstone in the note's own file, and every device deletes the note instead of reviving it. On kDrive the content stays recoverable in the version history. The tombstone also wins over a device that still has an old copy and uploads it again.
-- [All] **An encrypted folder is no longer rewritten in plain text:** a device configured without encryption (the default) that pointed at a folder of encrypted notes could read them with the passphrase the app asked for, and then uploaded every one of them back with the encryption off — the notes became plain text on the server. The app now turns encryption on for that backend, using the passphrase that just decrypted the notes, and leaves the remote files as they are. A first sync against an encrypted folder reported twice as many notes as the library held; the count is now the number of distinct notes.
-- [All] **The passphrase typed to read a note is kept:** it was used for the download and then discarded, so the next upload was refused by the encryption guard — silently, through the automatic sync — and the note never left the device.
+- [All] **Deleting a note from the trash now deletes it everywhere:** a permanent deletion used to remove the remote file, which was invisible to the other devices: one of them still had the note, saw "no remote copy" and uploaded it back, so the notes reappeared after the next sync. The deletion is now published as a tombstone in the note's own file, and every device deletes the note instead of reviving it. On kDrive the content stays recoverable in the version history. The tombstone also wins over a device that still has an old copy and uploads it again.
+- [All] **An encrypted folder is no longer rewritten in plain text:** a device configured without encryption (the default) that pointed at a folder of encrypted notes could read them with the passphrase the app asked for, and then uploaded every one of them back with the encryption off, so the notes became plain text on the server. The app now turns encryption on for that backend, using the passphrase that just decrypted the notes, and leaves the remote files as they are. A first sync against an encrypted folder reported twice as many notes as the library held; the count is now the number of distinct notes.
+- [All] **The passphrase typed to read a note is kept:** it was used for the download and then discarded, so the next upload was refused by the encryption guard (silently, through the automatic sync), and the note never left the device.
 - [CI] **Development builds are downloadable:** every push to the working branch now produces an AppImage and an arm64 APK as workflow artifacts (signed with the release key, so the APK installs over the published app and keeps the notes). They are not releases.
 - [All] **Sync log in Settings:** a new entry copies what the sync decided (counts, which note was uploaded/downloaded/refused and why, no note content and no credentials). Release builds print no log at all, so this is the only way to diagnose "the note did not reach the other device" from the app itself.
 - [All] **A blocked sync is visible:** when encryption is on and the passphrase is missing, the home screen says so instead of only logging the refusal.
@@ -87,7 +120,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 
 ### 🐛 Fixes
 - **Home widget updates:** the payload is now built with one block query instead of one per note, updates that arrive while another build is running are coalesced, and the rebuild waits 300 ms after the last change instead of running on every keystroke. Before, typing rebuilt the widget dozens of times per second (invisible, since the widget is only seen when the app is in the background) and two overlapping updates could leave the widget showing stale data.
-- **Archive screen: clear wording and a delete swipe:** the three-dot menu option that moves the selected notes to the trash was labelled "Delete permanently", even though the notes stay recoverable in the trash. It now just says "Delete". Archived notes can also be swiped to the left to move them to the trash, with an undo action — before, only the unarchive swipe existed.
+- **Archive screen: clear wording and a delete swipe:** the three-dot menu option that moves the selected notes to the trash was labelled "Delete permanently", even though the notes stay recoverable in the trash. It now just says "Delete". Archived notes can also be swiped to the left to move them to the trash, with an undo action; before, only the unarchive swipe existed.
 
 ## 0.1.19
 
@@ -97,11 +130,11 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.1.18
 
 ### 🐛 Fixes
-- **Notes could be uploaded without encryption:** with encryption configured but the passphrase not loaded (the sync settings had been saved once with the passphrase field empty, which stored an empty passphrase and looked like "no passphrase" on the next start), a sync uploaded the notes in plain text — the encryption check only ran before the download, never before the upload. Uploads are now refused in that state.
+- **Notes could be uploaded without encryption:** with encryption configured but the passphrase not loaded (the sync settings had been saved once with the passphrase field empty, which stored an empty passphrase and looked like "no passphrase" on the next start), a sync uploaded the notes in plain text, because the encryption check only ran before the download, never before the upload. Uploads are now refused in that state.
 - **Encryption can no longer be bypassed:** saving the sync settings with the passphrase field empty keeps the saved passphrase instead of overwriting it with an empty one, an empty passphrase never enables encryption, and an upload fails instead of writing a note in plain text when the passphrase is missing. Restoring the passphrase re-uploads every note encrypted; use "Clear old versions" afterwards to remove the plain-text history.
 - **No secrets in the log:** the kDrive token was printed on startup, and the sync settings logged the token and passphrase lengths. Those lines now only say `present`/`empty`, and release builds no longer write any app log at all.
 - **Trash keeps the remote note:** sending a note to the trash no longer deletes its `.json` from kDrive. The note is uploaded flagged as being in the trash, so other devices show it in their trash too; the remote file is deleted only when the note is permanently removed from the trash.
-- **kDrive sync no longer duplicates notes:** updating an existing note sent a `file_id` that the kDrive API rejects when combined with `file_name`/`conflict` (HTTP 422), so every sync fell back to creating a new remote file and left the previous one orphaned — the origin of the "note not found" errors when deleting. Existing notes are now overwritten by name in a single request with `conflict=version`.
+- **kDrive sync no longer duplicates notes:** updating an existing note sent a `file_id` that the kDrive API rejects when combined with `file_name`/`conflict` (HTTP 422), so every sync fell back to creating a new remote file and left the previous one orphaned, the origin of the "note not found" errors when deleting. Existing notes are now overwritten by name in a single request with `conflict=version`.
 - **Shared text without a checklist stays plain text:** text shared from another app only becomes a checklist when it contains real markers (`[ ]`, `[x]`, `- [ ]`, `* [X]`). Anything else opens as paragraphs, and a line without a marker inside a checklist continues the previous item instead of creating an empty checkbox.
 - **Red screen after swiping a note:** archiving or trashing a note no longer throws "A dismissed Dismissible widget is still part of the tree". The card now disappears when the list rebuilds after the note is saved, instead of being dismissed before it is removed. The archive screen (unarchive swipe) uses the same wrapper.
 - **Scrolling no longer triggers the swipe:** a diagonal up/down scroll used to grab the note card and reveal the archive/trash action, and a fast fling could even run it. The card now takes the gesture only when the finger moves clearly sideways, so a vertical or diagonal scroll always scrolls the list.
@@ -149,7 +182,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - **Search notes:** a fully rounded search field replaces the app bar title and filters notes by title and content as you type.
 - **Pinned notes:** pin/unpin notes from the multi-selection bar or the note editor. Pinned notes always stay at the top of the home list and of the native widget (marked with 📌).
 - **Custom order (drag & drop):** in custom-order mode, select a single note and drag it vertically to reorder the list. Pinned and non-pinned notes form separate sections.
-- **More background images:** new backgrounds `bg_2`–`bg_5`, plus support for PNG, JPEG and WebP files dropped into `assets/backgrounds/` (no code change needed). A dark scrim keeps the text readable over both light and dark images.
+- **More background images:** new backgrounds `bg_2` to `bg_5`, plus support for PNG, JPEG and WebP files dropped into `assets/backgrounds/` (no code change needed). A dark scrim keeps the text readable over both light and dark images.
 - **Smaller background assets:** `bg_1` is now a JPEG (1.25 MB → 177 KB), saving about 1 MB in the APK.
 - **Search highlighting:** while searching on the home screen, matching words in note titles, body text and checklist items are highlighted with an amber background.
 - **Hybrid drag gesture:** a single long-press + drag reorders any note (auto-switching to custom order when needed); a long-press released without dragging starts multi-selection. Dragging is available in all sort modes.
@@ -193,7 +226,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - **Widget refresh on settings changes:** changing the editor options (auto line wrap, strikethrough for checked items), the theme (light/dark/system) or the language now refreshes the home screen widget immediately, instead of waiting for the next note edit.
 - **Sync result count:** the "sync completed" snackbar now reports how many notes were uploaded or downloaded during that sync.
 - **In-app update check:** Settings → "Check for updates" queries the latest GitHub release and notifies the user (dialog) if a newer version is available, with a link to download the APK matching the device architecture. Network errors are handled gracefully.
-- **Smaller APKs (ABI split):** release builds now produce per-architecture APKs (armeabi-v7a, arm64-v8a, x86_64) instead of a single universal APK, reducing download size from ~65 MB to ~22–26 MB per architecture.
+- **Smaller APKs (ABI split):** release builds now produce per-architecture APKs (armeabi-v7a, arm64-v8a, x86_64) instead of a single universal APK, reducing download size from ~65 MB to about 22 to 26 MB per architecture.
 
 ### 🐛 Fixes
 - **kDrive folder listing pagination:** the v3 listing endpoint only returned the first page (10 items), so the first sync found at most 10 remote notes and the destination folder showed an incomplete list. Listing now follows the API's cursor-based pagination (`cursor`/`has_more`) and retrieves every entry. `page`/`per_page` are not accepted by this endpoint (HTTP 422), so they were removed.
@@ -258,7 +291,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - **Developer guide:** explicit rule that code comments are always in English, regardless of the conversation language.
 
 ## 0.1.6
-# 🚀 What's New in 0.1.6 — First Public Release
+# 🚀 What's New in 0.1.6: First Public Release
 
 This version marks the public launch of **kMemo**, a minimalist, productivity-focused note-taking app built with Flutter and local SQLite (Drift) persistence.
 

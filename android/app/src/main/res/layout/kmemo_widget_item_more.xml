@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last row of the widget: opens the app on the home screen. It has no card
+     background, so it reads as an action at the end of the list. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_item_more_root"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:layout_marginLeft="6dp"
+    android:layout_marginRight="6dp"
+    android:layout_marginTop="2dp"
+    android:layout_marginBottom="1dp">
+
+    <TextView
+        android:id="@+id/widget_item_more"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+</FrameLayout>

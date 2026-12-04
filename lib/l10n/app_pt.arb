@@ -4,7 +4,7 @@
   "discoveringFolders": "A descobrir pastas...",
   "add": "Adicionar",
   "addLink": "Adicionar Link",
-  "addImageFromGallery": "Adicionar imagem da galeria",
+  "addImageFromGallery": "Adicionar imagens da galeria",
   "addLinkLower": "Adicionar link",
   "toggleCheckboxes": "Alternar para Caixas de verificação",
   "remoteStorage": "Armazenamento remoto",
@@ -17,12 +17,29 @@
   "create": "Criar",
   "createNewFolder": "Criar nova pasta",
   "settings": "Definições",
+  "generalTitle": "Geral",
+  "generalTitleSubtitle": "Idioma, datas e lixeira",
+  "syncTitleSubtitle": "Armazenamento remoto e registo",
+  "appearanceTitle": "Aparência",
+  "appearanceTitleSubtitle": "Tema e transparência do widget",
+  "editorTitle": "Editor e notas",
+  "editorTitleSubtitle": "Editor, imagens e limpeza",
+  "dateFormat": "Formato de data",
+  "dateFormatSubtitle": "Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.",
+  "timeFormat": "Formato de hora",
+  "timeFormatSubtitle": "Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.",
+  "formatAutomatic": "Automático",
+  "dateDayMonthYear": "DD/MM/AAAA",
+  "dateMonthDayYear": "MM/DD/AAAA",
+  "dateYearMonthDay": "AAAA-MM-DD",
+  "time24h": "24 horas",
+  "time12h": "12 horas",
   "disableSync": "Desativar sincronização",
   "kdriveDrive": "Drive kDrive",
   "delete": "Eliminar",
   "deletePermanently": "Eliminar definitivamente",
   "deleteNote": "Eliminar nota",
-  "deletePermanently2": "Eliminar permanentemente",
+  "cannotBeUndone": "Esta ação não pode ser anulada.",
   "encryptNotes": "Encriptar notas",
   "send": "Enviar",
   "sendFeedback": "Enviar feedback",
@@ -55,6 +72,25 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "syncCompletedDeleted": "Sincronização concluída: {count} nota(s) apagada(s).",
+  "syncCompletedMixed": "Sincronização concluída: {synced} sincronizada(s), {deleted} apagada(s).",
+  "@syncCompletedDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncCompletedMixed": {
+    "placeholders": {
+      "synced": {
+        "type": "String"
+      },
+      "deleted": {
+        "type": "String"
       }
     }
   },
@@ -95,9 +131,7 @@
   "emptyFolder": "Pasta vazia",
   "trashIsEmpty": "A lixeira está vazia.",
   "language": "IDIOMA",
-  "appearance": "APARÊNCIA",
-  "syncSection": "SINCRONIZAÇÃO",
-  "reportProblem": "REPORTAR PROBLEMA",
+  "reportProblem": "REPORTAR",
   "about": "SOBRE",
   "noArchivedNotes": "Nenhuma nota arquivada.",
   "noteRemovedFromArchive": "Nota retirada do arquivo",
@@ -112,12 +146,16 @@
   "remoteOverwriteBody": "Este dispositivo nunca leu {count} nota(s) na pasta de destino. Substituí-las envia a versão deste dispositivo por cima dessas cópias; no kDrive as versões anteriores ficam no histórico do ficheiro. Se as cópias remotas estiverem encriptadas, o kMemo pede primeiro a passphrase e continua a enviar encriptado.",
   "remoteOverwriteConfirm": "Substituir",
   "syncPhaseReading": "A ler as notas",
+  "syncPhasePublishingDeletions": "A publicar eliminações",
   "syncPhaseUploading": "A enviar as notas",
+  "syncPhaseReceivingImages": "A receber as imagens",
+  "syncPhaseSendingImages": "A enviar as imagens",
   "syncUndecryptableNotes": "Há notas que não foi possível decifrar ({count}). Verifica a passphrase nas definições de sincronização.",
+  "syncNewerVersionNotes": "Há {count} nota(s) criadas por uma versão mais recente do kMemo. Atualiza a aplicação para as sincronizar.",
   "secretStoreUnavailable": "Não foi possível guardar a palavra-passe no gestor de segredos do sistema. Desbloqueia o gnome-keyring ou o KWallet e tenta outra vez.",
   "syncBlockedNoPassphrase": "A sincronização está bloqueada: a cifra está ativa mas falta a passphrase. As notas novas ficam só neste dispositivo.",
   "syncLog": "Registo de sincronização",
-  "syncLogSubtitle": "Copia o que o sync decidiu (sem conteúdo das notas).",
+  "syncLogSubtitle": "Copia o registo da sincronização, sem o conteúdo das notas.",
   "syncLogEmpty": "O registo ainda está vazio. Faz uma sincronização primeiro.",
   "@remoteOverwritePending": {
     "placeholders": {
@@ -140,12 +178,52 @@
       }
     }
   },
-  "reportBugSubtitle": "Reporte um bug, sugira uma funcionalidade, ou deixe um comentário",
+  "@syncNewerVersionNotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportBugSubtitle": "Reporte um bug, sugira uma funcionalidade ou deixe um comentário",
   "sharedNote": "Nota partilhada",
   "copiedToClipboard": "Copiado para a área de transferência",
-  "colorsTab": "Cores (16)",
-  "imagesTab": "Imagens (16)",
+  "colorsTab": "Cores",
+  "imagesTab": "Imagens",
   "noteSentToTrash": "Nota enviada para a lixeira",
+  "trashRetention": "Eliminação automática",
+  "trashRetentionSubtitle": "As notas na lixeira são eliminadas definitivamente depois do tempo escolhido.",
+  "trashRetentionNever": "Nunca",
+  "trashRetentionWeek": "7 dias",
+  "trashRetentionMonth": "30 dias",
+  "trashRetentionQuarter": "90 dias",
+  "noteSentToTrashAutoDelete": "Nota enviada para a lixeira. É eliminada em {days} dias.",
+  "notesSentToTrashAutoDelete": "{count} notas enviadas para a lixeira. São eliminadas em {days} dias.",
+  "trashAutoDeleteHint": "As notas na lixeira são eliminadas automaticamente após {days} dias.",
+  "@noteSentToTrashAutoDelete": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "@notesSentToTrashAutoDelete": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "@trashAutoDeleteHint": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "notesArchivedCount": "{count} notas arquivadas",
   "@notesArchivedCount": {
     "placeholders": {
@@ -302,14 +380,6 @@
     }
   },
   "restore": "Restaurar",
-  "imageAttachmentsCount": "Anexos de imagem ({count})",
-  "@imageAttachmentsCount": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
   "updatedOn": "Atualizado: {date}",
   "@updatedOn": {
     "placeholders": {
@@ -355,14 +425,15 @@
   },
   "widgetUntitled": "Sem título",
   "widgetEmptyNote": "Nota vazia",
+  "widgetMore": "Ver mais",
   "emptyNoteRejected": "Nota vazia rejeitada",
   "languageSetting": "Idioma",
   "system": "Sistema",
   "editor": "EDITOR",
   "autoWrapLines": "Quebra de linha automática",
-  "autoWrapLinesSubtitle": "Quebra linhas longas em títulos e itens de lista.",
+  "autoWrapLinesSubtitle": "Desligada, cada linha fica numa só e desliza na horizontal.",
   "strikethroughChecked": "Rasurar texto de itens marcados",
-  "strikethroughCheckedSubtitle": "Aplica tachado aos itens de lista marcados como concluídos.",
+  "strikethroughCheckedSubtitle": "Aplica-se aos itens marcados como concluídos.",
   "previewLink": "Pré-visualizar",
   "linkCopied": "Link copiado",
   "linkPreviewRemoved": "Pré-visualização removida",
@@ -371,7 +442,6 @@
   "removePreview": "Remover",
   "openLinkShort": "Abrir",
   "editLink": "Editar",
-  "kdriveNotConfigured": "kDrive não está configurado",
   "copiedToKdrive": "Copiado para o kDrive",
   "copyToKdriveFailed": "Falha ao copiar para o kDrive",
   "copyToCloud": "Copiar para a nuvem",
@@ -383,6 +453,14 @@
   "cloudNotConfigured": "Nenhum armazenamento remoto está configurado",
   "docxNotEncrypted": "O ficheiro .docx não é cifrado.",
   "checkForUpdates": "Verificar atualizações",
+  "currentVersion": "Versão atual: {version}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "upToDateMessage": "Está a usar a versão mais recente ({version}).",
   "@upToDateMessage": {
     "placeholders": {
@@ -409,7 +487,7 @@
   "updateCheckFailed": "Não foi possível verificar atualizações",
   "releaseNotes": "Notas da release",
   "showLinkPreviews": "Mostrar pré-visualizações de links",
-  "showLinkPreviewsSubtitle": "Mostra cartões de pré-visualização para links nas notas",
+  "showLinkPreviewsSubtitle": "Os cartões só são obtidos quando pedes a pré-visualização de um link.",
   "enableEncryptionTitle": "Ativar encriptação",
   "enableEncryptionMessage": "As notas locais serão encriptadas com a nova passphrase e reenviadas, substituindo as cópias remotas. As notas remotas serão descarregadas e desencriptadas.",
   "disableEncryptionTitle": "Desativar encriptação",
@@ -462,8 +540,17 @@
   "webdavPassword": "Palavra-passe",
   "webdavPasswordKeepHint": "Deixe vazio para manter a palavra-passe guardada",
   "webdavFolderLabel": "Pasta de destino",
+  "webdavFolderHint": "Caminho dentro do servidor, escolhido por ti. Exemplo: kmemo/notes.",
   "webdavTestConnection": "Testar ligação",
   "webdavConnectionOk": "Ligação estabelecida",
+  "webdavConnectionTimeout": "O servidor não respondeu em {seconds} segundos. Confirma o endereço, a porta e se o serviço está acessível.",
+  "@webdavConnectionTimeout": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "webdavConnectionFailed": "Não foi possível ligar: {error}",
   "@webdavConnectionFailed": {
     "placeholders": {
@@ -474,7 +561,7 @@
   },
   "webdavConfigurationSaved": "Configuração guardada",
   "webdavRemoveConfiguration": "Remover configuração",
-  "webdavMissingFields": "Preencha o URL, o utilizador e a palavra-passe.",
+  "webdavMissingFields": "Preenche a URL, o utilizador, a palavra-passe e a pasta de destino.",
   "save": "Guardar",
   "dangerZone": "ZONA DE PERIGO",
   "deleteAllNotes": "Eliminar todas as notas",
@@ -490,5 +577,46 @@
   "deleteAllDataConfirmAction": "Eliminar tudo",
   "allDataDeleted": "Dados da aplicação eliminados.",
   "showLastSyncHint": "Mostrar a última sincronização ao puxar",
-  "showLastSyncHintSubtitle": "Mostra a data e hora da última sincronização quando puxa a lista para baixo."
+  "showLastSyncHintSubtitle": "Aparece enquanto puxas a lista e desaparece ao largar.",
+  "images": "IMAGENS",
+  "imageMaxSize": "Tamanho máximo das imagens",
+  "imageMaxSizeSubtitle": "As imagens maiores são reduzidas antes de serem anexadas.",
+  "imageResizeMode": "Reduzir imagens grandes",
+  "imageResizeModeSubtitle": "Redimensionar imagens grandes antes de as adicionar às notas, reduzindo o tamanho dos ficheiros armazenados.",
+  "imageResizeAsk": "Perguntar",
+  "imageResizeAlways": "Reduzir",
+  "imageResizeNever": "Nunca",
+  "imageOrphanRetention": "Apagar imagens não usadas",
+  "imageOrphanRetentionSubtitle": "As imagens que nenhuma nota usa são apagadas do servidor depois deste prazo, no fim de uma sincronização completa.",
+  "imageOrphanRetentionNever": "Nunca",
+  "imageOrphanRetentionDay": "24 horas",
+  "imageOrphanRetentionWeek": "7 dias",
+  "imageOrphanRetentionMonth": "30 dias",
+  "imageCleanupNow": "Limpar imagens não usadas agora",
+  "imageCleanupNowSubtitle": "Apaga já as imagens que nenhuma nota usa, sem esperar pelo prazo.",
+  "imageCleanupConfirmTitle": "Limpar imagens não usadas?",
+  "imageCleanupConfirmBody": "As imagens que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.",
+  "imageCleanupDone": "Imagens apagadas: {count}.",
+  "@imageCleanupDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "imageCleanupNothing": "Não há imagens para apagar.",
+  "imageCleanupBlocked": "Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar imagens.",
+  "resizeImageTitle": "Imagem grande",
+  "resizeImageBody": "Está prestes a anexar uma imagem grande ({width}x{height} pixels). Quer reduzi-la para {max} pixels antes de anexar?",
+  "resizeImagesTitle": "Imagens grandes",
+  "resizeImagesBody": "Está prestes a anexar {count} imagens grandes. Quer reduzi-las todas para {max} pixels antes de anexar?",
+  "imagesAttachFailed": "Não foi possível anexar {count} imagens.",
+  "@resizeImageBody": {"placeholders": {"width": {"type": "String"}, "height": {"type": "String"}, "max": {"type": "String"}}},
+  "@resizeImagesBody": {"placeholders": {"count": {"type": "String"}, "max": {"type": "String"}}},
+  "@imagesAttachFailed": {"placeholders": {"count": {"type": "String"}}},
+  "resizeImageConfirm": "Reduzir",
+  "resizeImageKeep": "Manter original",
+  "imageAttachFailed": "Não foi possível anexar a imagem.",
+  "imageUnsupported": "Formato de imagem não suportado.",
+  "imageTooLarge": "Imagem demasiado grande."
 }

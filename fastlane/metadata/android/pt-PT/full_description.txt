@@ -5,12 +5,15 @@ As notas são compostas por blocos de texto e listas de verificação independen
 Funcionalidades:
 - Editor por blocos com blocos de texto e de lista de verificação.
 - Temas claro, escuro e do sistema, com cores personalizadas por nota.
-- Arquivo e lixo, com restauro e eliminação permanente.
-- Widget de ecrã principal (Android) com as notas mais recentes, fixas primeiro.
+- Arquivo e lixo, com restauro e eliminação permanente. As notas deixadas na lixeira são eliminadas definitivamente ao fim de 7, 30 ou 90 dias, ou nunca, como escolheres.
+- Imagens nas notas: anexa uma ou várias da câmara ou da galeria, e aparecem no cartão da home e no widget Android. Viajam com a nota e são encriptadas como ela. As imagens sem uso podem ser limpas ao fim do tempo que escolheres.
+- Partilha fotos de outra app diretamente para uma nota nova.
+- Widget de ecrã principal (Android) com as notas mais recentes, fixas primeiro, e a faixa de imagens no topo.
+- Formatos de data e hora que seguem o idioma, ou uma ordem fixa e 24 ou 12 horas.
 - Sincronização remota opcional com o kDrive (Infomaniak) ou qualquer servidor WebDAV, incluindo um servidor próprio. Usam o mesmo formato e só um backend fica configurado de cada vez.
 - Encriptação AES-256 opcional no cliente. Com a encriptação ativa, as notas nunca são enviadas em texto simples.
 - Pré-visualizações de links (Open Graph) apenas quando as pedes; nada é obtido automaticamente.
-- Exportação para .docx e partilha de notas pela folha de partilha do sistema.
+- Exportação para .docx e partilha de notas pela folha de partilha do sistema, com as imagens incluídas.
 - Seis idiomas: português, inglês, francês, alemão, italiano e espanhol.
 - Sem telemetria e sem publicidade.
 

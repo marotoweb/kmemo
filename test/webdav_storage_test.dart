@@ -1,5 +1,6 @@
 // test/webdav_storage_test.dart
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -17,6 +18,7 @@ class _FakeServer {
   final Map<String, List<int>> files = {};
   final Set<String> collections = {};
   final List<String> requests = [];
+
   /// When non-zero, every PUT fails with this status (folder/permission tests).
   int putStatus = 0;
   bool requireAuth = true;
@@ -117,9 +119,7 @@ Future<WebDAVStorage> _configured(
   bool encryption = false,
   String? passphrase,
 }) async {
-  final storage = WebDAVStorage(
-    client: MockClient(server.handle),
-  );
+  final storage = WebDAVStorage(client: MockClient(server.handle));
   await storage.configure(
     baseUrl: 'https://cloud.example.com/dav/',
     username: server.user,
@@ -245,7 +245,8 @@ void main() {
     );
 
     final body = utf8.decode(
-      server.files['/dav/kmemo/notes/11111111-1111-1111-1111-111111111111.json']!,
+      server
+          .files['/dav/kmemo/notes/11111111-1111-1111-1111-111111111111.json']!,
     );
     final payload = jsonDecode(body) as Map<String, dynamic>;
     expect((payload['memo'] as Map)['title'], 'Shopping list');
@@ -253,23 +254,25 @@ void main() {
     expect((payload['blocks'] as List).first['type'], 'checklist');
   });
 
-  test('listRemoteMemos parses PROPFIND and ignores folders and other files',
-      () async {
-    final server = _FakeServer();
-    final storage = await _configured(server);
-    await storage.uploadMemo(_memo(), _blocks());
-    server.files['/dav/kmemo/notes/readme.txt'] = utf8.encode('not a note');
+  test(
+    'listRemoteMemos parses PROPFIND and ignores folders and other files',
+    () async {
+      final server = _FakeServer();
+      final storage = await _configured(server);
+      await storage.uploadMemo(_memo(), _blocks());
+      server.files['/dav/kmemo/notes/readme.txt'] = utf8.encode('not a note');
 
-    final notes = await storage.listRemoteMemos();
+      final notes = await storage.listRemoteMemos();
 
-    expect(notes, hasLength(1));
-    expect(notes.single.name, '11111111-1111-1111-1111-111111111111.json');
-    expect(
-      notes.single.remoteFileId,
-      'kmemo/notes/11111111-1111-1111-1111-111111111111.json',
-    );
-    expect(notes.single.updatedAt.year, 2015);
-  });
+      expect(notes, hasLength(1));
+      expect(notes.single.name, '11111111-1111-1111-1111-111111111111.json');
+      expect(
+        notes.single.remoteFileId,
+        'kmemo/notes/11111111-1111-1111-1111-111111111111.json',
+      );
+      expect(notes.single.updatedAt.year, 2015);
+    },
+  );
 
   test('download returns the note and its blocks', () async {
     final server = _FakeServer();
@@ -307,10 +310,7 @@ void main() {
       );
 
       expect(remoteId, 'kmemo/notes/Reuniao.docx');
-      expect(
-        server.requests,
-        contains('PUT /dav/kmemo/notes/Reuniao.docx'),
-      );
+      expect(server.requests, contains('PUT /dav/kmemo/notes/Reuniao.docx'));
       expect(
         utf8.decode(server.files['/dav/kmemo/notes/Reuniao.docx']!),
         'docx-bytes',
@@ -338,9 +338,11 @@ void main() {
     });
 
     test('returns null when the backend is not configured', () async {
-      final storage = WebDAVStorage(client: MockClient((_) async {
-        fail('no request expected');
-      }));
+      final storage = WebDAVStorage(
+        client: MockClient((_) async {
+          fail('no request expected');
+        }),
+      );
 
       expect(
         await storage.uploadFile(fileName: 'x.docx', bytes: const [1, 2, 3]),
@@ -387,7 +389,8 @@ void main() {
 
     final id = await storage.uploadMemo(_memo(), _blocks());
     final raw = utf8.decode(
-      server.files['/dav/kmemo/notes/11111111-1111-1111-1111-111111111111.json']!,
+      server
+          .files['/dav/kmemo/notes/11111111-1111-1111-1111-111111111111.json']!,
     );
 
     expect(raw, isNot(contains('Shopping list')));
@@ -397,30 +400,32 @@ void main() {
     expect(downloaded!.memo.title, 'Shopping list');
   });
 
-  test('wrong passphrase fails to decrypt instead of returning garbage',
-      () async {
-    final server = _FakeServer();
-    final writer = await _configured(
-      server,
-      encryption: true,
-      passphrase: 'first passphrase',
-    );
-    final id = await writer.uploadMemo(_memo(), _blocks());
+  test(
+    'wrong passphrase fails to decrypt instead of returning garbage',
+    () async {
+      final server = _FakeServer();
+      final writer = await _configured(
+        server,
+        encryption: true,
+        passphrase: 'first passphrase',
+      );
+      final id = await writer.uploadMemo(_memo(), _blocks());
 
-    final read = WebDAVStorage(client: MockClient(server.handle));
-    await read.configure(
-      baseUrl: 'https://cloud.example.com/dav/',
-      username: server.user,
-      password: server.password,
-      folder: 'kmemo/notes',
-      encryptionEnabled: true,
-    );
-    // The configuration loaded the right passphrase; force a wrong one, as a
-    // user typing a different passphrase would.
-    EncryptionService.instance.enable('another passphrase');
+      final read = WebDAVStorage(client: MockClient(server.handle));
+      await read.configure(
+        baseUrl: 'https://cloud.example.com/dav/',
+        username: server.user,
+        password: server.password,
+        folder: 'kmemo/notes',
+        encryptionEnabled: true,
+      );
+      // The configuration loaded the right passphrase; force a wrong one, as a
+      // user typing a different passphrase would.
+      EncryptionService.instance.enable('another passphrase');
 
-    expect(await read.downloadMemo(id!), isNull);
-  });
+      expect(await read.downloadMemo(id!), isNull);
+    },
+  );
 
   test('testConnectionWith reports bad credentials without saving', () async {
     final server = _FakeServer();
@@ -440,5 +445,104 @@ void main() {
       username: server.user,
       password: server.password,
     );
+  });
+
+  test('the destination folder has no default', () async {
+    // A silent default wrote a new note library into a folder nobody chose.
+    final storage = WebDAVStorage(
+      client: MockClient((_) async => http.Response('', 200)),
+    );
+    expect(storage.folder, isEmpty);
+
+    await expectLater(
+      storage.configure(
+        baseUrl: 'https://cloud.example.com/dav/',
+        username: 'maria',
+        password: 'secret',
+        folder: '   ',
+        encryptionEnabled: false,
+      ),
+      throwsArgumentError,
+    );
+    expect(storage.folder, isEmpty);
+    expect(storage.isConfigured, isFalse);
+  });
+
+  group('request timeout', () {
+    test('a server that never answers fails with a clear error', () async {
+      // A blocked or closed port swallows the connection instead of refusing
+      // it: without a limit the call waits for the system timeout.
+      final storage = WebDAVStorage(
+        client: MockClient((_) => Completer<http.Response>().future),
+        requestTimeout: const Duration(milliseconds: 100),
+      );
+      await storage.configure(
+        baseUrl: 'https://silent.example.com/',
+        username: 'maria',
+        password: 'secret',
+        folder: 'kmemo/notes',
+        encryptionEnabled: false,
+      );
+
+      await expectLater(
+        storage.testConnectionWith(
+          baseUrl: 'https://silent.example.com/',
+          username: 'maria',
+          password: 'secret',
+        ),
+        throwsA(
+          isA<RemoteTimeoutException>().having(
+            (e) => e.timeout,
+            'timeout',
+            const Duration(milliseconds: 100),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('attachments', () {
+    test(
+      'are written under the notes folder and can be listed and removed',
+      () async {
+        final server = _FakeServer();
+        final storage = await _configured(server);
+
+        final remoteId = await storage.uploadAttachment('photo-1', [1, 2, 3]);
+        const file = '/dav/kmemo/notes/attachments/photo-1.kmi';
+        expect(remoteId, 'kmemo/notes/attachments/photo-1.kmi');
+        expect(server.files[file], [1, 2, 3]);
+        // The subfolder is created inside the notes folder, so the notes listing
+        // still sees a single ignored entry.
+        expect(
+          server.collections.any((c) => c.endsWith('kmemo/notes/attachments/')),
+          isTrue,
+        );
+
+        final listed = await storage.listRemoteAttachments();
+        expect(listed.single.name, 'photo-1.kmi');
+        expect(await storage.downloadAttachment('photo-1'), [1, 2, 3]);
+
+        await storage.deleteAttachment(listed.single.remoteFileId);
+        expect(server.files.containsKey(file), isFalse);
+        expect(await storage.listRemoteAttachments(), isEmpty);
+      },
+    );
+
+    test('a missing attachment answers 404, not a generic failure', () async {
+      final server = _FakeServer();
+      final storage = await _configured(server);
+
+      await expectLater(
+        storage.downloadAttachment('nope'),
+        throwsA(
+          isA<RemoteHttpException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            404,
+          ),
+        ),
+      );
+    });
   });
 }

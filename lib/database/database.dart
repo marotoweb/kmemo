@@ -7,6 +7,8 @@ import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
+import '../models/attachment_paths.dart';
+
 part 'database.g.dart';
 
 class Memos extends Table {
@@ -27,6 +29,17 @@ class Memos extends Table {
   DateTimeColumn get remoteUpdatedAt => dateTime().nullable()();
   DateTimeColumn get remoteRevision => dateTime().nullable()();
 
+  // Compatibility with a newer kMemo.
+  //
+  // `remoteSchema` is the version of the payload format the remote copy was
+  // written with (null or 0 for a client that predates the marker), and
+  // `remoteExtras` keeps the parts of that payload this build does not know:
+  // unknown fields and unknown block types. Both are local-only and never
+  // serialised as such; the extras are merged back when the note is written
+  // again, so a field added by a newer version is not dropped by this one.
+  IntColumn get remoteSchema => integer().nullable()();
+  TextColumn get remoteExtras => text().nullable()();
+
   // Visual customization and local attachments
   IntColumn get colorIndex => integer().withDefault(const Constant(0))();
   IntColumn get bgImageIndex => integer().withDefault(const Constant(-1))();
@@ -34,9 +47,25 @@ class Memos extends Table {
   TextColumn get audioAttachments => text().withDefault(const Constant('[]'))();
   TextColumn get linkAttachments => text().withDefault(const Constant('[]'))();
 
+  /// URLs whose link preview card the user removed on this note.
+  ///
+  /// It travels in the note payload: removing a card is a decision about the
+  /// note, not about the device that made it. The preview metadata itself
+  /// stays a local cache and is never synced.
+  TextColumn get removedLinkPreviews => text().nullable()();
+
   // Archive control and logical deletion
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+
+  /// When this device learned that the note is in the trash.
+  ///
+  /// Local only, never part of the remote payload: each device starts its own
+  /// countdown when it sees the note in the trash, and the automatic cleanup
+  /// reads it to decide when the note is deleted for good. It is set when the
+  /// note is moved to the trash, cleared when it is restored, and left
+  /// untouched by a local edit.
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   // Home ordering: pinned notes always come first; sortIndex is the manual
   // position used by the "custom order" sort mode (local to the device).
@@ -122,7 +151,53 @@ class SyncTombstones extends Table {
   Set<Column> get primaryKey => {uuid};
 }
 
-@DriftDatabase(tables: [Memos, Blocks, SyncTombstones])
+/// Attachment files this device knows about.
+///
+/// An image is stored as a file next to the database and as a path inside the
+/// note's `imageAttachments` list, but the note payload is not enough to sync
+/// it: the binary needs its own upload state. One row per attachment file, not
+/// per note, because a duplicate or a conflict copy shares the same file.
+///
+/// There is deliberately no foreign key to [Memos]: the row has to outlive the
+/// note (a permanently deleted note keeps its images until the reference
+/// sweep is sure no other device still uses them), and the same id is shared by
+/// several notes.
+class AttachmentSync extends Table {
+  /// File name without the extension, shared by every note that uses the file.
+  TextColumn get attachmentId => text()();
+
+  /// Note the file was imported for. Informational: the real references are
+  /// read from every note's `imageAttachments` list.
+  TextColumn get memoUuid => text()();
+
+  /// Path relative to the app support folder, as stored in the note.
+  TextColumn get relativePath => text()();
+
+  /// Remote id of the uploaded file (a path on WebDAV, a file id on kDrive).
+  /// Null until this device uploads it, and for a file it only downloaded.
+  TextColumn get remoteFileId => text().nullable()();
+
+  /// Whether the remote copy matches the current file and encryption setting.
+  BoolColumn get isUploaded => boolean().withDefault(const Constant(false))();
+
+  /// Whether the remote copy was written encrypted. A different value from the
+  /// backend's current setting is what makes the file be uploaded again, the
+  /// same rule the note payload follows.
+  BoolColumn get isEncrypted => boolean().withDefault(const Constant(false))();
+
+  /// First sync cycle that found no note referencing the file.
+  ///
+  /// The reference set is only what this device can see, so a file is not
+  /// deleted at the first sighting: it waits for the configured delay, which
+  /// covers a device that still holds a note using it. Cleared as soon as a
+  /// note references the file again.
+  DateTimeColumn get firstUnreferencedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {attachmentId};
+}
+
+@DriftDatabase(tables: [Memos, Blocks, SyncTombstones, AttachmentSync])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -132,8 +207,13 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   // v6 adds the remote sync bookkeeping columns; v7 adds the tombstones that
-  // make a permanent deletion propagate to the other devices.
-  int get schemaVersion => 7;
+  // make a permanent deletion propagate to the other devices; v8 adds the
+  // attachment rows that let the image files sync and be swept; v9 adds the
+  // payload schema and the unknown parts of the remote payload, so a note
+  // written by a newer kMemo keeps what this build cannot read; v10 adds the
+  // removed link previews, which now travel with the note; v11 adds the moment
+  // a note entered the trash, which drives the automatic cleanup.
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -158,6 +238,27 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await m.createTable(syncTombstones);
+      }
+      if (from < 8) {
+        await m.createTable(attachmentSync);
+      }
+      if (from < 9) {
+        await m.addColumn(memos, memos.remoteSchema);
+        await m.addColumn(memos, memos.remoteExtras);
+      }
+      if (from < 10) {
+        await m.addColumn(memos, memos.removedLinkPreviews);
+      }
+      if (from < 11) {
+        await m.addColumn(memos, memos.deletedAt);
+        // The notes already in the trash start their countdown now. Seeding it
+        // from their last edit would delete on the first start after the
+        // upgrade notes the user had never been warned about.
+        final seconds = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+        await customStatement(
+          'UPDATE memos SET deleted_at = ? WHERE is_deleted = 1',
+          [seconds],
+        );
       }
       if (from < 6) {
         await m.addColumn(memos, memos.remoteUpdatedAt);
@@ -225,7 +326,20 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     await transaction(() async {
       if (writeSyncBookkeeping) {
-        await into(memos).insert(memo, mode: InsertMode.insertOrReplace);
+        // `deletedAt` is local, so a payload never carries it. A note that
+        // arrives flagged as deleted starts its countdown here; one already
+        // stored keeps the moment it entered this device's trash.
+        var row = memo;
+        if (memo.isDeleted) {
+          final stored =
+              await (select(memos)
+                    ..where((t) => t.uuid.equals(memo.uuid)))
+                  .getSingleOrNull();
+          row = memo.copyWith(
+            deletedAt: Value(stored?.deletedAt ?? DateTime.now().toUtc()),
+          );
+        }
+        await into(memos).insert(row, mode: InsertMode.insertOrReplace);
       } else {
         await saveMemoRow(memo);
       }
@@ -281,20 +395,48 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Applies a change to a synced field of a note.
+  ///
+  /// [changes] carries the columns the action owns; this method adds
+  /// `is_synced = 0` and a timestamp **strictly later** than the stored one.
+  /// Drift stores the timestamp in seconds and the merge compares it at second
+  /// precision, so a flag changed in the same second as the previous update
+  /// would look unchanged to the other device. Moving to the next second keeps
+  /// every change visible, and doing it against the stored value (not a stale
+  /// in-memory copy) also makes the action work for a note the provider has
+  /// not loaded yet.
+  Future<void> updateMemoState(String memoUuid, MemosCompanion changes) async {
+    await transaction(() async {
+      final row = await (select(
+        memos,
+      )..where((t) => t.uuid.equals(memoUuid))).getSingleOrNull();
+      if (row == null) return;
+      final now = DateTime.now().toUtc();
+      final next = now.isAfter(row.updatedAt)
+          ? now
+          : row.updatedAt.add(const Duration(seconds: 1));
+      await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
+        changes.copyWith(isSynced: const Value(false), updatedAt: Value(next)),
+      );
+    });
+  }
+
   /// Archives or unarchives a note.
   ///
   /// The archive flag is part of the remote payload, so the note is marked as
-  /// not synced and `updatedAt` is refreshed. The timestamp is what tells the
-  /// other device that this payload changed: without it the note would be
-  /// uploaded with the old timestamp, the other side would compare it with the
-  /// one it recorded, answer "nothing to do" and keep the note where it was.
-  Future<void> updateMemoArchiveStatus(String memoUuid, bool archived) async {
-    await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
-      MemosCompanion(
-        isArchived: Value(archived),
-        isSynced: const Value(false),
-        updatedAt: Value(DateTime.now().toUtc()),
-      ),
+  /// not synced and `updatedAt` is refreshed (see [updateMemoState]).
+  Future<void> updateMemoArchiveStatus(String memoUuid, bool archived) {
+    return updateMemoState(
+      memoUuid,
+      MemosCompanion(isArchived: Value(archived)),
+    );
+  }
+
+  /// Stores the link previews the user removed on [memoUuid].
+  Future<void> updateMemoRemovedLinkPreviews(String memoUuid, String json) {
+    return updateMemoState(
+      memoUuid,
+      MemosCompanion(removedLinkPreviews: Value(json)),
     );
   }
 
@@ -309,8 +451,12 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Tombstones are kept: they describe deletions this device still has to
   /// publish, and they are not notes. The remote copies are not touched.
+  ///
+  /// Attachment rows go with the notes: the action also empties the attachments
+  /// folder, so a row would point at a file that no longer exists.
   Future<void> wipeNotes() async {
     await transaction(() async {
+      await delete(attachmentSync).go();
       await delete(blocks).go();
       await delete(memos).go();
     });
@@ -323,6 +469,7 @@ class AppDatabase extends _$AppDatabase {
   /// told that notes already synced stay on the server.
   Future<void> wipeAllData() async {
     await transaction(() async {
+      await delete(attachmentSync).go();
       await delete(syncTombstones).go();
       await delete(blocks).go();
       await delete(memos).go();
@@ -349,6 +496,126 @@ class AppDatabase extends _$AppDatabase {
         isUploaded: Value(isUploaded),
       ),
     );
+  }
+
+  // ---------------------------------------------------------------------
+  // Attachments
+  // ---------------------------------------------------------------------
+
+  /// Every attachment row, read by the sync and by the reference sweep.
+  Future<List<AttachmentSyncData>> getAttachmentRows() =>
+      select(attachmentSync).get();
+
+  /// Inserts a row for an attachment that is not known yet.
+  ///
+  /// Called at startup for every path the notes already store, so an image
+  /// imported before this table existed is uploaded once instead of looking
+  /// like an orphan to the sweep.
+  Future<void> insertAttachmentRowIfMissing({
+    required String attachmentId,
+    required String memoUuid,
+    required String relativePath,
+  }) {
+    return into(attachmentSync).insert(
+      AttachmentSyncCompanion.insert(
+        attachmentId: attachmentId,
+        memoUuid: memoUuid,
+        relativePath: relativePath,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  /// Records that the remote copy now matches the local file.
+  ///
+  /// [remoteFileId] is left untouched when it is null, which is the case for a
+  /// file this device only downloaded.
+  Future<void> markAttachmentUploaded(
+    String attachmentId, {
+    String? remoteFileId,
+    required bool encrypted,
+  }) async {
+    await (update(
+      attachmentSync,
+    )..where((t) => t.attachmentId.equals(attachmentId))).write(
+      AttachmentSyncCompanion(
+        isUploaded: const Value(true),
+        isEncrypted: Value(encrypted),
+        remoteFileId: remoteFileId == null
+            ? const Value.absent()
+            : Value(remoteFileId),
+      ),
+    );
+  }
+
+  /// Marks one attachment as not uploaded, so the next pass writes it again.
+  ///
+  /// Used when the server no longer holds the file although this device
+  /// recorded it as published: another device removed it (the sweep), and the
+  /// note that still references it would otherwise point at nothing.
+  Future<void> markAttachmentForUpload(String attachmentId) async {
+    await (update(attachmentSync)
+          ..where((t) => t.attachmentId.equals(attachmentId)))
+        .write(const AttachmentSyncCompanion(isUploaded: Value(false)));
+  }
+
+  /// Marks every attachment as not uploaded, so the next cycle writes them all
+  /// to the current backend with its current encryption setting.
+  Future<void> markAllAttachmentsForUpload() async {
+    await update(
+      attachmentSync,
+    ).write(const AttachmentSyncCompanion(isUploaded: Value(false)));
+  }
+
+  /// Marks as not uploaded the attachments whose remote copy was written with a
+  /// different encryption setting from [encrypted].
+  ///
+  /// Same rule as the note payload: enabling the passphrase must replace the
+  /// plain-text copies on the server, and disabling it rewrites them plain.
+  Future<void> markAttachmentsWithDifferentEncryption(bool encrypted) async {
+    await (update(attachmentSync)
+          ..where((t) => t.isEncrypted.equals(!encrypted)))
+        .write(const AttachmentSyncCompanion(isUploaded: Value(false)));
+  }
+
+  /// Sets or clears the first sync cycle that found no note using the file.
+  Future<void> setAttachmentUnreferencedAt(
+    String attachmentId,
+    DateTime? value,
+  ) async {
+    await (update(attachmentSync)
+          ..where((t) => t.attachmentId.equals(attachmentId)))
+        .write(AttachmentSyncCompanion(firstUnreferencedAt: Value(value)));
+  }
+
+  Future<void> deleteAttachmentRow(String attachmentId) async {
+    await (delete(
+      attachmentSync,
+    )..where((t) => t.attachmentId.equals(attachmentId))).go();
+  }
+
+  /// Creates the missing attachment rows from the paths the notes already store.
+  ///
+  /// Idempotent: it only inserts what is not known yet, so it is safe to run on
+  /// every start.
+  Future<void> backfillAttachmentRows() async {
+    final known = (await select(
+      attachmentSync,
+    ).get()).map((row) => row.attachmentId).toSet();
+    final withImages = await (select(
+      memos,
+    )..where((t) => t.imageAttachments.equals('[]').not())).get();
+    for (final memo in withImages) {
+      for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+        final id = attachmentIdFromPath(path);
+        if (id.isEmpty || !known.add(id)) continue;
+        await insertAttachmentRowIfMissing(
+          attachmentId: id,
+          memoUuid: memo.uuid,
+          relativePath: path,
+        );
+      }
+    }
   }
 }
 

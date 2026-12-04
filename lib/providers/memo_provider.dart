@@ -1,10 +1,15 @@
 // lib/providers/memo_provider.dart
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:uuid/uuid.dart';
 import '../database/database.dart';
+import '../models/attachment_paths.dart';
 import '../models/home_sort.dart';
+import '../services/image_attachment_service.dart';
+import '../services/memo_serialization.dart';
 import '../services/storage_repository.dart';
 import '../services/sync_merge.dart';
 import '../services/encryption_service.dart';
@@ -12,6 +17,8 @@ import '../services/widget_service.dart';
 import '../services/sync_debug_log.dart';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'theme_provider.dart'
+    show kImageOrphanRetentionDaysKey, kTrashRetentionDaysKey, kTrashRetentionDefaultDays;
 
 class MemoProvider extends ChangeNotifier {
   final AppDatabase _db;
@@ -54,7 +61,15 @@ class MemoProvider extends ChangeNotifier {
   bool _sortAscending = false;
 
   /// Number of notes uploaded or downloaded during the last sync.
+  ///
+  /// A note deleted because another device published its tombstone is not
+  /// counted here: it is not a note that arrived, it is one that left, and the
+  /// report says so with [lastSyncDeletedCount].
   int lastSyncNoteCount = 0;
+
+  /// Number of local notes deleted during the last sync because another device
+  /// published their tombstone.
+  int lastSyncDeletedCount = 0;
 
   /// Remote notes the last sync could not read (missing passphrase, wrong
   /// passphrase or a corrupted file).
@@ -73,13 +88,55 @@ class MemoProvider extends ChangeNotifier {
   int _overwritePending = 0;
   int get overwritePending => _overwritePending;
 
+  /// Notes this device downloaded from a newer kMemo.
+  ///
+  /// They carry fields or block types this build does not know, so it never
+  /// publishes over them: the remote copy stays as the newer version wrote it,
+  /// and an edit made here waits for the app to be updated. The home screen
+  /// shows a warning while this is greater than zero.
+  int get newerPayloadNotes => _memos
+      .where((m) => !m.isDeleted && (m.remoteSchema ?? 0) > remotePayloadSchema)
+      .length;
+
   /// Phase of the cycle that is running, so the progress card can name it.
   SyncPhase _syncPhase = SyncPhase.idle;
   SyncPhase get syncPhase => _syncPhase;
 
-  MemoProvider(this._db, {StorageRepository? storage}) : _storage = storage {
+  /// [attachmentServiceFactory] builds the service that reads and writes the
+  /// image files. Production never passes it; the tests use it to give each
+  /// simulated device its own folder.
+  MemoProvider(
+    this._db, {
+    StorageRepository? storage,
+    ImageAttachmentService Function()? attachmentServiceFactory,
+  }) : _storage = storage,
+       _attachmentServiceFactory =
+           attachmentServiceFactory ?? (() => ImageAttachmentService()) {
     _loadSortPreferences();
     _listenToMemos();
+  }
+
+  final ImageAttachmentService Function() _attachmentServiceFactory;
+
+  /// Whether the attachment rows were created from the notes already stored.
+  bool _attachmentsAdopted = false;
+
+  /// Creates the attachment rows for the images the notes already reference.
+  ///
+  /// Runs once per app run, at the start of the first cycle: an image imported
+  /// before the rows existed (or after a database restore) is uploaded once and
+  /// becomes visible to the reference sweep, instead of looking like an orphan
+  /// or never reaching the other device. It is deliberately not started from
+  /// the constructor, where the unawaited database work would outlive the
+  /// caller and delay the first queries of the editor.
+  Future<void> _adoptStoredAttachments() async {
+    if (_attachmentsAdopted) return;
+    try {
+      await _db.backfillAttachmentRows();
+      _attachmentsAdopted = true;
+    } catch (e) {
+      _syncLog('[MemoProvider] attachment backfill failed: $e');
+    }
   }
 
   @override
@@ -324,6 +381,75 @@ class MemoProvider extends ChangeNotifier {
     return memo;
   }
 
+  /// Creates a note from images shared by another app.
+  ///
+  /// [sourcePaths] are the private copies the Android activity made from the
+  /// shared content URIs, and [caption] is the optional text that came with
+  /// them. Every image goes through [ImageAttachmentService.import], so it is
+  /// validated and re-encoded like a picked one; a file that cannot be read is
+  /// left out. Returns null when nothing could be attached and there is no
+  /// caption, so the caller does not create an empty note.
+  Future<Memo?> createNoteFromSharedImages({
+    required List<String> sourcePaths,
+    required int maxSide,
+    required bool resize,
+    String caption = '',
+  }) async {
+    if (sourcePaths.isEmpty && caption.isEmpty) return null;
+    final now = DateTime.now().toUtc();
+    final memo = Memo(
+      uuid: _uuid.v4(),
+      title: '',
+      createdAt: now,
+      updatedAt: now,
+      isSynced: false,
+      colorIndex: 0,
+      bgImageIndex: -1,
+      imageAttachments: '[]',
+      audioAttachments: '[]',
+      linkAttachments: '[]',
+      isArchived: false,
+      isDeleted: false,
+      isPinned: false,
+      sortIndex: nextTopSortIndex(),
+    );
+
+    final service = _attachmentServiceFactory();
+    final attachments = <String>[];
+    for (final path in sourcePaths) {
+      try {
+        final imported = await service.import(
+          sourcePath: path,
+          memoUuid: memo.uuid,
+          maxSide: maxSide,
+          resize: resize,
+        );
+        attachments.add(imported.relativePath);
+      } catch (_) {
+        // Not a JPEG/PNG, too large or unreadable: leave it out.
+      }
+    }
+    if (attachments.isEmpty && caption.isEmpty) return null;
+
+    final note = memo.copyWith(imageAttachments: jsonEncode(attachments));
+    final blocks = <Block>[];
+    if (caption.isNotEmpty) {
+      blocks.add(
+        Block(
+          id: 0,
+          uuid: _uuid.v4(),
+          memoUuid: note.uuid,
+          type: BlockType.text,
+          content: {'text': caption},
+          sortOrder: 0,
+          isDeleted: false,
+        ),
+      );
+    }
+    await saveMemo(note, blocks);
+    return note;
+  }
+
   Future<List<Block>> loadBlocks(String memoUuid) async {
     final cached = _blocksByMemo[memoUuid];
     if (cached != null) return cached;
@@ -364,6 +490,22 @@ class MemoProvider extends ChangeNotifier {
               (t) => t.memoUuid.equals(memo.uuid) & t.uuid.isIn(idsToDelete),
             ))
             .go();
+      }
+
+      // An image added to the note gets its sync row here, so the cycle the edit
+      // schedules uploads it. The startup backfill runs once per app run, so
+      // without this an image added afterwards stayed unknown to the upload pass
+      // and waited for a restart (the file looked pending forever).
+      for (final path in attachmentPathsFromJson(
+        updatedMemo.imageAttachments,
+      )) {
+        final attachmentId = attachmentIdFromPath(path);
+        if (attachmentId.isEmpty) continue;
+        await _db.insertAttachmentRowIfMissing(
+          attachmentId: attachmentId,
+          memoUuid: memo.uuid,
+          relativePath: path,
+        );
       }
 
       for (int i = 0; i < updatedBlocksList.length; i++) {
@@ -501,15 +643,16 @@ class MemoProvider extends ChangeNotifier {
       );
     }
     late final Future<int> cycle;
-    cycle = _performSyncOnce(
-      force: force,
-      overwriteRemote: overwriteRemote,
-      onProgress: onProgress,
-      requestPassphrase: requestPassphrase,
-      confirmDeleteRemote: confirmDeleteRemote,
-    ).whenComplete(() {
-      if (identical(_activeSync, cycle)) _activeSync = null;
-    });
+    cycle =
+        _performSyncOnce(
+          force: force,
+          overwriteRemote: overwriteRemote,
+          onProgress: onProgress,
+          requestPassphrase: requestPassphrase,
+          confirmDeleteRemote: confirmDeleteRemote,
+        ).whenComplete(() {
+          if (identical(_activeSync, cycle)) _activeSync = null;
+        });
     _activeSync = cycle;
     return cycle;
   }
@@ -523,6 +666,7 @@ class MemoProvider extends ChangeNotifier {
   }) async {
     final storage = _storage;
     lastSyncNoteCount = 0;
+    lastSyncDeletedCount = 0;
     if (storage == null || !storage.isConfigured) return 0;
 
     // Encryption is configured but the passphrase is not loaded (secure
@@ -551,6 +695,10 @@ class MemoProvider extends ChangeNotifier {
 
     // Rate-limit guard (ignored if force=true)
     if (!force && !storage.syncAllowed) return 0;
+
+    // Images imported before the attachment rows existed are adopted once,
+    // before the plan, so the cycle can upload them and the sweep can see them.
+    await _adoptStoredAttachments();
 
     // Reload memo list from DB to ensure we have the latest data
     // (including notes marked as not synced via UPDATE)
@@ -582,6 +730,7 @@ class MemoProvider extends ChangeNotifier {
     // that downloads 56 notes and re-encodes them used to report 112, which
     // reads as if the library had doubled.
     final touched = <String>{};
+    final deleted = <String>{};
 
     _syncLog(
       '[MemoProvider] sync start: ${localMemos.length} notes, '
@@ -609,7 +758,8 @@ class MemoProvider extends ChangeNotifier {
     try {
       final remoteMemos = await storage.listRemoteMemos();
       for (final remote in remoteMemos) {
-        remoteByName[remote.name.replaceAll('.json', '')] = remote;
+        final uuid = noteUuidFromRemoteName(remote.name);
+        if (uuid != null) remoteByName[uuid] = remote;
       }
       listingOk = true;
     } catch (e) {
@@ -618,12 +768,13 @@ class MemoProvider extends ChangeNotifier {
 
     final localUuids = localMemos.map((m) => m.uuid).toSet();
     final remoteOnly = listingOk
-        ? remoteByName.values
+        ? remoteByName.entries
               .where(
-                (r) =>
-                    !localUuids.contains(r.name.replaceAll('.json', '')) &&
-                    !tombstonedUuids.contains(r.name.replaceAll('.json', '')),
+                (entry) =>
+                    !localUuids.contains(entry.key) &&
+                    !tombstonedUuids.contains(entry.key),
               )
+              .map((entry) => entry.value)
               .toList()
         : <RemoteMemoInfo>[];
 
@@ -708,10 +859,50 @@ class MemoProvider extends ChangeNotifier {
     final publishedTombstones = <String>{};
     var nextSortIndex = nextTopSortIndex();
 
+    if (toPublish.isNotEmpty) _syncPhase = SyncPhase.publishingDeletions;
     for (final tombstone in toPublish) {
       processed++;
       reportProgress();
+      final remote = remoteByName[tombstone.uuid];
+      if (remote == null) continue;
       try {
+        // Two devices that both know a deleted note used to republish the
+        // tombstone forever: each upload moved the revision the other one had
+        // recorded, so the other wrote the file again on its next cycle. The
+        // deletion is already published when the remote file is a tombstone,
+        // so the revision is recorded and nothing is uploaded. A note that
+        // came back in its place is still overwritten: the deletion wins.
+        //
+        // Only a tombstone that is already published is checked: one marked
+        // as not uploaded is being rewritten on purpose, because the backend
+        // or the encryption setting changed and the copy on the server still
+        // belongs to the old configuration.
+        if (tombstone.isUploaded) {
+          RemoteMemo? current;
+          try {
+            current = await storage.downloadMemo(remote.remoteFileId);
+          } catch (e) {
+            _syncLog(
+              '[MemoProvider] Tombstone check failed for ${tombstone.uuid}: $e',
+            );
+          }
+          if (current != null && current.tombstone) {
+            await (_db.update(
+              _db.syncTombstones,
+            )..where((t) => t.uuid.equals(tombstone.uuid))).write(
+              SyncTombstonesCompanion(
+                isUploaded: const Value(true),
+                remoteFileId: Value(remote.remoteFileId),
+                remoteRevision: Value(remote.updatedAt),
+              ),
+            );
+            _syncLog(
+              '[MemoProvider] Tombstone already on the server: '
+              '${tombstone.uuid}',
+            );
+            continue;
+          }
+        }
         final remoteId = await storage.uploadTombstone(
           tombstone.uuid,
           tombstone.deletedAt,
@@ -727,12 +918,12 @@ class MemoProvider extends ChangeNotifier {
           ),
         );
         publishedTombstones.add(tombstone.uuid);
-        touched.add(tombstone.uuid);
         _syncLog('[MemoProvider] Tombstone published: ${tombstone.uuid}');
       } catch (e) {
         _syncLog('[MemoProvider] Tombstone failed for ${tombstone.uuid}: $e');
       }
     }
+    _syncPhase = SyncPhase.reading;
 
     for (final memo in toInspect) {
       final remote = remoteByName[memo.uuid]!;
@@ -770,7 +961,7 @@ class MemoProvider extends ChangeNotifier {
             isUploaded: true,
           );
           await _db.deleteMemoCascading(memo.uuid);
-          touched.add(memo.uuid);
+          deleted.add(memo.uuid);
           _syncLog('[MemoProvider] Deleted on another device: ${memo.uuid}');
           continue;
         }
@@ -779,6 +970,7 @@ class MemoProvider extends ChangeNotifier {
           payload.memo.updatedAt,
           memo.remoteUpdatedAt,
         );
+        final remoteNewer = payload.schema > remotePayloadSchema;
         final decision = decideSyncAction(
           localDirty: !memo.isSynced,
           remoteExists: true,
@@ -800,6 +992,7 @@ class MemoProvider extends ChangeNotifier {
               payload,
               remote: remote,
               sortIndex: memo.sortIndex,
+              existing: memo,
             );
             if (reupload != null) toUpload.add(reupload);
             touched.add(memo.uuid);
@@ -809,6 +1002,20 @@ class MemoProvider extends ChangeNotifier {
             );
             break;
           case SyncAction.conflict:
+            if (remoteNewer) {
+              // A newer kMemo wrote the remote copy and this device changed the
+              // note too. Neither version is published: the copy cannot be
+              // stored without dropping what this build cannot read, and the
+              // local edit must not replace a newer payload. The revision is
+              // recorded so the next cycle does not download it again; the
+              // local note stays dirty and is held by the push guard.
+              await _setRemoteRevision(memo.uuid, remote.updatedAt);
+              _syncLog(
+                '[MemoProvider] Conflict on ${memo.uuid} left alone: remote '
+                'payload is schema ${payload.schema}',
+              );
+              break;
+            }
             final copy = await _saveConflictCopy(
               payload,
               sortIndex: nextSortIndex--,
@@ -836,7 +1043,7 @@ class MemoProvider extends ChangeNotifier {
 
     // Remote notes this device has never seen.
     for (final remote in remoteOnly) {
-      final memoUuid = remote.name.replaceAll('.json', '');
+      final memoUuid = noteUuidFromRemoteName(remote.name)!;
       processed++;
       reportProgress();
       try {
@@ -878,10 +1085,17 @@ class MemoProvider extends ChangeNotifier {
         );
         if (reupload != null) toUpload.add(reupload);
         touched.add(memoUuid);
-        _syncLog(
-          '[MemoProvider] Pull OK: $memoUuid downloaded from '
-          '${storage.storageName}',
-        );
+        if (payload.schema > remotePayloadSchema) {
+          _syncLog(
+            '[MemoProvider] Pull OK: $memoUuid downloaded from '
+            '${storage.storageName} (newer payload, schema ${payload.schema})',
+          );
+        } else {
+          _syncLog(
+            '[MemoProvider] Pull OK: $memoUuid downloaded from '
+            '${storage.storageName}',
+          );
+        }
       } catch (e) {
         _syncLog('[MemoProvider] error downloading memo $memoUuid: $e');
       }
@@ -916,6 +1130,16 @@ class MemoProvider extends ChangeNotifier {
           // copy this device could not even read.
           continue;
         }
+        if (payload.schema > remotePayloadSchema) {
+          // The remote copy was written by a newer kMemo: replacing it would
+          // drop what this build cannot read, even with the user's consent.
+          // It stays pending, and the home banner asks for an app update.
+          _syncLog(
+            '[MemoProvider] Overwrite refused for ${memo.uuid}: remote payload '
+            'is schema ${payload.schema}',
+          );
+          continue;
+        }
         toUpload.add(memo);
         replaced++;
         _syncLog(
@@ -923,7 +1147,9 @@ class MemoProvider extends ChangeNotifier {
           '${remote.remoteFileId}',
         );
       } catch (e) {
-        _syncLog('[MemoProvider] error reading the remote copy of ${memo.uuid}: $e');
+        _syncLog(
+          '[MemoProvider] error reading the remote copy of ${memo.uuid}: $e',
+        );
       }
     }
 
@@ -937,6 +1163,9 @@ class MemoProvider extends ChangeNotifier {
     _syncPhase = SyncPhase.uploading;
     processed = 0;
     total = toUpload.length;
+    // Images of the notes published in this cycle: their remote file may have
+    // been deleted by another device's sweep, and the note now points at it.
+    final publishedImageIds = <String>{};
     reportProgress();
     _syncLog(
       '[MemoProvider] plan: ${toUpload.length} upload, '
@@ -946,6 +1175,16 @@ class MemoProvider extends ChangeNotifier {
     for (final memo in toUpload) {
       processed++;
       reportProgress();
+      if ((memo.remoteSchema ?? 0) > remotePayloadSchema) {
+        // The remote copy was written by a newer kMemo. Publishing this one
+        // would claim an older format and could drop fields this build does
+        // not read, so the note stays local until the app is updated.
+        _syncLog(
+          '[MemoProvider] Push skipped (newer payload): ${memo.uuid} '
+          '(schema ${memo.remoteSchema})',
+        );
+        continue;
+      }
       try {
         debugPrint(
           '[MemoProvider] Push: ${memo.uuid} (isSynced=${memo.isSynced}, '
@@ -954,6 +1193,10 @@ class MemoProvider extends ChangeNotifier {
         );
         final blocks = await _db.getBlocksForMemo(memo.uuid);
         final remoteId = await storage.uploadMemo(memo, blocks);
+        for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+          final attachmentId = attachmentIdFromPath(path);
+          if (attachmentId.isNotEmpty) publishedImageIds.add(attachmentId);
+        }
 
         // Record the payload that was just written even if the note changed
         // during the upload, so the next sync does not mistake our own upload
@@ -965,6 +1208,7 @@ class MemoProvider extends ChangeNotifier {
             remoteFileId: Value(remoteId ?? memo.remoteFileId),
             remoteUpdatedAt: Value(memo.updatedAt),
             remoteRevision: const Value(null),
+            remoteSchema: const Value(remotePayloadSchema),
           ),
         );
         // Clear the dirty flag only when the note did not change while it was
@@ -989,10 +1233,11 @@ class MemoProvider extends ChangeNotifier {
     if (justUploaded.isNotEmpty || publishedTombstones.isNotEmpty) {
       try {
         final after = await storage.listRemoteMemos();
-        final byUuid = {
-          for (final remote in after)
-            remote.name.replaceAll('.json', ''): remote,
-        };
+        final byUuid = <String, RemoteMemoInfo>{};
+        for (final remote in after) {
+          final uuid = noteUuidFromRemoteName(remote.name);
+          if (uuid != null) byUuid[uuid] = remote;
+        }
         await _db.batch((batch) {
           for (final uuid in justUploaded) {
             final remote = byUuid[uuid];
@@ -1030,6 +1275,32 @@ class MemoProvider extends ChangeNotifier {
     // and are asked again).
     final stillPending =
         pendingOverwrite.length + (toOverwrite.length - replaced);
+
+    // ---------------------------------------------------------------
+    // ATTACHMENTS: publish the new image files, fetch the missing ones and
+    // delete what no note references any more.
+    // ---------------------------------------------------------------
+    // Wrapped so an unexpected failure in the image pass can never abort the
+    // cycle with the progress phase still marked as running.
+    var attachmentFailures = 0;
+    try {
+      attachmentFailures = await _syncAttachments(
+        storage,
+        onProgress: onProgress,
+        publishedImageIds: publishedImageIds,
+      );
+    } catch (e) {
+      _syncLog('[MemoProvider] attachments: sync failed ($e)');
+    }
+    try {
+      await _sweepAttachments(
+        storage,
+        complete: listingOk && decryptionFailures == 0 && stillPending == 0,
+      );
+    } catch (e) {
+      _syncLog('[MemoProvider] attachments: sweep failed ($e)');
+    }
+
     if (_overwritePending != stillPending) {
       _overwritePending = stillPending;
       notifyListeners();
@@ -1039,11 +1310,355 @@ class MemoProvider extends ChangeNotifier {
     onProgress?.call(total, total);
     storage.markSyncedNow();
     lastSyncNoteCount = touched.length;
+    lastSyncDeletedCount = deleted.length;
     _syncLog(
       '[MemoProvider] sync done: ${touched.length} notes touched, '
-      '$decryptionFailures unreadable',
+      '${deleted.length} deleted here, '
+      '$decryptionFailures unreadable, $attachmentFailures attachments '
+      'unreadable',
     );
     return decryptionFailures;
+  }
+
+  /// Publishes the new image files and fetches the ones this device misses.
+  ///
+  /// Returns the number of files that could not be read (a missing passphrase
+  /// or a corrupted file), which also tells the sweep that the reference set of
+  /// this cycle is incomplete.
+  Future<int> _syncAttachments(
+    StorageRepository storage, {
+    void Function(int done, int total)? onProgress,
+    Set<String> publishedImageIds = const {},
+  }) async {
+    if (!storage.supportsAttachments) return 0;
+
+    final memos = await _db.select(_db.memos).get();
+    final known = await _db.getAttachmentRows();
+    final hasReferences = memos.any(
+      (memo) => attachmentPathsFromJson(memo.imageAttachments).isNotEmpty,
+    );
+    // Nothing to publish and nothing to fetch: leave the filesystem alone. The
+    // path provider call is the expensive part of this pass, and a library
+    // without images must not pay for it on every sync.
+    if (known.isEmpty && !hasReferences) return 0;
+
+    final service = _attachmentServiceFactory();
+    try {
+      // Without the app support folder the paths cannot be resolved, so there
+      // is nothing to read or write here (and a test without a path provider
+      // must not break the whole cycle).
+      await service.ensureBaseDir();
+    } catch (e) {
+      _syncLog('[MemoProvider] attachments: no storage folder ($e)');
+      return 0;
+    }
+    var failures = 0;
+
+    // ---- Download ----
+    // Every file a local note references but this device does not have. Read
+    // from the database, not from the in-memory list, so a note downloaded or
+    // copied earlier in this cycle is included.
+
+    final missing = <({String memoUuid, String attachmentId, String path})>[];
+    final alreadyQueued = <String>{};
+    for (final memo in memos) {
+      for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+        final id = attachmentIdFromPath(path);
+        if (id.isEmpty) continue;
+        if (await File(service.resolve(path)).exists()) continue;
+        // Two notes can share an image (a duplicate or a conflict copy): the
+        // file is downloaded once, not once per reference.
+        if (!alreadyQueued.add(id)) continue;
+        missing.add((memoUuid: memo.uuid, attachmentId: id, path: path));
+      }
+    }
+
+    _syncPhase = SyncPhase.downloadingImages;
+    var done = 0;
+    onProgress?.call(0, missing.length);
+    for (final item in missing) {
+      done++;
+      try {
+        final raw = await storage.downloadAttachment(item.attachmentId);
+        final bytes = decodeAttachment(raw);
+        if (bytes == null) {
+          failures++;
+          _syncLog(
+            '[MemoProvider] attachment ${item.attachmentId}: cannot decrypt',
+          );
+          continue;
+        }
+        final extension = ImageAttachmentService.extensionFor(bytes);
+        if (extension == null) {
+          failures++;
+          _syncLog(
+            '[MemoProvider] attachment ${item.attachmentId}: not a JPEG or PNG',
+          );
+          continue;
+        }
+        // Stored where the note already points, not under the note's own
+        // uuid: a duplicate or a conflict copy keeps the folder of the note
+        // the image was imported for.
+        final stored = await service.storeDownloaded(
+          relativePath: item.path,
+          bytes: bytes,
+        );
+        await _db.insertAttachmentRowIfMissing(
+          attachmentId: item.attachmentId,
+          memoUuid: item.memoUuid,
+          relativePath: stored,
+        );
+        // The remote copy exists, so there is nothing to upload: the row only
+        // records the encryption setting it was written with.
+        await _db.markAttachmentUploaded(
+          item.attachmentId,
+          encrypted: attachmentLooksEncrypted(raw),
+        );
+        _syncLog(
+          '[MemoProvider] attachment ${item.attachmentId}: downloaded '
+          '(${bytes.length} bytes, $extension)',
+        );
+      } on RemoteHttpException catch (e) {
+        if (e.statusCode == 404) {
+          _syncLog(
+            '[MemoProvider] attachment ${item.attachmentId}: missing on the '
+            'server',
+          );
+        } else {
+          _syncLog(
+            '[MemoProvider] attachment ${item.attachmentId}: download failed '
+            '($e)',
+          );
+        }
+      } catch (e) {
+        _syncLog(
+          '[MemoProvider] attachment ${item.attachmentId}: download failed '
+          '($e)',
+        );
+      }
+      onProgress?.call(done, missing.length);
+    }
+
+    // ---- Repair the images of the notes just published ----
+    // The remote file may have been deleted by another device's sweep while
+    // this one kept the note. Without this, the note would reference an image
+    // that only exists here, and every other device would show a broken slot.
+    await _restorePublishedImages(storage, publishedImageIds);
+
+    // ---- Upload ----
+    // A file whose remote copy was written with a different encryption setting
+    // is uploaded again, the same rule the note payload follows.
+    await _db.markAttachmentsWithDifferentEncryption(storage.encryptionEnabled);
+    final pending = await (_db.select(
+      _db.attachmentSync,
+    )..where((t) => t.isUploaded.equals(false))).get();
+
+    _syncPhase = SyncPhase.uploadingImages;
+    done = 0;
+    onProgress?.call(0, pending.length);
+    for (final row in pending) {
+      done++;
+      try {
+        final file = File(service.resolve(row.relativePath));
+        if (!await file.exists()) {
+          _syncLog(
+            '[MemoProvider] attachment ${row.attachmentId}: local file is '
+            'gone, skipping',
+          );
+          continue;
+        }
+        final bytes = encodeAttachment(
+          await service.readStored(row.relativePath),
+          encryptionRequired: storage.encryptionEnabled,
+        );
+        final remoteId = await storage.uploadAttachment(
+          row.attachmentId,
+          bytes,
+        );
+        await _db.markAttachmentUploaded(
+          row.attachmentId,
+          remoteFileId: remoteId,
+          encrypted: storage.encryptionEnabled,
+        );
+        _syncLog(
+          '[MemoProvider] attachment ${row.attachmentId}: uploaded '
+          '(${bytes.length} bytes)',
+        );
+      } on RemoteHttpException catch (e) {
+        _syncLog(
+          '[MemoProvider] attachment ${row.attachmentId}: upload failed ($e)',
+        );
+        if (e.statusCode == 429) {
+          // Rate limit: the rest waits for the next cycle instead of burning
+          // the budget on retries that cannot succeed now.
+          _syncLog(
+            '[MemoProvider] attachment uploads paused by the rate limit',
+          );
+          break;
+        }
+      } catch (e) {
+        _syncLog(
+          '[MemoProvider] attachment ${row.attachmentId}: upload failed ($e)',
+        );
+      }
+      onProgress?.call(done, pending.length);
+    }
+    return failures;
+  }
+
+  /// Puts back the images of the notes published in this cycle that the server
+  /// no longer holds.
+  ///
+  /// One listing, only when a note with images was uploaded: the sweep of
+  /// another device may have deleted the file during this one's offline
+  /// period, and the note that still references it must not point at nothing.
+  /// A file this device never published is left to the normal pass.
+  Future<void> _restorePublishedImages(
+    StorageRepository storage,
+    Set<String> publishedImageIds,
+  ) async {
+    if (publishedImageIds.isEmpty) return;
+    final remoteIds = <String>{};
+    try {
+      for (final info in await storage.listRemoteAttachments()) {
+        final id = attachmentIdFromRemoteName(info.name);
+        if (id != null) remoteIds.add(id);
+      }
+    } catch (e) {
+      // A listing failure only postpones the repair.
+      _syncLog('[MemoProvider] attachment repair: cannot list: $e');
+      return;
+    }
+    for (final id in publishedImageIds) {
+      if (remoteIds.contains(id)) continue;
+      await _db.markAttachmentForUpload(id);
+      _syncLog(
+        '[MemoProvider] attachment $id: missing on the server, queueing it '
+        'again',
+      );
+    }
+  }
+
+  /// Deletes the image files no note references any more.
+  ///
+  /// [complete] is false when the cycle could not read a note (or left one
+  /// waiting for a decision): the reference set would then be incomplete, and
+  /// deleting on it would destroy an image another device still uses.
+  ///
+  /// A file is only deleted after it stayed unreferenced for the configured
+  /// delay (Settings, Notes, Images), which covers a device that has not synced
+  /// the note that still uses it. The remote copy goes first: if that fails, the
+  /// local file and the row stay and the next cycle tries again.
+  Future<int> _sweepAttachments(
+    StorageRepository storage, {
+    required bool complete,
+    bool ignoreDelay = false,
+  }) async {
+    if (!complete || !storage.supportsAttachments) return 0;
+
+    final rows = await _db.getAttachmentRows();
+    if (rows.isEmpty) return 0;
+
+    final prefs = await SharedPreferences.getInstance();
+    final retentionDays = prefs.getInt(kImageOrphanRetentionDaysKey) ?? 1;
+    if (retentionDays <= 0 && !ignoreDelay) return 0; // "never"
+
+    final referenced = <String>{};
+    for (final memo in await _db.select(_db.memos).get()) {
+      for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+        referenced.add(attachmentIdFromPath(path));
+      }
+    }
+
+    final now = DateTime.now().toUtc();
+    final retention = Duration(days: retentionDays);
+    final candidates = <AttachmentSyncData>[];
+    for (final row in rows) {
+      if (referenced.contains(row.attachmentId)) {
+        // Used again (a device re-published an older version of the note):
+        // the countdown is discarded.
+        if (row.firstUnreferencedAt != null) {
+          await _db.setAttachmentUnreferencedAt(row.attachmentId, null);
+        }
+        continue;
+      }
+      if (ignoreDelay) {
+        // The user asked for the cleanup now: the delay only exists to give a
+        // device that has not synced yet the time to publish its note.
+        candidates.add(row);
+        continue;
+      }
+      final since = row.firstUnreferencedAt;
+      if (since == null) {
+        await _db.setAttachmentUnreferencedAt(row.attachmentId, now);
+        continue;
+      }
+      if (now.difference(since.toUtc()) >= retention) {
+        candidates.add(row);
+      }
+    }
+    if (candidates.isEmpty) return 0;
+
+    // One listing resolves the remote ids: a file this device only downloaded
+    // never stored one.
+    final remoteIds = <String, String>{};
+    try {
+      for (final info in await storage.listRemoteAttachments()) {
+        final id = attachmentIdFromRemoteName(info.name);
+        if (id != null) remoteIds[id] = info.remoteFileId;
+      }
+    } catch (e) {
+      _syncLog('[MemoProvider] sweep: cannot list the attachments folder: $e');
+      return 0;
+    }
+
+    final service = _attachmentServiceFactory();
+    try {
+      await service.ensureBaseDir();
+    } catch (_) {
+      return 0;
+    }
+    var deleted = 0;
+    for (final row in candidates) {
+      final remoteId = row.remoteFileId ?? remoteIds[row.attachmentId];
+      if (remoteId != null) {
+        try {
+          await storage.deleteAttachment(remoteId);
+        } catch (e) {
+          _syncLog(
+            '[MemoProvider] sweep: cannot delete ${row.attachmentId} on the '
+            'server: $e',
+          );
+          continue;
+        }
+      }
+      try {
+        await service.delete(row.relativePath);
+      } catch (_) {
+        // Already gone, or no permission: the row still has to go.
+      }
+      await _db.deleteAttachmentRow(row.attachmentId);
+      deleted++;
+      _syncLog(
+        '[MemoProvider] sweep: deleted unreferenced attachment '
+        '${row.attachmentId}',
+      );
+    }
+    return deleted;
+  }
+
+  /// Deletes every image no note uses, ignoring the configured delay.
+  ///
+  /// The manual cleanup in Settings, which is also how the sweep can be checked
+  /// without waiting a day. Returns the number of files deleted, -1 when no
+  /// backend is configured (the file is on the server too, so it has to be
+  /// removed there first) or -2 when a note could not be read, because the
+  /// reference set of this device is then incomplete.
+  Future<int> deleteUnusedAttachmentsNow() async {
+    final storage = _storage;
+    if (storage == null || !storage.isConfigured) return -1;
+    if (_undecryptableNotes > 0 || _overwritePending > 0) return -2;
+    return _sweepAttachments(storage, complete: true, ignoreDelay: true);
   }
 
   /// Downloads [remote], asking for a passphrase when the note cannot be read.
@@ -1119,11 +1734,22 @@ class MemoProvider extends ChangeNotifier {
   /// was written with a different encryption setting; returns null otherwise.
   /// Without this check a plain download would create a new version of the
   /// same note on every sync.
+  /// Records the link previews the user removed on a note.
+  ///
+  /// The list travels in the note payload, so the removal reaches every device
+  /// (the preview metadata itself stays a local cache).
+  Future<void> setLinkPreviewRemoved(String memoUuid, Set<String> urls) async {
+    final sorted = urls.toList()..sort();
+    await _db.updateMemoRemovedLinkPreviews(memoUuid, jsonEncode(sorted));
+    _scheduleSync();
+  }
+
   Future<Memo?> _applyRemoteNote(
     StorageRepository storage,
     RemoteMemo payload, {
     required RemoteMemoInfo remote,
     required int sortIndex,
+    Memo? existing,
   }) async {
     // Only a plain remote copy is rewritten, when encryption is on now (the
     // user enabled it after the notes were uploaded). The opposite case — an
@@ -1131,13 +1757,47 @@ class MemoProvider extends ChangeNotifier {
     // re-encode: it is an encrypted folder that this device just met, and
     // rewriting it would publish every note in plain text. _adoptRemoteEncryption
     // turns encryption on instead, so that case no longer reaches this line.
-    final needsReencode = storage.encryptionEnabled && !payload.wasEncrypted;
+    //
+    // A payload written by a newer kMemo is never rewritten either: this build
+    // would write it back with an older schema, losing what it cannot read.
+    // The highest schema this device has seen for the note is kept, so an old
+    // client that edits it later cannot make the note look uploadable here.
+    final storedSchema = existing?.remoteSchema ?? 0;
+    final effectiveSchema = payload.schema > storedSchema
+        ? payload.schema
+        : storedSchema;
+    final newerPayload = effectiveSchema > remotePayloadSchema;
+    final needsReencode =
+        storage.encryptionEnabled && !payload.wasEncrypted && !newerPayload;
+    if (newerPayload && storage.encryptionEnabled && !payload.wasEncrypted) {
+      _syncLog(
+        '[MemoProvider] Re-encode skipped for ${payload.memo.uuid}: remote '
+        'payload is schema $effectiveSchema and was written in plain text',
+      );
+    }
+
+    // A payload written by an older client arrives without the fields that
+    // client did not know. They are kept from the copy this device already
+    // read, which is the only way an edit on the old device cannot erase a
+    // newer version's data.
+    String? extras = payload.memo.remoteExtras;
+    if (existing != null && payload.schema < storedSchema) {
+      extras = encodePayloadExtras(
+        mergePayloadExtras(
+          decodePayloadExtras(existing.remoteExtras),
+          decodePayloadExtras(extras),
+        ),
+      );
+    }
+
     final patched = payload.memo.copyWith(
       isSynced: !needsReencode,
       sortIndex: sortIndex,
       remoteFileId: Value(remote.remoteFileId),
       remoteUpdatedAt: Value(payload.memo.updatedAt),
       remoteRevision: Value(remote.updatedAt),
+      remoteSchema: Value(effectiveSchema),
+      remoteExtras: Value(extras),
     );
     await _db.saveMemoWithBlocks(
       patched,
@@ -1160,10 +1820,12 @@ class MemoProvider extends ChangeNotifier {
   ) async {
     if (storage.encryptionEnabled) return;
     final stored = await storage.adoptEncryption(passphrase);
-    // The folder is encrypted from now on: mark the tombstones for rewriting
-    // too, so one written while the backend had no passphrase is replaced by
-    // an encrypted copy on the next cycle (same rule as the settings change).
+    // The folder is encrypted from now on: mark the tombstones and the image
+    // files for rewriting too, so anything written while the backend had no
+    // passphrase is replaced by an encrypted copy on the next cycle (same rule
+    // as the settings change). Leaving an image plain would publish it.
     await _db.customStatement('UPDATE sync_tombstones SET is_uploaded = 0');
+    await _db.customStatement('UPDATE attachment_sync SET is_uploaded = 0');
     _syncLog(
       '[MemoProvider] encryption adopted: the remote notes are encrypted '
       '(passphrase ${stored ? 'stored' : 'NOT stored'})',
@@ -1182,6 +1844,11 @@ class MemoProvider extends ChangeNotifier {
     final now = DateTime.now().toUtc();
     final suffix = await _localizedConflictSuffix();
     final title = payload.memo.title.trim();
+    // The copy gets new block ids; the unknown parts of the payload are
+    // re-keyed to them so a block type this build does not know survives.
+    final blockIds = <String, String>{
+      for (final b in payload.blocks) b.uuid: _uuid.v4(),
+    };
     final copy = payload.memo.copyWith(
       uuid: _uuid.v4(),
       title: title.isEmpty ? suffix : '$title $suffix',
@@ -1194,15 +1861,21 @@ class MemoProvider extends ChangeNotifier {
       // non-pinned section instead of reordering the pinned ones).
       isPinned: false,
       sortIndex: sortIndex,
+      // A copy of a note that was in the trash starts its own countdown here,
+      // so the automatic cleanup can reach it too.
+      deletedAt: payload.memo.isDeleted ? Value(now) : const Value(null),
       remoteFileId: const Value(null),
       remoteUpdatedAt: const Value(null),
       remoteRevision: const Value(null),
+      remoteExtras: Value(
+        remapBlockExtras(payload.memo.remoteExtras, blockIds),
+      ),
     );
     final blocks = payload.blocks
         .map(
           (b) => Block(
             id: 0,
-            uuid: _uuid.v4(),
+            uuid: blockIds[b.uuid]!,
             memoUuid: copy.uuid,
             type: b.type,
             content: b.content,
@@ -1256,45 +1929,37 @@ class MemoProvider extends ChangeNotifier {
       debugPrint('[MemoProvider] softDeleteMultiple: nothing to delete');
       return;
     }
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
+    // Sending to the trash keeps the remote file: it is only deleted from
+    // kDrive when the note is permanently removed (trash screen). The flag is
+    // part of the payload, so updateMemoState marks the note as unsynced and
+    // moves its timestamp, which is how the other devices download it already
+    // flagged as being in the trash. The note is addressed by uuid, so the
+    // action also works before the provider has loaded it.
+    // `deletedAt` starts the countdown of the automatic cleanup. It is local
+    // and never part of the payload: each device starts its own when it sees
+    // the note in the trash.
+    final now = DateTime.now().toUtc();
+    for (final id in uuids) {
+      await _db.updateMemoState(
+        id,
+        MemosCompanion(isDeleted: const Value(true), deletedAt: Value(now)),
       );
-      if (match != null) {
-        // Sending to the trash keeps the remote file: it is only deleted from
-        // kDrive when the note is permanently removed (trash screen). The note
-        // is marked as unsynced so the isDeleted flag is uploaded and other
-        // devices pull it already flagged as being in the trash.
-        final blocks = await _db.getBlocksForMemo(match.uuid);
-        await _db.saveMemoWithBlocks(
-          match.copyWith(isDeleted: true, isSynced: false),
-          blocks,
-        );
-        debugPrint(
-          '[MemoProvider] softDeleteMultiple: saved ${match.uuid} isDeleted=true',
-        );
-      }
+      debugPrint('[MemoProvider] softDeleteMultiple: saved $id isDeleted=true');
     }
     _scheduleSync();
   }
 
   // Restore from trash
   Future<void> restoreMultiple(List<String> uuids) async {
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
+    for (final id in uuids) {
+      // Restoring uploads the un-deleted state so the remote copy no longer
+      // reports the note as being in the trash. The timestamp moves too, or
+      // the other device would compare it, see no change and keep the note in
+      // its trash.
+      await _db.updateMemoState(
+        id,
+        const MemosCompanion(isDeleted: Value(false), deletedAt: Value(null)),
       );
-      if (match != null) {
-        // Restoring uploads the un-deleted state so the remote copy no longer
-        // reports the note as being in the trash.
-        final blocks = await _db.getBlocksForMemo(match.uuid);
-        await _db.saveMemoWithBlocks(
-          match.copyWith(isDeleted: false, isSynced: false),
-          blocks,
-        );
-      }
     }
     _scheduleSync();
   }
@@ -1303,17 +1968,19 @@ class MemoProvider extends ChangeNotifier {
   Future<void> deleteMultiplePermanent(List<String> uuids) async {
     final deletedAt = DateTime.now().toUtc();
     for (final id in uuids) {
-      final cached = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      // Fall back to the database so a note that is no longer in memory can
-      // still be permanently removed instead of throwing.
+      // The stored row is authoritative. The in-memory list can lag behind a
+      // write that has not reached the stream yet, and reading a stale
+      // `remoteFileId` from it would skip the tombstone and let the note come
+      // back on the other devices. The cached note is the fallback for a row
+      // that is already gone, so the call never throws.
       final memo =
-          cached ??
           await (_db.select(
             _db.memos,
-          )..where((t) => t.uuid.equals(id))).getSingleOrNull();
+          )..where((t) => t.uuid.equals(id))).getSingleOrNull() ??
+          _memos.cast<Memo?>().firstWhere(
+            (m) => m?.uuid == id,
+            orElse: () => null,
+          );
       // Removing the remote file would be invisible to every other device,
       // which would then see "no remote copy" and upload the note back. The
       // deletion is published as a tombstone under the same file name instead
@@ -1328,6 +1995,41 @@ class MemoProvider extends ChangeNotifier {
       await _db.deleteMemoCascading(id);
     }
     _scheduleSync();
+  }
+
+  /// Deletes for good the notes that have been in the trash for longer than the
+  /// retention the user chose.
+  ///
+  /// The retention is read here, like the home sort preferences, so the screens
+  /// only have to call this. `0` means "never delete" and leaves the trash
+  /// alone. The notes go through [deleteMultiplePermanent], so the deletion is
+  /// published as a tombstone and the other devices remove their copy too.
+  /// Returns the number of notes that were removed.
+  Future<int> purgeExpiredTrash() async {
+    int days;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      days = prefs.getInt(kTrashRetentionDaysKey) ?? kTrashRetentionDefaultDays;
+    } catch (_) {
+      days = kTrashRetentionDefaultDays;
+    }
+    if (days <= 0) return 0;
+
+    final cutoff = DateTime.now().toUtc().subtract(Duration(days: days));
+    final expired = await (_db.select(_db.memos)..where(
+          (t) =>
+              t.isDeleted.equals(true) &
+              t.deletedAt.isSmallerThanValue(cutoff),
+        ))
+        .get();
+    if (expired.isEmpty) return 0;
+
+    await deleteMultiplePermanent(expired.map((m) => m.uuid).toList());
+    _syncLog(
+      '[MemoProvider] trash purge: ${expired.length} note(s) older than '
+      '$days day(s)',
+    );
+    return expired.length;
   }
 
   /// Removes every note from this device (active, archived and in the trash)
@@ -1413,9 +2115,10 @@ class MemoProvider extends ChangeNotifier {
       // destination, encrypted when the new backend encrypts. Without this a
       // tombstone published by a backend configured without a passphrase stays
       // in plain text inside an encrypted folder.
-      await _db.customStatement(
-        'UPDATE sync_tombstones SET is_uploaded = 0',
-      );
+      await _db.customStatement('UPDATE sync_tombstones SET is_uploaded = 0');
+      // The image files belong to the previous destination as well: the new
+      // backend or folder has no copies of them.
+      await _db.customStatement('UPDATE attachment_sync SET is_uploaded = 0');
     });
     // Reload memo list from DB to ensure we have the latest data
     _memos = await _db.watchAllMemos().first;
@@ -1423,33 +2126,15 @@ class MemoProvider extends ChangeNotifier {
   }
 
   Future<void> changeColorMultiple(List<String> uuids, int colorIndex) async {
-    final List<Memo> targets = [];
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      if (match != null) {
-        targets.add(match);
-      }
-    }
-
-    // The colour is part of the remote payload: mark the note as not synced and
-    // refresh `updatedAt`, which is how the other device learns the payload
-    // changed (see setPinnedMultiple).
-    final now = DateTime.now().toUtc();
-    for (var memo in targets) {
-      final blocks = await _db.getBlocksForMemo(memo.uuid);
+    for (final id in uuids) {
       // Selecting a color also clears any selected background image, matching
       // the editor: the color becomes visible and the image is removed.
-      await _db.saveMemoWithBlocks(
-        memo.copyWith(
-          colorIndex: colorIndex,
-          bgImageIndex: -1,
-          updatedAt: now,
-          isSynced: false,
+      await _db.updateMemoState(
+        id,
+        MemosCompanion(
+          colorIndex: Value(colorIndex),
+          bgImageIndex: const Value(-1),
         ),
-        blocks,
       );
     }
     _scheduleSync();
@@ -1461,27 +2146,10 @@ class MemoProvider extends ChangeNotifier {
     List<String> uuids,
     int bgImageIndex,
   ) async {
-    final List<Memo> targets = [];
-    for (var id in uuids) {
-      final match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      if (match != null) {
-        targets.add(match);
-      }
-    }
-
-    final now = DateTime.now().toUtc();
-    for (var memo in targets) {
-      final blocks = await _db.getBlocksForMemo(memo.uuid);
-      await _db.saveMemoWithBlocks(
-        memo.copyWith(
-          bgImageIndex: bgImageIndex,
-          updatedAt: now,
-          isSynced: false,
-        ),
-        blocks,
+    for (final id in uuids) {
+      await _db.updateMemoState(
+        id,
+        MemosCompanion(bgImageIndex: Value(bgImageIndex)),
       );
     }
     _scheduleSync();
@@ -1490,23 +2158,8 @@ class MemoProvider extends ChangeNotifier {
   /// Pins or unpins several notes. Pinning is synced across devices, so the
   /// note is marked as not synced and its [Memo.updatedAt] is refreshed.
   Future<void> setPinnedMultiple(List<String> uuids, bool pinned) async {
-    final now = DateTime.now().toUtc();
     for (final id in uuids) {
-      var match = _memos.cast<Memo?>().firstWhere(
-        (m) => m?.uuid == id,
-        orElse: () => null,
-      );
-      // The note may not be in the stream yet (e.g. a brand-new note opened
-      // from the editor); fall back to the database.
-      match ??= await (_db.select(
-        _db.memos,
-      )..where((t) => t.uuid.equals(id))).getSingleOrNull();
-      if (match == null) continue;
-      final blocks = await _db.getBlocksForMemo(match.uuid);
-      await _db.saveMemoWithBlocks(
-        match.copyWith(isPinned: pinned, updatedAt: now, isSynced: false),
-        blocks,
-      );
+      await _db.updateMemoState(id, MemosCompanion(isPinned: Value(pinned)));
     }
     _scheduleSync();
   }
@@ -1572,6 +2225,9 @@ class MemoProvider extends ChangeNotifier {
     for (var memo in targets) {
       final blocks = await _db.getBlocksForMemo(memo.uuid);
       final newUuid = _uuid.v4();
+      final blockIds = <String, String>{
+        for (final b in blocks) b.uuid: _uuid.v4(),
+      };
 
       final duplicatedMemo = memo.copyWith(
         uuid: newUuid,
@@ -1580,6 +2236,7 @@ class MemoProvider extends ChangeNotifier {
         updatedAt: now,
         isSynced: false,
         isDeleted: false,
+        deletedAt: const Value(null),
         isPinned: false,
         sortIndex: nextSortIndex--,
         // The copy is a new note: it must not inherit the remote file of the
@@ -1588,13 +2245,15 @@ class MemoProvider extends ChangeNotifier {
         remoteFileId: const Value(null),
         remoteUpdatedAt: const Value(null),
         remoteRevision: const Value(null),
+        // Fields and block types added by a newer kMemo travel with the copy.
+        remoteExtras: Value(remapBlockExtras(memo.remoteExtras, blockIds)),
       );
 
       final duplicatedBlocks = blocks
           .map(
             (b) => Block(
               id: 0,
-              uuid: _uuid.v4(),
+              uuid: blockIds[b.uuid]!,
               memoUuid: newUuid,
               type: b.type,
               content: b.content,
@@ -1620,4 +2279,11 @@ class _PassphraseSession {
 }
 
 /// Which part of a cycle is running, for the progress card.
-enum SyncPhase { idle, reading, uploading }
+enum SyncPhase {
+  idle,
+  reading,
+  publishingDeletions,
+  uploading,
+  downloadingImages,
+  uploadingImages,
+}

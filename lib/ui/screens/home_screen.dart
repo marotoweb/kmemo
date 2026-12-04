@@ -1,10 +1,13 @@
 // lib/ui/screens/home_screen.dart
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +17,8 @@ import '../../models/background_images.dart';
 import '../../models/home_sort.dart';
 import '../../models/note_palette.dart';
 import '../../models/shared_text.dart';
+import '../../models/attachment_paths.dart';
+import '../../services/image_attachment_service.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../widgets/memo_card.dart';
@@ -31,6 +36,8 @@ import 'settings_screen.dart';
 import 'sync_settings_screen.dart';
 import '../sync_date_format.dart';
 import '../cloud_export.dart';
+import '../sync_message.dart';
+import '../trash_messages.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -59,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Bottom progress card while the confirmed replacement of remote copies
   // runs, identical to the one in the sync settings page.
   bool _isSyncing = false;
+
   /// True while the list is being pulled down: the last-sync hint is shown.
   bool _showLastSync = false;
   int _syncDone = 0;
@@ -111,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       untitled: l10n.widgetUntitled,
       empty: l10n.widgetEmptyNote,
       listItem: l10n.listItem,
+      more: l10n.widgetMore,
     );
   }
 
@@ -123,6 +132,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // still have been reported as backgrounded while starting).
       if (mounted) {
         Provider.of<MemoProvider>(context, listen: false).refreshWidget();
+        // Apply the trash retention before the user sees the lists: a note
+        // that expired while the app was closed is gone from the trash.
+        Provider.of<MemoProvider>(context, listen: false).purgeExpiredTrash();
       }
       // Shared text and the widget launch intent come from the Android
       // activity. On desktop there is no channel to talk to, so nothing is
@@ -131,8 +143,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Prioritize shared text over pending widget note to avoid
         // overlapping navigation.
         final prefs = await SharedPreferences.getInstance();
+        final sharedImages = prefs.getString('kmemo.shared_images');
         final sharedText = prefs.getString('kmemo.shared_text');
-        if (sharedText != null && sharedText.isNotEmpty) {
+        if (sharedImages != null && sharedImages.isNotEmpty) {
+          await _checkSharedImages();
+        } else if (sharedText != null && sharedText.isNotEmpty) {
           await _checkSharedText();
         } else {
           await _checkWidgetLaunch();
@@ -150,6 +165,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           debugPrint('[HomeScreen] Widget channel: opening note $uuid');
           await _openNoteFromWidget(uuid);
         }
+      } else if (call.method == 'openHome') {
+        // The last widget row: leave any editor that is on top.
+        debugPrint('[HomeScreen] Widget channel: openHome');
+        if (mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
       } else if (call.method == 'getPendingNoteUuid') {
         // Android checks here if there is a pending uuid
         final prefs = await SharedPreferences.getInstance();
@@ -165,6 +186,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } else if (call.method == 'onSharedTextReceived') {
         debugPrint('[HomeScreen] Widget channel: onSharedTextReceived');
         await _checkSharedText();
+      } else if (call.method == 'onSharedImagesReceived') {
+        debugPrint('[HomeScreen] Widget channel: onSharedImagesReceived');
+        await _checkSharedImages();
       }
     });
   }
@@ -190,7 +214,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       debugPrint('[HomeScreen] Opening note: $uuid (${memo.title})');
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => MemoDetailScreen(memo: memo)),
+        MaterialPageRoute(
+          builder: (context) =>
+              MemoDetailScreen(memo: memo, fromTrash: memo.isDeleted),
+        ),
       ).then((_) {
         // Clear the flag when returning
         _isOpeningNote = false;
@@ -339,6 +366,102 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return result;
   }
 
+  /// Creates a note from the images another app shared, with their caption.
+  ///
+  /// The native side copies the content URIs to `<cache>/shared_images` and
+  /// sends their absolute paths separated by newlines. Only files inside that
+  /// folder are accepted, so a malformed value cannot point the import at
+  /// another file, and the copies are deleted once they are imported. A shared
+  /// image goes through the same validation and re-encoding as a picked one.
+  Future<void> _checkSharedImages() async {
+    if (_isOpeningNote) {
+      debugPrint('[HomeScreen] Already opening note, skipping shared images');
+      return;
+    }
+    _isOpeningNote = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('kmemo.shared_images');
+      if (raw == null || raw.isEmpty) return;
+      final caption = prefs.getString('kmemo.shared_images_text') ?? '';
+      final sharedCount = raw
+          .split('\n')
+          .where((path) => path.isNotEmpty)
+          .length;
+      await prefs.setString('kmemo.shared_images', '');
+      await prefs.setString('kmemo.shared_images_text', '');
+      await prefs.setString('kmemo.shared_text', '');
+      await prefs.setString('flutter.clicked_note_uuid', '');
+
+      final temp = await getTemporaryDirectory();
+      final sharedDir = p.join(temp.path, 'shared_images');
+      final paths = raw
+          .split('\n')
+          .where((path) => path.isNotEmpty && p.isWithin(sharedDir, path))
+          .where((path) => File(path).existsSync())
+          .take(10)
+          .toList();
+      final sanitizedCaption = _sanitizeSharedText(caption);
+      if (paths.isEmpty && sanitizedCaption.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            buildAppSnackBar(
+              context,
+              message: AppLocalizations.of(
+                context,
+              )!.imagesAttachFailed('$sharedCount'),
+            ),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+
+      final provider = context.read<MemoProvider>();
+      final themeProvider = context.read<ThemeProvider>();
+      Memo? note;
+      try {
+        note = await provider.createNoteFromSharedImages(
+          sourcePaths: paths,
+          maxSide: themeProvider.imageMaxSide,
+          // A share has no dialog: "ask" uses the configured maximum.
+          resize: themeProvider.imageResizeMode != ImageResizeMode.never,
+          caption: sanitizedCaption,
+        );
+      } finally {
+        for (final path in paths) {
+          try {
+            await File(path).delete();
+          } catch (_) {
+            // The cache copy is best effort: the note already has its own.
+          }
+        }
+      }
+      if (note == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            buildAppSnackBar(
+              context,
+              message: AppLocalizations.of(
+                context,
+              )!.imagesAttachFailed('$sharedCount'),
+            ),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MemoDetailScreen(memo: note!, isNew: true),
+        ),
+      );
+    } finally {
+      _isOpeningNote = false;
+    }
+  }
+
   /// Checks if there is text shared from another app and creates a new note with that content.
   Future<void> _checkSharedText() async {
     if (_isOpeningNote) {
@@ -454,6 +577,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Apply any widget reload that was deferred while the app was in the
       // background (it is deferred to avoid resetting the widget scroll).
       Provider.of<MemoProvider>(context, listen: false).refreshWidget();
+      // The app can stay open for days, so the retention is applied again on
+      // every return to the foreground.
+      Provider.of<MemoProvider>(context, listen: false).purgeExpiredTrash();
     }
   }
 
@@ -745,6 +871,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       buffer.write('$title\n$body');
     }
 
+    final imageService = ImageAttachmentService();
+    final imagePaths = <String>[];
+    final seenImages = <String>{};
+    for (final memo in memos) {
+      for (final stored in attachmentPathsFromJson(memo.imageAttachments)) {
+        final absolute = imageService.resolve(stored);
+        if (seenImages.add(absolute) && File(absolute).existsSync()) {
+          imagePaths.add(absolute);
+        }
+      }
+    }
+
     if (!mounted) return;
     final shared = await shareTextOrCopy(
       text: buffer.toString().trim(),
@@ -753,6 +891,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? l10n.note
                 : memos.first.title.trim())
           : l10n.sharedNote,
+      imagePaths: imagePaths,
     );
     if (!shared && mounted) {
       // Desktop has no share sheet: the note text is on the clipboard instead.
@@ -788,6 +927,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final sections = <DocxSection>[];
+    final imageService = ImageAttachmentService();
     for (final memo in memos) {
       final blocks = await provider.loadBlocks(memo.uuid);
       final body = blocks
@@ -797,6 +937,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         DocxSection(
           title: memo.title.trim().isEmpty ? l10n.note : memo.title.trim(),
           body: body,
+          images: await DocxExportService.loadImages(
+            imageService,
+            attachmentPathsFromJson(memo.imageAttachments),
+          ),
         ),
       );
     }
@@ -1030,28 +1174,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ? const Color(0xFF3B2E1E)
                   : Colors.amber.shade100,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: foreground.withValues(alpha: 0.25),
-              ),
+              border: Border.all(color: foreground.withValues(alpha: 0.25)),
             ),
             child: Row(
-            children: [
-              Icon(icon, size: 18, color: foreground),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  message,
-                  style: TextStyle(fontSize: 12, color: foreground),
-                ),
-              ),
-              if (actionLabel != null && onAction != null)
-                TextButton(
-                  onPressed: onAction,
+              children: [
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    actionLabel,
-                    style: TextStyle(color: foreground),
+                    message,
+                    style: TextStyle(fontSize: 12, color: foreground),
                   ),
                 ),
+                if (actionLabel != null && onAction != null)
+                  TextButton(
+                    onPressed: onAction,
+                    child: Text(
+                      actionLabel,
+                      style: TextStyle(color: foreground),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1135,19 +1277,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        buildAppSnackBar(
-          context,
-          message: l10n.syncErrorWithDetail('$error'),
-        ),
+        buildAppSnackBar(context, message: l10n.syncErrorWithDetail('$error')),
       );
       return;
     }
-    final synced = provider.lastSyncNoteCount;
     final message = undecryptable > 0
         ? l10n.syncPartialFailure('$undecryptable')
-        : (synced == 0
-              ? l10n.syncUpToDate
-              : l10n.syncCompletedWithCount(synced));
+        : syncResultMessage(
+            l10n,
+            synced: provider.lastSyncNoteCount,
+            deleted: provider.lastSyncDeletedCount,
+          );
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(buildAppSnackBar(context, message: message));
@@ -1166,7 +1306,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-
   /// Warns that encryption is on but the passphrase is not loaded.
   ///
   /// The automatic sync swallows the refusal (it would log it and stop), so
@@ -1180,6 +1319,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Warns that some notes were written by a newer kMemo.
+  ///
+  /// The sync keeps them as they are instead of publishing a version that
+  /// would drop what this build cannot read, so an edit made here stays local
+  /// until the app is updated. There is no action to offer: the update comes
+  /// from the store.
+  Widget _buildNewerPayloadBanner(int count) {
+    return _buildSyncBanner(
+      icon: Icons.system_update_alt,
+      message: AppLocalizations.of(context)!.syncNewerVersionNotes(count),
+    );
+  }
 
   /// Shows the last sync while the list is being pulled down.
   ///
@@ -1214,7 +1365,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _buildLastSyncHint(MemoProvider provider) {
     final l10n = AppLocalizations.of(context)!;
     final last = provider.storage?.lastSync;
-    final value = last == null ? l10n.lastSyncNever : formatSyncAbsolute(last);
+    final value = last == null
+        ? l10n.lastSyncNever
+        : formatSyncAbsolute(context, last);
     return _buildSyncBanner(
       icon: Icons.schedule,
       message: '${l10n.lastSync}: $value',
@@ -1295,43 +1448,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.only(top: _bannerHeight, bottom: 220.0),
             buildDefaultDragHandles: false,
-          itemCount: items.length,
-          onReorder: (oldIndex, newIndex) =>
-              _handleReorder(provider, items, oldIndex, newIndex),
-          // A long-press that never moves the card ends with the same drop
-          // index, so treat it as a multi-selection toggle. A real reorder
-          // changes the index and is handled by onReorder.
-          onReorderStart: (index) {
-            _dragStartIndex = index;
-          },
-          onReorderEnd: (index) {
-            final startIndex = _dragStartIndex;
-            _dragStartIndex = null;
-            if (startIndex == null || startIndex != index) return;
-            if (startIndex < items.length) {
-              _toggleSelection(items[startIndex].uuid);
-            }
-          },
-          // The default proxy wraps the dragged item in a rectangular
-          // Material, which shows as a dark box behind the rounded card. Keep
-          // the lift animation but make the proxy transparent so the card
-          // shape wins.
-          proxyDecorator: (child, index, animation) {
-            return AnimatedBuilder(
-              animation: animation,
-              builder: (context, child) {
-                final t = Curves.easeInOut.transform(animation.value);
-                return Transform.scale(
-                  scale: 1 + 0.02 * t,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: child,
-                  ),
-                );
-              },
-              child: child,
-            );
-          },
+            itemCount: items.length,
+            onReorder: (oldIndex, newIndex) =>
+                _handleReorder(provider, items, oldIndex, newIndex),
+            // A long-press that never moves the card ends with the same drop
+            // index, so treat it as a multi-selection toggle. A real reorder
+            // changes the index and is handled by onReorder.
+            onReorderStart: (index) {
+              _dragStartIndex = index;
+            },
+            onReorderEnd: (index) {
+              final startIndex = _dragStartIndex;
+              _dragStartIndex = null;
+              if (startIndex == null || startIndex != index) return;
+              if (startIndex < items.length) {
+                _toggleSelection(items[startIndex].uuid);
+              }
+            },
+            // The default proxy wraps the dragged item in a rectangular
+            // Material, which shows as a dark box behind the rounded card. Keep
+            // the lift animation but make the proxy transparent so the card
+            // shape wins.
+            proxyDecorator: (child, index, animation) {
+              return AnimatedBuilder(
+                animation: animation,
+                builder: (context, child) {
+                  final t = Curves.easeInOut.transform(animation.value);
+                  return Transform.scale(
+                    scale: 1 + 0.02 * t,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: child,
+                    ),
+                  );
+                },
+                child: child,
+              );
+            },
             itemBuilder: (context, index) => _buildMemoItem(
               provider,
               items[index],
@@ -1346,13 +1499,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Syncs on pull-to-refresh, the gesture the user reaches for to "fetch".
-  ///
-  /// This is the manual path (a full pass, not the debounced automatic one), so
-  /// the same feedback as the settings screen is shown: how many notes were
-  /// touched, an up-to-date message when nothing changed, or the error. Without
-  /// a configured backend the gesture still answers, instead of silently
-  /// doing nothing.
   /// Reads the height of the warning strip so the list can reserve it.
   void _measureBanner() {
     if (!mounted) return;
@@ -1383,9 +1529,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() => _isSyncing = false);
   }
 
-  Future<void> _syncFromPull(MemoProvider provider) async {
-    // The replacement runs a manual cycle of its own: pulling meanwhile would
-    // queue a second, redundant pass.
+  /// Runs a manual sync from the pull gesture or from the app bar button.
+  ///
+  /// This is the manual path (a full pass, not the debounced automatic one), so
+  /// the same feedback as the settings screen is shown: how many notes were
+  /// touched, an up-to-date message when nothing changed, or the error. Without
+  /// a configured backend both paths still answer, instead of silently doing
+  /// nothing.
+  ///
+  /// [showProgress] adds the floating progress card used by the button. The
+  /// pull gesture passes false: the refresh indicator is already its feedback,
+  /// and a second one underneath it would be redundant.
+  Future<void> _manualSync(
+    MemoProvider provider, {
+    required bool showProgress,
+  }) async {
+    // A cycle is already running: starting another one would queue a second,
+    // redundant pass on top of it.
     if (_isSyncing) return;
     final l10n = AppLocalizations.of(context)!;
     final storage = provider.storage;
@@ -1404,11 +1564,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
+    if (showProgress) _startSyncProgress();
     try {
-      // No bottom progress card here: the pull gesture already shows the
-      // refresh indicator, so a second feedback would be redundant.
       final undecryptable = await provider.performSync(
         force: true,
+        onProgress: showProgress ? _updateSyncProgress : null,
         // An encrypted folder has to be readable from here too: asking for
         // the passphrase is how the app adopts the encryption of the folder.
         requestPassphrase: (_) async =>
@@ -1417,23 +1577,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mounted ? confirmDeleteRemoteNote(context) : false,
       );
       if (!mounted) return;
-      final count = provider.lastSyncNoteCount;
       final message = undecryptable > 0
           // The string declares `count` as text, unlike the others.
           ? l10n.syncPartialFailure('$undecryptable')
-          : (count == 0
-                ? l10n.syncUpToDate
-                : l10n.syncCompletedWithCount(count));
-      ScaffoldMessenger.of(context).showSnackBar(
-        buildAppSnackBar(context, message: message),
-      );
+          : syncResultMessage(
+              l10n,
+              synced: provider.lastSyncNoteCount,
+              deleted: provider.lastSyncDeletedCount,
+            );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(buildAppSnackBar(context, message: message));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         buildAppSnackBar(context, message: l10n.syncErrorWithDetail('$e')),
       );
+    } finally {
+      if (showProgress) _stopSyncProgress();
     }
   }
+
+  /// Syncs on pull-to-refresh, the gesture the user reaches for to "fetch".
+  Future<void> _syncFromPull(MemoProvider provider) =>
+      _manualSync(provider, showProgress: false);
+
+  /// Syncs from the app bar button.
+  ///
+  /// The pull gesture only follows a drag: a touchscreen finger or a trackpad
+  /// two-finger scroll drives it, a mouse cannot drag the list. Without one of
+  /// those there was no manual sync at all. The button is that path, and it
+  /// also works on Android.
+  Future<void> _syncFromButton(MemoProvider provider) =>
+      _manualSync(provider, showProgress: true);
 
   /// Caps the width of the note list on wide windows.
   ///
@@ -1519,7 +1695,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final snackBarController = scaffoldMessenger.showSnackBar(
           buildAppSnackBar(
             context,
-            message: isArchive ? l10n.noteArchived : l10n.noteSentToTrash,
+            message: isArchive
+                ? l10n.noteArchived
+                : trashMessage(
+                    l10n,
+                    retentionDays: Provider.of<ThemeProvider>(
+                      context,
+                      listen: false,
+                    ).trashRetention.days,
+                  ),
             duration: const Duration(seconds: 8),
             actionLabel: l10n.undo,
             onAction: () async {
@@ -1592,6 +1776,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final hasBanner =
         provider.syncBlockedNoPassphrase ||
         provider.undecryptableNotes > 0 ||
+        provider.newerPayloadNotes > 0 ||
         (provider.overwritePending > 0 && !_isSyncing);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1718,15 +1903,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             .showSnackBar(
                               buildAppSnackBar(
                                 context,
-                                message: uuidsToDelete.length > 1
-                                    ? AppLocalizations.of(
-                                        context,
-                                      )!.notesSentToTrashCount(
-                                        '${uuidsToDelete.length}',
-                                      )
-                                    : AppLocalizations.of(
-                                        context,
-                                      )!.noteSentToTrash,
+                                message: trashMessage(
+                                  AppLocalizations.of(context)!,
+                                  retentionDays: Provider.of<ThemeProvider>(
+                                    context,
+                                    listen: false,
+                                  ).trashRetention.days,
+                                  count: uuidsToDelete.length,
+                                ),
                                 duration: Duration(seconds: 8),
                                 actionLabel: AppLocalizations.of(context)!.undo,
                                 onAction: () async {
@@ -1809,6 +1993,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       icon: const Icon(Icons.close),
                       onPressed: _closeSearch,
                     ),
+                  // Manual sync. Pulling the list follows a drag: a finger on
+                  // a touchscreen or a two-finger trackpad scroll drives it, a
+                  // mouse cannot. Without either this is the only manual path,
+                  // and it also works on Android. It sits before the sort
+                  // icon, which must stay the last action in both search
+                  // states.
+                  IconButton(
+                    tooltip: l10n.syncNowButton,
+                    icon: _isSyncing
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.cloud_sync_outlined),
+                    onPressed: _isSyncing
+                        ? null
+                        : () => _syncFromButton(provider),
+                  ),
                   IconButton(
                     tooltip: l10n.sortBy,
                     icon: const Icon(Icons.sort),
@@ -1915,6 +2118,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       provider.undecryptableNotes,
                       isDarkMode,
                     ),
+                  if (provider.newerPayloadNotes > 0)
+                    _buildNewerPayloadBanner(provider.newerPayloadNotes),
                   if (provider.overwritePending > 0 && !_isSyncing)
                     _buildOverwriteBanner(
                       provider.overwritePending,
@@ -1943,8 +2148,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 right: 16,
                 bottom: _kFabBottomOffset,
                 child: FloatingActionButton(
-                  backgroundColor:
-                      isDarkMode ? Color(0xFF3B2E1E) : Colors.amber,
+                  backgroundColor: isDarkMode
+                      ? Color(0xFF3B2E1E)
+                      : Colors.amber,
                   onPressed: () async {
                     final newMemo = await provider.createNewMemo();
                     if (context.mounted) {
@@ -1972,10 +2178,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 bottom: 0,
                 child: SyncProgressBar(
                   title: switch (provider.syncPhase) {
-                    SyncPhase.reading =>
-                      AppLocalizations.of(context)!.syncPhaseReading,
-                    SyncPhase.uploading =>
-                      AppLocalizations.of(context)!.syncPhaseUploading,
+                    SyncPhase.reading => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseReading,
+                    SyncPhase.publishingDeletions => AppLocalizations.of(
+                      context,
+                    )!.syncPhasePublishingDeletions,
+                    SyncPhase.uploading => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseUploading,
+                    SyncPhase.downloadingImages => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseReceivingImages,
+                    SyncPhase.uploadingImages => AppLocalizations.of(
+                      context,
+                    )!.syncPhaseSendingImages,
                     SyncPhase.idle => AppLocalizations.of(context)!.syncingNow,
                   },
                   done: _syncDone,

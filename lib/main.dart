@@ -12,6 +12,7 @@ import 'models/background_images.dart';
 import 'services/kdrive_storage.dart';
 import 'services/storage_repository.dart';
 import 'services/webdav_storage.dart';
+import 'services/image_attachment_service.dart';
 import 'services/link_preview_service.dart';
 import 'ui/screens/home_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -34,6 +35,13 @@ void main() async {
   await loadNoteBackgroundImages();
   // Warm the link preview cache so cards render previews synchronously.
   await LinkPreviewService.preload();
+  // Publish the attachments folder before the first card is built: the home
+  // cards resolve the image previews during layout and cannot wait for it.
+  try {
+    await ImageAttachmentService().ensureBaseDir();
+  } catch (e) {
+    debugPrint('[main] attachments folder unavailable: $e');
+  }
   final database = AppDatabase();
   final kdriveStorage = KDriveStorage();
   final webdavStorage = WebDAVStorage();

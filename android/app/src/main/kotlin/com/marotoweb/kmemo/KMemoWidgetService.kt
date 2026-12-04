@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONArray
@@ -27,12 +29,16 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
     private var autoWrap = true
     private var strikethroughChecked = true
     private var cardOpacity = 1f
+    private var hasMore = false
+    private var userDarkTheme = false
+    private var moreLabel = "See more"
 
     private data class NoteData(
         val uuid: String,
         val title: String,
         val preview: String,
-        val colorInt: Int
+        val colorInt: Int,
+        val imagePath: String
     )
 
     override fun onCreate() {}
@@ -46,9 +52,12 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
 
     override fun onDestroy() {}
 
-    override fun getCount(): Int = notes.size
+    override fun getCount(): Int = notes.size + if (hasMore) 1 else 0
 
     override fun getViewAt(position: Int): RemoteViews {
+        if (position == notes.size && hasMore) {
+            return buildMoreViews()
+        }
         if (position >= notes.size) {
             return RemoteViews(context.packageName, R.layout.kmemo_widget_item_1)
         }
@@ -61,7 +70,9 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         // jump when items were inserted above the viewport).
         val previewLines = note.preview.count { it == '\n' } + 1
         val previewMaxLines = previewLines.coerceAtLeast(1).coerceAtMost(PREVIEW_MAX_LINES)
-        val layoutId = itemLayoutFor(previewMaxLines)
+        val hasImage = note.imagePath.isNotEmpty()
+        val stripBitmap = loadStripBitmap(context, note.imagePath)
+        val layoutId = itemLayoutFor(previewMaxLines, hasImage)
         val views = RemoteViews(context.packageName, layoutId)
 
         try {
@@ -78,8 +89,26 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             views.setTextColor(R.id.widget_item_title, titleColor)
             views.setTextColor(R.id.widget_item_preview, previewColor)
 
+            views.setInt(
+                R.id.widget_item_image,
+                "setBackgroundResource",
+                R.drawable.widget_image_clip
+            )
+            views.setBoolean(R.id.widget_item_image, "setClipToOutline", true)
+            if (hasImage) {
+                if (stripBitmap != null) {
+                    views.setImageViewBitmap(R.id.widget_item_image, stripBitmap)
+                } else {
+                    // The file is not there yet: blend the strip area with the
+                    // card instead of showing a hole.
+                    views.setInt(R.id.widget_item_image, "setBackgroundColor", note.colorInt)
+                }
+                views.setViewVisibility(R.id.widget_item_image, View.VISIBLE)
+            }
+
+            val stripHeightDp = if (hasImage) STRIP_HEIGHT_DP else 0
             val cardHeightDp = TITLE_MAX_LINES * TITLE_LINE_HEIGHT_DP +
-                previewMaxLines * PREVIEW_LINE_HEIGHT_DP + CARD_PADDING_DP
+                previewMaxLines * PREVIEW_LINE_HEIGHT_DP + CARD_PADDING_DP + stripHeightDp
 
             // Dynamic background with rounded corners + note color.
             // The bitmap uses the same height as the item layout.
@@ -97,6 +126,9 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             views.setOnClickFillInIntent(R.id.widget_item_bg, fillInIntent)
             views.setOnClickFillInIntent(R.id.widget_item_title, fillInIntent)
             views.setOnClickFillInIntent(R.id.widget_item_preview, fillInIntent)
+            if (hasImage) {
+                views.setOnClickFillInIntent(R.id.widget_item_image, fillInIntent)
+            }
 
         } catch (e: Exception) {
             Log.e("KMemoWidget", "Erro ao criar view da posição $position", e)
@@ -123,11 +155,12 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
     // RemoteViewsAdapter maps each item layout ID to its own view type; without
     // this, items with a different layout ID are rejected and show the loading
     // view, and the ListView recycles views between heights (scroll jump).
-    override fun getViewTypeCount(): Int = 8
+    override fun getViewTypeCount(): Int = 17
 
     // Stable IDs let the widget keep its scroll position anchored to the same
     // note when the data is reloaded, instead of using the list position.
     override fun getItemId(position: Int): Long {
+        if (position == notes.size && hasMore) return Long.MIN_VALUE
         val uuid = notes.getOrNull(position)?.uuid ?: return position.toLong()
         return uuid.hashCode().toLong()
     }
@@ -156,7 +189,13 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
                 emptyLabel = it.optString("empty", emptyLabel)
             }
 
+            hasMore = data.optBoolean("hasMore", false)
+            moreLabel = data.optJSONObject("labels")
+                ?.optString("more", moreLabel)
+                ?.takeIf { it.isNotBlank() } ?: moreLabel
+
             data.optJSONObject("settings")?.let {
+                userDarkTheme = it.optBoolean("dark", userDarkTheme)
                 autoWrap = it.optBoolean("autoWrap", autoWrap)
                 strikethroughChecked = it.optBoolean("strikethroughChecked", strikethroughChecked)
                 cardOpacity = it.optDouble("widgetCardOpacity", cardOpacity.toDouble())
@@ -167,6 +206,7 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
             val titles = data.getJSONArray("titles")
             val previews = data.optJSONArray("previews")
             val colors = data.optJSONArray("colors")
+            val images = data.optJSONArray("images")
 
             val result = mutableListOf<NoteData>()
             val count = titles.length()
@@ -175,11 +215,12 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
                 val rawTitle = titles.optString(i, "")
                 val rawPreview = previews?.optString(i, "") ?: ""
                 val colorInt = colors?.optInt(i, 0xFFFFFFFF.toInt()) ?: 0xFFFFFFFF.toInt()
+                val imagePath = images?.optString(i, "") ?: ""
 
                 val title = cleanTitle(rawTitle)
                 val preview = cleanPreview(rawPreview)
 
-                result.add(NoteData(uuid, title, preview, colorInt))
+                result.add(NoteData(uuid, title, preview, colorInt, imagePath))
             }
             result
         } catch (e: Exception) {
@@ -214,15 +255,62 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
     /// Maps the number of preview lines to a wrapper layout with a fixed height.
     /// The layout ID is also the view type used by RemoteViewsAdapter, so these
     /// layouts give the ListView one view type per height.
-    private fun itemLayoutFor(previewLines: Int): Int = when (previewLines) {
-        1 -> R.layout.kmemo_widget_item_1
-        2 -> R.layout.kmemo_widget_item_2
-        3 -> R.layout.kmemo_widget_item_3
-        4 -> R.layout.kmemo_widget_item_4
-        5 -> R.layout.kmemo_widget_item_5
-        6 -> R.layout.kmemo_widget_item_6
-        7 -> R.layout.kmemo_widget_item_7
-        else -> R.layout.kmemo_widget_item_8
+    /// Last row: opens the app on the home screen with an empty fillInIntent.
+    private fun buildMoreViews(): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.kmemo_widget_item_more)
+        views.setTextViewText(R.id.widget_item_more, moreLabel)
+        views.setTextColor(
+            R.id.widget_item_more,
+            if (userDarkTheme) 0xB3FFFFFF.toInt() else 0xDE000000.toInt()
+        )
+        views.setOnClickFillInIntent(
+            R.id.widget_item_more,
+            Intent().putExtra("open_home", true)
+        )
+        return views
+    }
+
+    private fun itemLayoutFor(previewLines: Int, hasImage: Boolean): Int = when (previewLines) {
+        1 -> if (hasImage) R.layout.kmemo_widget_item_1_img else R.layout.kmemo_widget_item_1
+        2 -> if (hasImage) R.layout.kmemo_widget_item_2_img else R.layout.kmemo_widget_item_2
+        3 -> if (hasImage) R.layout.kmemo_widget_item_3_img else R.layout.kmemo_widget_item_3
+        4 -> if (hasImage) R.layout.kmemo_widget_item_4_img else R.layout.kmemo_widget_item_4
+        5 -> if (hasImage) R.layout.kmemo_widget_item_5_img else R.layout.kmemo_widget_item_5
+        6 -> if (hasImage) R.layout.kmemo_widget_item_6_img else R.layout.kmemo_widget_item_6
+        7 -> if (hasImage) R.layout.kmemo_widget_item_7_img else R.layout.kmemo_widget_item_7
+        else -> if (hasImage) R.layout.kmemo_widget_item_8_img else R.layout.kmemo_widget_item_8
+    }
+
+
+    /// Loads a card strip as a small bitmap for the item.
+    ///
+    /// The strip is composed on the Dart side at 640 px wide; the card never
+    /// needs that many, so the bitmap is decoded subsampled and as RGB_565.
+    /// A content URI would avoid the bytes entirely, but the widget host has to
+    /// be able to read it, and an apply failure shows the launcher's error card
+    /// in place of the note.
+    private fun loadStripBitmap(context: Context, path: String): Bitmap? {
+        if (path.isEmpty()) return null
+        return try {
+            val file = File(context.filesDir, path)
+            if (!file.exists()) return null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= STRIP_BITMAP_WIDTH) {
+                sample *= 2
+            }
+            BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+            )
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /// Creates a Bitmap with a GradientDrawable (rounded corners + note color).
@@ -251,6 +339,8 @@ class KMemoWidgetFactory(private val context: Context) : RemoteViewsService.Remo
         private const val TITLE_MAX_LINES = 1
         private const val PREVIEW_MAX_LINES = 8
         private const val TITLE_LINE_HEIGHT_DP = 22
+        private const val STRIP_BITMAP_WIDTH = 320
+    private const val STRIP_HEIGHT_DP = 64
         private const val PREVIEW_LINE_HEIGHT_DP = 18
         private const val CARD_PADDING_DP = 24
     }

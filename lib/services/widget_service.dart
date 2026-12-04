@@ -1,18 +1,32 @@
 // lib/services/widget_service.dart
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:image/image.dart' as img;
 import 'package:kmemo/database/database.dart';
+import 'package:kmemo/models/attachment_paths.dart';
 import 'package:kmemo/models/home_sort.dart';
 import 'package:kmemo/models/note_palette.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'image_attachment_service.dart';
 import 'widget_debug_log.dart';
 
 class WidgetService {
-  static const String _androidWidgetName = 'KMemoWidgetProvider';
+  /// Fully qualified provider class.
+  ///
+  /// The plugin builds `<applicationId>.<name>` from `androidName`, and the
+  /// classes keep their source package when the application id changes (the
+  /// test build is `com.marotoweb.kmemo.test`): the relative name resolved to a
+  /// class that does not exist there, the update threw ClassNotFoundException
+  /// and the widget never reloaded, while the payload was written normally.
+  static const String _androidWidgetQualifiedName =
+      'com.marotoweb.kmemo.KMemoWidgetProvider';
 
   // Shared JSON file between Dart and Kotlin (same location for both)
   static const String _widgetDataFile = 'widget_data.json';
@@ -21,6 +35,25 @@ class WidgetService {
   static const String _labelUntitledKey = 'widget_label_untitled';
   static const String _labelEmptyKey = 'widget_label_empty';
   static const String _labelListItemKey = 'widget_label_list_item';
+  static const String _labelMoreKey = 'widget_label_more';
+
+  /// Notes the widget lists before the "more" row.
+  ///
+  /// It is a quick view of the library, not a second home screen: the payload,
+  /// the collection transaction and the per-card image strips stay bounded,
+  /// and the rest is one tap away in the app.
+  static const int maxNotes = 30;
+
+  /// Folder of the image strips the widget shows at the top of a card.
+  ///
+  /// They are generated here instead of in Kotlin so the card and the home
+  /// card draw the same layout (one image full width, up to four tiles), and
+  /// they live outside `attachments/` because they are not note attachments.
+  static const String _cardImagesDir = 'widget_cards';
+  static const int _cardImagesWidth = 640;
+  static const int _cardImagesHeight = 200;
+  static const int _cardImagesSingleHeight = 300;
+  static const int _maxCardTiles = 4;
 
   /// Set when the widget payload changed while the app was in the background.
   /// The native reload is deferred until the app is resumed so the list is not
@@ -31,11 +64,13 @@ class WidgetService {
     required String untitled,
     required String empty,
     required String listItem,
+    required String more,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_labelUntitledKey, untitled);
     await prefs.setString(_labelEmptyKey, empty);
     await prefs.setString(_labelListItemKey, listItem);
+    await prefs.setString(_labelMoreKey, more);
   }
 
   static const List<int> _lightColorsHex = [
@@ -120,6 +155,7 @@ class WidgetService {
     try {
       final dir = await getApplicationDocumentsDirectory();
       final file = File('${dir.path}/$_widgetDataFile');
+      final baseDir = (await getApplicationSupportDirectory()).path;
       final isResumed =
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
       final fileExists = await file.exists();
@@ -139,31 +175,36 @@ class WidgetService {
         return;
       }
 
-      final memos =
+      final allMemos =
           await (db.select(db.memos)
                 ..where((t) => t.isArchived.equals(false))
                 ..where((t) => t.isDeleted.equals(false)))
               .get();
 
-      debugPrint('[WidgetService] Active memos found: ${memos.length}');
-
       final prefs = await SharedPreferences.getInstance();
       // Use the same ordering rule as the home screen (pinned notes first).
       final sortMode = homeSortModeFromName(prefs.getString(kHomeSortModeKey));
       final sortAscending = prefs.getBool(kHomeSortAscendingKey) ?? false;
-      memos.sort((a, b) => compareMemosForSort(a, b, sortMode, sortAscending));
+      allMemos.sort(
+        (a, b) => compareMemosForSort(a, b, sortMode, sortAscending),
+      );
+      final hasMore = allMemos.length > maxNotes;
+      final memos = allMemos.take(maxNotes).toList();
+      debugPrint(
+        '[WidgetService] Active memos: ${allMemos.length}, '
+        'shown: ${memos.length}, more: $hasMore',
+      );
 
       final untitledLabel = prefs.getString(_labelUntitledKey) ?? 'Untitled';
+      final moreLabel = prefs.getString(_labelMoreKey) ?? 'See more';
       final emptyLabel = prefs.getString(_labelEmptyKey) ?? 'Empty note';
       final listItemLabel =
           prefs.getString(_labelListItemKey) ?? 'Item de lista';
       final strikethroughChecked =
           prefs.getBool('strikethrough_checked') ?? true;
       final autoWrap = prefs.getBool('auto_wrap') ?? false;
-      final widgetBgOpacity =
-          prefs.getDouble('widget_bg_opacity') ?? 1.0;
-      final widgetCardOpacity =
-          prefs.getDouble('widget_card_opacity') ?? 1.0;
+      final widgetBgOpacity = prefs.getDouble('widget_bg_opacity') ?? 1.0;
+      final widgetCardOpacity = prefs.getDouble('widget_card_opacity') ?? 1.0;
 
       // Every note's preview is built from the same table: fetch the blocks
       // once and group them, instead of one query per note (this runs on every
@@ -177,6 +218,8 @@ class WidgetService {
       final List<String> titlesList = [];
       final List<String> previewsList = [];
       final List<int> colorsList = [];
+      final List<String> imagesList = [];
+      final Map<String, String> cardImages = {};
 
       for (var memo in memos) {
         idsList.add(memo.uuid);
@@ -245,6 +288,16 @@ class WidgetService {
         final displayPreview = previewText.isEmpty ? emptyLabel : previewText;
         previewsList.add(displayPreview);
 
+        String? strip;
+        try {
+          strip = await buildCardImageStrip(memo, baseDir);
+        } catch (e) {
+          // One unreadable image must not cost the whole widget payload.
+          debugPrint('[WidgetService] strip for ${memo.uuid} failed: $e');
+        }
+        imagesList.add(strip ?? '');
+        if (strip != null) cardImages[memo.uuid] = strip;
+
         debugPrint(
           '[WidgetService] Memo ${memo.uuid}: title="$baseTitle", preview="$displayPreview", color=0x${hexColor.toRadixString(16).padLeft(8, '0')}',
         );
@@ -256,7 +309,13 @@ class WidgetService {
         'titles': titlesList,
         'previews': previewsList,
         'colors': colorsList,
-        'labels': {'untitled': untitledLabel, 'empty': emptyLabel},
+        'images': imagesList,
+        'labels': {
+          'untitled': untitledLabel,
+          'empty': emptyLabel,
+          'more': moreLabel,
+        },
+        'hasMore': hasMore,
         'settings': {
           'autoWrap': autoWrap,
           'strikethroughChecked': strikethroughChecked,
@@ -274,6 +333,7 @@ class WidgetService {
       final unchanged = fileExists && await file.readAsString() == json;
 
       if (!unchanged) {
+        await _pruneCardImages(baseDir, notes: idsList);
         await file.writeAsString(json);
         debugPrint('[WidgetService] Widget data written to: ${file.path}');
         debugPrint('[WidgetService] Titles: $titlesList');
@@ -295,8 +355,8 @@ class WidgetService {
         'notify widget notes=${memos.length} reloadPending=$_reloadPending',
       );
       await HomeWidget.updateWidget(
-        androidName: _androidWidgetName,
-        iOSName: _androidWidgetName,
+        qualifiedAndroidName: _androidWidgetQualifiedName,
+        iOSName: 'KMemoWidgetProvider',
       );
       _reloadPending = false;
 
@@ -306,6 +366,136 @@ class WidgetService {
     } catch (e) {
       debugPrint('[WidgetService] error syncing widget: $e');
       await WidgetDebugLog.log('error: $e');
+    }
+  }
+
+  /// Builds (or reuses) the image strip the widget shows at the top of a card.
+  ///
+  /// One image fills the width; several share it as equal tiles, up to four,
+  /// and the last one carries a "+N". The file is named after a hash of the
+  /// attachment list, so an unchanged note reuses it and a changed one gets a
+  /// new strip. Returns null when the note has no image available, and the
+  /// widget then keeps the layout without a strip.
+  /// Visible for tests: the widget is Android-only and cannot run here.
+  static Future<String?> buildCardImageStrip(Memo memo, String baseDir) async {
+    final paths = attachmentPathsFromJson(memo.imageAttachments);
+    if (paths.isEmpty) return null;
+
+    final single = paths.length == 1;
+    final relative = p.join(
+      _cardImagesDir,
+      '${memo.uuid}_${_payloadVersion(paths.join('|'))}.jpg',
+    );
+    final target = File(p.join(baseDir, relative));
+    // The hash names the file: an unchanged note reuses it without decoding
+    // a single thumbnail (this runs on every widget update, including each
+    // keystroke in the editor).
+    if (target.existsSync()) return relative;
+
+    final service = ImageAttachmentService(baseDir: baseDir);
+    final tiles = <img.Image>[];
+    for (final stored in paths.take(_maxCardTiles)) {
+      final thumbnail = File(service.thumbnailPath(stored));
+      final full = File(service.resolve(stored));
+      final file = thumbnail.existsSync()
+          ? thumbnail
+          : (full.existsSync() ? full : null);
+      if (file == null) continue;
+      try {
+        final decoded = img.decodeImage(file.readAsBytesSync());
+        if (decoded != null) tiles.add(decoded);
+      } catch (_) {
+        // A damaged thumbnail only costs the strip, not the widget.
+      }
+    }
+    if (tiles.isEmpty) return null;
+
+    final width = _cardImagesWidth;
+    final height = single ? _cardImagesSingleHeight : _cardImagesHeight;
+    final tileWidth = width ~/ tiles.length;
+    final canvas = img.Image(width: width, height: height);
+    img.fill(canvas, color: img.ColorRgb8(45, 45, 45));
+
+    for (var i = 0; i < tiles.length; i++) {
+      final source = tiles[i];
+      final aspect = tileWidth / height;
+      var cropWidth = source.width;
+      var cropHeight = source.height;
+      if (source.width / source.height > aspect) {
+        cropWidth = (source.height * aspect).round();
+      } else {
+        cropHeight = (source.width / aspect).round();
+      }
+      final cropped = img.copyCrop(
+        source,
+        x: (source.width - cropWidth) ~/ 2,
+        y: (source.height - cropHeight) ~/ 2,
+        width: cropWidth,
+        height: cropHeight,
+      );
+      final scaled = img.copyResize(
+        cropped,
+        width: tileWidth,
+        height: height,
+        interpolation: img.Interpolation.average,
+      );
+      img.compositeImage(canvas, scaled, dstX: i * tileWidth, dstY: 0);
+    }
+
+    final hidden = paths.length - tiles.length;
+    if (hidden > 0) {
+      final left = (tiles.length - 1) * tileWidth;
+      img.fillRect(
+        canvas,
+        x1: left,
+        y1: 0,
+        x2: width - 1,
+        y2: height - 1,
+        color: img.ColorRgba8(0, 0, 0, 140),
+      );
+      img.drawString(
+        canvas,
+        '+$hidden',
+        font: img.arial24,
+        x: left + (tileWidth - 24) ~/ 2,
+        y: height ~/ 2 - 12,
+        color: img.ColorRgb8(255, 255, 255),
+      );
+    }
+
+    await target.parent.create(recursive: true);
+    await target.writeAsBytes(
+      Uint8List.fromList(img.encodeJpg(canvas, quality: 80)),
+      flush: true,
+    );
+    canvas.clear();
+    await _pruneCardImages(baseDir, notes: [memo.uuid], keep: target);
+    return relative;
+  }
+
+  /// Deletes card strips that are no longer used.
+  ///
+  /// With [keep] (one note just generated a strip) its older hashes go; without
+  /// it, every strip whose note is not in [notes] goes.
+  static Future<void> _pruneCardImages(
+    String baseDir, {
+    required List<String> notes,
+    File? keep,
+  }) async {
+    try {
+      final folder = Directory(p.join(baseDir, _cardImagesDir));
+      if (!folder.existsSync()) return;
+      await for (final entry in folder.list()) {
+        if (entry is! File) continue;
+        if (keep != null && entry.path == keep.path) continue;
+        final noteUuid = p.basename(entry.path).split('_').first;
+        final liveNote = notes.contains(noteUuid);
+        if (keep != null ? liveNote : !liveNote) {
+          await entry.delete();
+        }
+      }
+    } catch (_) {
+      // A read-only folder only costs a stale file.
     }
   }
 }

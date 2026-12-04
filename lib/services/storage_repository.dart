@@ -30,6 +30,20 @@ class RemoteHttpException implements Exception {
   String toString() => 'HTTP $statusCode: $body';
 }
 
+/// No response arrived within the configured time.
+///
+/// A closed port on the local network does not answer at all, so a request
+/// without a limit waits for the operating system timeout (minutes) and the
+/// app looks frozen.
+class RemoteTimeoutException implements Exception {
+  const RemoteTimeoutException(this.timeout);
+
+  final Duration timeout;
+
+  @override
+  String toString() => 'No response within ${timeout.inSeconds} seconds';
+}
+
 /// Result of remote note listing.
 class RemoteMemoInfo {
   final String remoteFileId;
@@ -41,6 +55,17 @@ class RemoteMemoInfo {
     required this.name,
     required this.updatedAt,
   });
+}
+
+/// An image file stored next to the notes.
+class RemoteAttachmentInfo {
+  /// Backend id of the file: a path on WebDAV, a file id on kDrive.
+  final String remoteFileId;
+
+  /// File name, `<attachmentId>` plus the suffix of its kind (`<id>.kmi`).
+  final String name;
+
+  RemoteAttachmentInfo({required this.remoteFileId, required this.name});
 }
 
 /// Complete note downloaded from remote storage.
@@ -64,12 +89,20 @@ class RemoteMemo {
   /// When the note was permanently deleted, for a tombstone payload.
   final DateTime? deletedAt;
 
+  /// Version of the payload format the file was written with.
+  ///
+  /// 0 means a client that predates the marker (0.3.3 and older). A value above
+  /// [remotePayloadSchema] means a newer kMemo wrote it: this build reads the
+  /// note and keeps its unknown fields, but it never publishes over it.
+  final int schema;
+
   RemoteMemo({
     required this.memo,
     required this.blocks,
     this.wasEncrypted = false,
     this.tombstone = false,
     this.deletedAt,
+    this.schema = 0,
   });
 }
 
@@ -184,4 +217,41 @@ abstract class StorageRepository {
   /// Downloads a complete note from remote storage.
   /// Returns null if the note cannot be decrypted (wrong passphrase or corrupted data).
   Future<RemoteMemo?> downloadMemo(String remoteFileId);
+
+  // ---------------------------------------------------------------------
+  // Attachments (image files)
+  // ---------------------------------------------------------------------
+
+  /// Whether the backend stores attachment files next to the notes.
+  ///
+  /// The files live in an `attachments` folder inside the notes folder, so a
+  /// backend that can write a note can write an image too.
+  bool get supportsAttachments => true;
+
+  /// Uploads (or overwrites) the attachment [attachmentId] with [bytes].
+  ///
+  /// [bytes] are already encoded by the caller (encrypted when the backend
+  /// requires it). Returns the remote id the backend reports, or null when it
+  /// reports none. Throws when the write failed, so the caller keeps the file
+  /// queued for the next cycle.
+  Future<String?> uploadAttachment(String attachmentId, List<int> bytes) async {
+    throw UnimplementedError('$storageName cannot store attachments');
+  }
+
+  /// Downloads the attachment [attachmentId].
+  ///
+  /// Throws [RemoteHttpException] with status 404 when the file is not on the
+  /// server, so the caller can tell a missing file from a network failure.
+  Future<List<int>> downloadAttachment(String attachmentId) async {
+    throw UnimplementedError('$storageName cannot store attachments');
+  }
+
+  /// Lists the attachment files in the remote folder.
+  Future<List<RemoteAttachmentInfo>> listRemoteAttachments() async => const [];
+
+  /// Removes an attachment file.
+  ///
+  /// [remoteFileId] is what [uploadAttachment] or [listRemoteAttachments]
+  /// returned for this backend. A file that is already gone is not an error.
+  Future<void> deleteAttachment(String remoteFileId) async {}
 }

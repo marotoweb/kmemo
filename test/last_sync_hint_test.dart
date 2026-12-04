@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kmemo/database/database.dart';
 import 'package:kmemo/main.dart';
+import 'package:kmemo/models/date_time_format.dart';
 import 'package:kmemo/providers/memo_provider.dart';
 import 'package:kmemo/providers/theme_provider.dart';
 import 'package:kmemo/services/kdrive_storage.dart';
@@ -100,7 +101,8 @@ void main() {
 
     final gesture = await _startPull(tester);
     expect(find.textContaining('Last sync:'), findsOneWidget);
-    expect(find.textContaining('22/11/2026 14:32'), findsOneWidget);
+    // English follows the language: month first and a 12-hour clock.
+    expect(find.textContaining('11/22/2026 2:32 PM'), findsOneWidget);
 
     await gesture.up();
     await tester.pump();
@@ -110,6 +112,21 @@ void main() {
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the sync date follows the chosen formats', (
+    WidgetTester tester,
+  ) async {
+    final themeProvider = await _pumpHome(tester);
+    await themeProvider.setDateFormat(DateFormatChoice.dayMonthYear);
+    await themeProvider.setTimeFormat(TimeFormatChoice.h24);
+    await tester.pump();
+
+    final gesture = await _startPull(tester);
+    expect(find.textContaining('22/11/2026 14:32'), findsOneWidget);
+
+    await gesture.up();
     await tester.pumpAndSettle();
   });
 

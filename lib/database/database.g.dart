@@ -99,6 +99,28 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _remoteSchemaMeta = const VerificationMeta(
+    'remoteSchema',
+  );
+  @override
+  late final GeneratedColumn<int> remoteSchema = GeneratedColumn<int>(
+    'remote_schema',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteExtrasMeta = const VerificationMeta(
+    'remoteExtras',
+  );
+  @override
+  late final GeneratedColumn<String> remoteExtras = GeneratedColumn<String>(
+    'remote_extras',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _colorIndexMeta = const VerificationMeta(
     'colorIndex',
   );
@@ -159,6 +181,17 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _removedLinkPreviewsMeta =
+      const VerificationMeta('removedLinkPreviews');
+  @override
+  late final GeneratedColumn<String> removedLinkPreviews =
+      GeneratedColumn<String>(
+        'removed_link_previews',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _isArchivedMeta = const VerificationMeta(
     'isArchived',
   );
@@ -188,6 +221,17 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
       'CHECK ("is_deleted" IN (0, 1))',
     ),
     defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _isPinnedMeta = const VerificationMeta(
     'isPinned',
@@ -226,13 +270,17 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
     remoteFileId,
     remoteUpdatedAt,
     remoteRevision,
+    remoteSchema,
+    remoteExtras,
     colorIndex,
     bgImageIndex,
     imageAttachments,
     audioAttachments,
     linkAttachments,
+    removedLinkPreviews,
     isArchived,
     isDeleted,
+    deletedAt,
     isPinned,
     sortIndex,
   ];
@@ -311,6 +359,24 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         ),
       );
     }
+    if (data.containsKey('remote_schema')) {
+      context.handle(
+        _remoteSchemaMeta,
+        remoteSchema.isAcceptableOrUnknown(
+          data['remote_schema']!,
+          _remoteSchemaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_extras')) {
+      context.handle(
+        _remoteExtrasMeta,
+        remoteExtras.isAcceptableOrUnknown(
+          data['remote_extras']!,
+          _remoteExtrasMeta,
+        ),
+      );
+    }
     if (data.containsKey('color_index')) {
       context.handle(
         _colorIndexMeta,
@@ -353,6 +419,15 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         ),
       );
     }
+    if (data.containsKey('removed_link_previews')) {
+      context.handle(
+        _removedLinkPreviewsMeta,
+        removedLinkPreviews.isAcceptableOrUnknown(
+          data['removed_link_previews']!,
+          _removedLinkPreviewsMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_archived')) {
       context.handle(
         _isArchivedMeta,
@@ -363,6 +438,12 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
       context.handle(
         _isDeletedMeta,
         isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
     if (data.containsKey('is_pinned')) {
@@ -418,6 +499,14 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}remote_revision'],
       ),
+      remoteSchema: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_schema'],
+      ),
+      remoteExtras: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_extras'],
+      ),
       colorIndex: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}color_index'],
@@ -438,6 +527,10 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         DriftSqlType.string,
         data['${effectivePrefix}link_attachments'],
       )!,
+      removedLinkPreviews: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}removed_link_previews'],
+      ),
       isArchived: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
@@ -446,6 +539,10 @@ class $MemosTable extends Memos with TableInfo<$MemosTable, Memo> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_deleted'],
       )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
       isPinned: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_pinned'],
@@ -472,13 +569,31 @@ class Memo extends DataClass implements Insertable<Memo> {
   final String? remoteFileId;
   final DateTime? remoteUpdatedAt;
   final DateTime? remoteRevision;
+  final int? remoteSchema;
+  final String? remoteExtras;
   final int colorIndex;
   final int bgImageIndex;
   final String imageAttachments;
   final String audioAttachments;
   final String linkAttachments;
+
+  /// URLs whose link preview card the user removed on this note.
+  ///
+  /// It travels in the note payload: removing a card is a decision about the
+  /// note, not about the device that made it. The preview metadata itself
+  /// stays a local cache and is never synced.
+  final String? removedLinkPreviews;
   final bool isArchived;
   final bool isDeleted;
+
+  /// When this device learned that the note is in the trash.
+  ///
+  /// Local only, never part of the remote payload: each device starts its own
+  /// countdown when it sees the note in the trash, and the automatic cleanup
+  /// reads it to decide when the note is deleted for good. It is set when the
+  /// note is moved to the trash, cleared when it is restored, and left
+  /// untouched by a local edit.
+  final DateTime? deletedAt;
   final bool isPinned;
   final int sortIndex;
   const Memo({
@@ -490,13 +605,17 @@ class Memo extends DataClass implements Insertable<Memo> {
     this.remoteFileId,
     this.remoteUpdatedAt,
     this.remoteRevision,
+    this.remoteSchema,
+    this.remoteExtras,
     required this.colorIndex,
     required this.bgImageIndex,
     required this.imageAttachments,
     required this.audioAttachments,
     required this.linkAttachments,
+    this.removedLinkPreviews,
     required this.isArchived,
     required this.isDeleted,
+    this.deletedAt,
     required this.isPinned,
     required this.sortIndex,
   });
@@ -517,13 +636,25 @@ class Memo extends DataClass implements Insertable<Memo> {
     if (!nullToAbsent || remoteRevision != null) {
       map['remote_revision'] = Variable<DateTime>(remoteRevision);
     }
+    if (!nullToAbsent || remoteSchema != null) {
+      map['remote_schema'] = Variable<int>(remoteSchema);
+    }
+    if (!nullToAbsent || remoteExtras != null) {
+      map['remote_extras'] = Variable<String>(remoteExtras);
+    }
     map['color_index'] = Variable<int>(colorIndex);
     map['bg_image_index'] = Variable<int>(bgImageIndex);
     map['image_attachments'] = Variable<String>(imageAttachments);
     map['audio_attachments'] = Variable<String>(audioAttachments);
     map['link_attachments'] = Variable<String>(linkAttachments);
+    if (!nullToAbsent || removedLinkPreviews != null) {
+      map['removed_link_previews'] = Variable<String>(removedLinkPreviews);
+    }
     map['is_archived'] = Variable<bool>(isArchived);
     map['is_deleted'] = Variable<bool>(isDeleted);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['is_pinned'] = Variable<bool>(isPinned);
     map['sort_index'] = Variable<int>(sortIndex);
     return map;
@@ -545,13 +676,25 @@ class Memo extends DataClass implements Insertable<Memo> {
       remoteRevision: remoteRevision == null && nullToAbsent
           ? const Value.absent()
           : Value(remoteRevision),
+      remoteSchema: remoteSchema == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteSchema),
+      remoteExtras: remoteExtras == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteExtras),
       colorIndex: Value(colorIndex),
       bgImageIndex: Value(bgImageIndex),
       imageAttachments: Value(imageAttachments),
       audioAttachments: Value(audioAttachments),
       linkAttachments: Value(linkAttachments),
+      removedLinkPreviews: removedLinkPreviews == null && nullToAbsent
+          ? const Value.absent()
+          : Value(removedLinkPreviews),
       isArchived: Value(isArchived),
       isDeleted: Value(isDeleted),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       isPinned: Value(isPinned),
       sortIndex: Value(sortIndex),
     );
@@ -571,13 +714,19 @@ class Memo extends DataClass implements Insertable<Memo> {
       remoteFileId: serializer.fromJson<String?>(json['remoteFileId']),
       remoteUpdatedAt: serializer.fromJson<DateTime?>(json['remoteUpdatedAt']),
       remoteRevision: serializer.fromJson<DateTime?>(json['remoteRevision']),
+      remoteSchema: serializer.fromJson<int?>(json['remoteSchema']),
+      remoteExtras: serializer.fromJson<String?>(json['remoteExtras']),
       colorIndex: serializer.fromJson<int>(json['colorIndex']),
       bgImageIndex: serializer.fromJson<int>(json['bgImageIndex']),
       imageAttachments: serializer.fromJson<String>(json['imageAttachments']),
       audioAttachments: serializer.fromJson<String>(json['audioAttachments']),
       linkAttachments: serializer.fromJson<String>(json['linkAttachments']),
+      removedLinkPreviews: serializer.fromJson<String?>(
+        json['removedLinkPreviews'],
+      ),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       isPinned: serializer.fromJson<bool>(json['isPinned']),
       sortIndex: serializer.fromJson<int>(json['sortIndex']),
     );
@@ -594,13 +743,17 @@ class Memo extends DataClass implements Insertable<Memo> {
       'remoteFileId': serializer.toJson<String?>(remoteFileId),
       'remoteUpdatedAt': serializer.toJson<DateTime?>(remoteUpdatedAt),
       'remoteRevision': serializer.toJson<DateTime?>(remoteRevision),
+      'remoteSchema': serializer.toJson<int?>(remoteSchema),
+      'remoteExtras': serializer.toJson<String?>(remoteExtras),
       'colorIndex': serializer.toJson<int>(colorIndex),
       'bgImageIndex': serializer.toJson<int>(bgImageIndex),
       'imageAttachments': serializer.toJson<String>(imageAttachments),
       'audioAttachments': serializer.toJson<String>(audioAttachments),
       'linkAttachments': serializer.toJson<String>(linkAttachments),
+      'removedLinkPreviews': serializer.toJson<String?>(removedLinkPreviews),
       'isArchived': serializer.toJson<bool>(isArchived),
       'isDeleted': serializer.toJson<bool>(isDeleted),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'isPinned': serializer.toJson<bool>(isPinned),
       'sortIndex': serializer.toJson<int>(sortIndex),
     };
@@ -615,13 +768,17 @@ class Memo extends DataClass implements Insertable<Memo> {
     Value<String?> remoteFileId = const Value.absent(),
     Value<DateTime?> remoteUpdatedAt = const Value.absent(),
     Value<DateTime?> remoteRevision = const Value.absent(),
+    Value<int?> remoteSchema = const Value.absent(),
+    Value<String?> remoteExtras = const Value.absent(),
     int? colorIndex,
     int? bgImageIndex,
     String? imageAttachments,
     String? audioAttachments,
     String? linkAttachments,
+    Value<String?> removedLinkPreviews = const Value.absent(),
     bool? isArchived,
     bool? isDeleted,
+    Value<DateTime?> deletedAt = const Value.absent(),
     bool? isPinned,
     int? sortIndex,
   }) => Memo(
@@ -637,13 +794,19 @@ class Memo extends DataClass implements Insertable<Memo> {
     remoteRevision: remoteRevision.present
         ? remoteRevision.value
         : this.remoteRevision,
+    remoteSchema: remoteSchema.present ? remoteSchema.value : this.remoteSchema,
+    remoteExtras: remoteExtras.present ? remoteExtras.value : this.remoteExtras,
     colorIndex: colorIndex ?? this.colorIndex,
     bgImageIndex: bgImageIndex ?? this.bgImageIndex,
     imageAttachments: imageAttachments ?? this.imageAttachments,
     audioAttachments: audioAttachments ?? this.audioAttachments,
     linkAttachments: linkAttachments ?? this.linkAttachments,
+    removedLinkPreviews: removedLinkPreviews.present
+        ? removedLinkPreviews.value
+        : this.removedLinkPreviews,
     isArchived: isArchived ?? this.isArchived,
     isDeleted: isDeleted ?? this.isDeleted,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     isPinned: isPinned ?? this.isPinned,
     sortIndex: sortIndex ?? this.sortIndex,
   );
@@ -663,6 +826,12 @@ class Memo extends DataClass implements Insertable<Memo> {
       remoteRevision: data.remoteRevision.present
           ? data.remoteRevision.value
           : this.remoteRevision,
+      remoteSchema: data.remoteSchema.present
+          ? data.remoteSchema.value
+          : this.remoteSchema,
+      remoteExtras: data.remoteExtras.present
+          ? data.remoteExtras.value
+          : this.remoteExtras,
       colorIndex: data.colorIndex.present
           ? data.colorIndex.value
           : this.colorIndex,
@@ -678,10 +847,14 @@ class Memo extends DataClass implements Insertable<Memo> {
       linkAttachments: data.linkAttachments.present
           ? data.linkAttachments.value
           : this.linkAttachments,
+      removedLinkPreviews: data.removedLinkPreviews.present
+          ? data.removedLinkPreviews.value
+          : this.removedLinkPreviews,
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
       sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
     );
@@ -698,13 +871,17 @@ class Memo extends DataClass implements Insertable<Memo> {
           ..write('remoteFileId: $remoteFileId, ')
           ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
           ..write('remoteRevision: $remoteRevision, ')
+          ..write('remoteSchema: $remoteSchema, ')
+          ..write('remoteExtras: $remoteExtras, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('bgImageIndex: $bgImageIndex, ')
           ..write('imageAttachments: $imageAttachments, ')
           ..write('audioAttachments: $audioAttachments, ')
           ..write('linkAttachments: $linkAttachments, ')
+          ..write('removedLinkPreviews: $removedLinkPreviews, ')
           ..write('isArchived: $isArchived, ')
           ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('isPinned: $isPinned, ')
           ..write('sortIndex: $sortIndex')
           ..write(')'))
@@ -712,7 +889,7 @@ class Memo extends DataClass implements Insertable<Memo> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     uuid,
     title,
     createdAt,
@@ -721,16 +898,20 @@ class Memo extends DataClass implements Insertable<Memo> {
     remoteFileId,
     remoteUpdatedAt,
     remoteRevision,
+    remoteSchema,
+    remoteExtras,
     colorIndex,
     bgImageIndex,
     imageAttachments,
     audioAttachments,
     linkAttachments,
+    removedLinkPreviews,
     isArchived,
     isDeleted,
+    deletedAt,
     isPinned,
     sortIndex,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -743,13 +924,17 @@ class Memo extends DataClass implements Insertable<Memo> {
           other.remoteFileId == this.remoteFileId &&
           other.remoteUpdatedAt == this.remoteUpdatedAt &&
           other.remoteRevision == this.remoteRevision &&
+          other.remoteSchema == this.remoteSchema &&
+          other.remoteExtras == this.remoteExtras &&
           other.colorIndex == this.colorIndex &&
           other.bgImageIndex == this.bgImageIndex &&
           other.imageAttachments == this.imageAttachments &&
           other.audioAttachments == this.audioAttachments &&
           other.linkAttachments == this.linkAttachments &&
+          other.removedLinkPreviews == this.removedLinkPreviews &&
           other.isArchived == this.isArchived &&
           other.isDeleted == this.isDeleted &&
+          other.deletedAt == this.deletedAt &&
           other.isPinned == this.isPinned &&
           other.sortIndex == this.sortIndex);
 }
@@ -763,13 +948,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
   final Value<String?> remoteFileId;
   final Value<DateTime?> remoteUpdatedAt;
   final Value<DateTime?> remoteRevision;
+  final Value<int?> remoteSchema;
+  final Value<String?> remoteExtras;
   final Value<int> colorIndex;
   final Value<int> bgImageIndex;
   final Value<String> imageAttachments;
   final Value<String> audioAttachments;
   final Value<String> linkAttachments;
+  final Value<String?> removedLinkPreviews;
   final Value<bool> isArchived;
   final Value<bool> isDeleted;
+  final Value<DateTime?> deletedAt;
   final Value<bool> isPinned;
   final Value<int> sortIndex;
   final Value<int> rowid;
@@ -782,13 +971,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.remoteFileId = const Value.absent(),
     this.remoteUpdatedAt = const Value.absent(),
     this.remoteRevision = const Value.absent(),
+    this.remoteSchema = const Value.absent(),
+    this.remoteExtras = const Value.absent(),
     this.colorIndex = const Value.absent(),
     this.bgImageIndex = const Value.absent(),
     this.imageAttachments = const Value.absent(),
     this.audioAttachments = const Value.absent(),
     this.linkAttachments = const Value.absent(),
+    this.removedLinkPreviews = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.sortIndex = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -802,13 +995,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     this.remoteFileId = const Value.absent(),
     this.remoteUpdatedAt = const Value.absent(),
     this.remoteRevision = const Value.absent(),
+    this.remoteSchema = const Value.absent(),
+    this.remoteExtras = const Value.absent(),
     this.colorIndex = const Value.absent(),
     this.bgImageIndex = const Value.absent(),
     this.imageAttachments = const Value.absent(),
     this.audioAttachments = const Value.absent(),
     this.linkAttachments = const Value.absent(),
+    this.removedLinkPreviews = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.sortIndex = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -824,13 +1021,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Expression<String>? remoteFileId,
     Expression<DateTime>? remoteUpdatedAt,
     Expression<DateTime>? remoteRevision,
+    Expression<int>? remoteSchema,
+    Expression<String>? remoteExtras,
     Expression<int>? colorIndex,
     Expression<int>? bgImageIndex,
     Expression<String>? imageAttachments,
     Expression<String>? audioAttachments,
     Expression<String>? linkAttachments,
+    Expression<String>? removedLinkPreviews,
     Expression<bool>? isArchived,
     Expression<bool>? isDeleted,
+    Expression<DateTime>? deletedAt,
     Expression<bool>? isPinned,
     Expression<int>? sortIndex,
     Expression<int>? rowid,
@@ -844,13 +1045,18 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       if (remoteFileId != null) 'remote_file_id': remoteFileId,
       if (remoteUpdatedAt != null) 'remote_updated_at': remoteUpdatedAt,
       if (remoteRevision != null) 'remote_revision': remoteRevision,
+      if (remoteSchema != null) 'remote_schema': remoteSchema,
+      if (remoteExtras != null) 'remote_extras': remoteExtras,
       if (colorIndex != null) 'color_index': colorIndex,
       if (bgImageIndex != null) 'bg_image_index': bgImageIndex,
       if (imageAttachments != null) 'image_attachments': imageAttachments,
       if (audioAttachments != null) 'audio_attachments': audioAttachments,
       if (linkAttachments != null) 'link_attachments': linkAttachments,
+      if (removedLinkPreviews != null)
+        'removed_link_previews': removedLinkPreviews,
       if (isArchived != null) 'is_archived': isArchived,
       if (isDeleted != null) 'is_deleted': isDeleted,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (isPinned != null) 'is_pinned': isPinned,
       if (sortIndex != null) 'sort_index': sortIndex,
       if (rowid != null) 'rowid': rowid,
@@ -866,13 +1072,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     Value<String?>? remoteFileId,
     Value<DateTime?>? remoteUpdatedAt,
     Value<DateTime?>? remoteRevision,
+    Value<int?>? remoteSchema,
+    Value<String?>? remoteExtras,
     Value<int>? colorIndex,
     Value<int>? bgImageIndex,
     Value<String>? imageAttachments,
     Value<String>? audioAttachments,
     Value<String>? linkAttachments,
+    Value<String?>? removedLinkPreviews,
     Value<bool>? isArchived,
     Value<bool>? isDeleted,
+    Value<DateTime?>? deletedAt,
     Value<bool>? isPinned,
     Value<int>? sortIndex,
     Value<int>? rowid,
@@ -886,13 +1096,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
       remoteFileId: remoteFileId ?? this.remoteFileId,
       remoteUpdatedAt: remoteUpdatedAt ?? this.remoteUpdatedAt,
       remoteRevision: remoteRevision ?? this.remoteRevision,
+      remoteSchema: remoteSchema ?? this.remoteSchema,
+      remoteExtras: remoteExtras ?? this.remoteExtras,
       colorIndex: colorIndex ?? this.colorIndex,
       bgImageIndex: bgImageIndex ?? this.bgImageIndex,
       imageAttachments: imageAttachments ?? this.imageAttachments,
       audioAttachments: audioAttachments ?? this.audioAttachments,
       linkAttachments: linkAttachments ?? this.linkAttachments,
+      removedLinkPreviews: removedLinkPreviews ?? this.removedLinkPreviews,
       isArchived: isArchived ?? this.isArchived,
       isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
       isPinned: isPinned ?? this.isPinned,
       sortIndex: sortIndex ?? this.sortIndex,
       rowid: rowid ?? this.rowid,
@@ -926,6 +1140,12 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     if (remoteRevision.present) {
       map['remote_revision'] = Variable<DateTime>(remoteRevision.value);
     }
+    if (remoteSchema.present) {
+      map['remote_schema'] = Variable<int>(remoteSchema.value);
+    }
+    if (remoteExtras.present) {
+      map['remote_extras'] = Variable<String>(remoteExtras.value);
+    }
     if (colorIndex.present) {
       map['color_index'] = Variable<int>(colorIndex.value);
     }
@@ -941,11 +1161,19 @@ class MemosCompanion extends UpdateCompanion<Memo> {
     if (linkAttachments.present) {
       map['link_attachments'] = Variable<String>(linkAttachments.value);
     }
+    if (removedLinkPreviews.present) {
+      map['removed_link_previews'] = Variable<String>(
+        removedLinkPreviews.value,
+      );
+    }
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
     if (isDeleted.present) {
       map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
     if (isPinned.present) {
       map['is_pinned'] = Variable<bool>(isPinned.value);
@@ -970,13 +1198,17 @@ class MemosCompanion extends UpdateCompanion<Memo> {
           ..write('remoteFileId: $remoteFileId, ')
           ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
           ..write('remoteRevision: $remoteRevision, ')
+          ..write('remoteSchema: $remoteSchema, ')
+          ..write('remoteExtras: $remoteExtras, ')
           ..write('colorIndex: $colorIndex, ')
           ..write('bgImageIndex: $bgImageIndex, ')
           ..write('imageAttachments: $imageAttachments, ')
           ..write('audioAttachments: $audioAttachments, ')
           ..write('linkAttachments: $linkAttachments, ')
+          ..write('removedLinkPreviews: $removedLinkPreviews, ')
           ..write('isArchived: $isArchived, ')
           ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('isPinned: $isPinned, ')
           ..write('sortIndex: $sortIndex, ')
           ..write('rowid: $rowid')
@@ -1824,12 +2056,543 @@ class SyncTombstonesCompanion extends UpdateCompanion<SyncTombstone> {
   }
 }
 
+class $AttachmentSyncTable extends AttachmentSync
+    with TableInfo<$AttachmentSyncTable, AttachmentSyncData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttachmentSyncTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _attachmentIdMeta = const VerificationMeta(
+    'attachmentId',
+  );
+  @override
+  late final GeneratedColumn<String> attachmentId = GeneratedColumn<String>(
+    'attachment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _memoUuidMeta = const VerificationMeta(
+    'memoUuid',
+  );
+  @override
+  late final GeneratedColumn<String> memoUuid = GeneratedColumn<String>(
+    'memo_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _relativePathMeta = const VerificationMeta(
+    'relativePath',
+  );
+  @override
+  late final GeneratedColumn<String> relativePath = GeneratedColumn<String>(
+    'relative_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remoteFileIdMeta = const VerificationMeta(
+    'remoteFileId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteFileId = GeneratedColumn<String>(
+    'remote_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isUploadedMeta = const VerificationMeta(
+    'isUploaded',
+  );
+  @override
+  late final GeneratedColumn<bool> isUploaded = GeneratedColumn<bool>(
+    'is_uploaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_uploaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isEncryptedMeta = const VerificationMeta(
+    'isEncrypted',
+  );
+  @override
+  late final GeneratedColumn<bool> isEncrypted = GeneratedColumn<bool>(
+    'is_encrypted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_encrypted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _firstUnreferencedAtMeta =
+      const VerificationMeta('firstUnreferencedAt');
+  @override
+  late final GeneratedColumn<DateTime> firstUnreferencedAt =
+      GeneratedColumn<DateTime>(
+        'first_unreferenced_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    attachmentId,
+    memoUuid,
+    relativePath,
+    remoteFileId,
+    isUploaded,
+    isEncrypted,
+    firstUnreferencedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attachment_sync';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttachmentSyncData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('attachment_id')) {
+      context.handle(
+        _attachmentIdMeta,
+        attachmentId.isAcceptableOrUnknown(
+          data['attachment_id']!,
+          _attachmentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_attachmentIdMeta);
+    }
+    if (data.containsKey('memo_uuid')) {
+      context.handle(
+        _memoUuidMeta,
+        memoUuid.isAcceptableOrUnknown(data['memo_uuid']!, _memoUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_memoUuidMeta);
+    }
+    if (data.containsKey('relative_path')) {
+      context.handle(
+        _relativePathMeta,
+        relativePath.isAcceptableOrUnknown(
+          data['relative_path']!,
+          _relativePathMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_relativePathMeta);
+    }
+    if (data.containsKey('remote_file_id')) {
+      context.handle(
+        _remoteFileIdMeta,
+        remoteFileId.isAcceptableOrUnknown(
+          data['remote_file_id']!,
+          _remoteFileIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_uploaded')) {
+      context.handle(
+        _isUploadedMeta,
+        isUploaded.isAcceptableOrUnknown(data['is_uploaded']!, _isUploadedMeta),
+      );
+    }
+    if (data.containsKey('is_encrypted')) {
+      context.handle(
+        _isEncryptedMeta,
+        isEncrypted.isAcceptableOrUnknown(
+          data['is_encrypted']!,
+          _isEncryptedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('first_unreferenced_at')) {
+      context.handle(
+        _firstUnreferencedAtMeta,
+        firstUnreferencedAt.isAcceptableOrUnknown(
+          data['first_unreferenced_at']!,
+          _firstUnreferencedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {attachmentId};
+  @override
+  AttachmentSyncData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttachmentSyncData(
+      attachmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachment_id'],
+      )!,
+      memoUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memo_uuid'],
+      )!,
+      relativePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relative_path'],
+      )!,
+      remoteFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_file_id'],
+      ),
+      isUploaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_uploaded'],
+      )!,
+      isEncrypted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_encrypted'],
+      )!,
+      firstUnreferencedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}first_unreferenced_at'],
+      ),
+    );
+  }
+
+  @override
+  $AttachmentSyncTable createAlias(String alias) {
+    return $AttachmentSyncTable(attachedDatabase, alias);
+  }
+}
+
+class AttachmentSyncData extends DataClass
+    implements Insertable<AttachmentSyncData> {
+  /// File name without the extension, shared by every note that uses the file.
+  final String attachmentId;
+
+  /// Note the file was imported for. Informational: the real references are
+  /// read from every note's `imageAttachments` list.
+  final String memoUuid;
+
+  /// Path relative to the app support folder, as stored in the note.
+  final String relativePath;
+
+  /// Remote id of the uploaded file (a path on WebDAV, a file id on kDrive).
+  /// Null until this device uploads it, and for a file it only downloaded.
+  final String? remoteFileId;
+
+  /// Whether the remote copy matches the current file and encryption setting.
+  final bool isUploaded;
+
+  /// Whether the remote copy was written encrypted. A different value from the
+  /// backend's current setting is what makes the file be uploaded again, the
+  /// same rule the note payload follows.
+  final bool isEncrypted;
+
+  /// First sync cycle that found no note referencing the file.
+  ///
+  /// The reference set is only what this device can see, so a file is not
+  /// deleted at the first sighting: it waits for the configured delay, which
+  /// covers a device that still holds a note using it. Cleared as soon as a
+  /// note references the file again.
+  final DateTime? firstUnreferencedAt;
+  const AttachmentSyncData({
+    required this.attachmentId,
+    required this.memoUuid,
+    required this.relativePath,
+    this.remoteFileId,
+    required this.isUploaded,
+    required this.isEncrypted,
+    this.firstUnreferencedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['attachment_id'] = Variable<String>(attachmentId);
+    map['memo_uuid'] = Variable<String>(memoUuid);
+    map['relative_path'] = Variable<String>(relativePath);
+    if (!nullToAbsent || remoteFileId != null) {
+      map['remote_file_id'] = Variable<String>(remoteFileId);
+    }
+    map['is_uploaded'] = Variable<bool>(isUploaded);
+    map['is_encrypted'] = Variable<bool>(isEncrypted);
+    if (!nullToAbsent || firstUnreferencedAt != null) {
+      map['first_unreferenced_at'] = Variable<DateTime>(firstUnreferencedAt);
+    }
+    return map;
+  }
+
+  AttachmentSyncCompanion toCompanion(bool nullToAbsent) {
+    return AttachmentSyncCompanion(
+      attachmentId: Value(attachmentId),
+      memoUuid: Value(memoUuid),
+      relativePath: Value(relativePath),
+      remoteFileId: remoteFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteFileId),
+      isUploaded: Value(isUploaded),
+      isEncrypted: Value(isEncrypted),
+      firstUnreferencedAt: firstUnreferencedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(firstUnreferencedAt),
+    );
+  }
+
+  factory AttachmentSyncData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttachmentSyncData(
+      attachmentId: serializer.fromJson<String>(json['attachmentId']),
+      memoUuid: serializer.fromJson<String>(json['memoUuid']),
+      relativePath: serializer.fromJson<String>(json['relativePath']),
+      remoteFileId: serializer.fromJson<String?>(json['remoteFileId']),
+      isUploaded: serializer.fromJson<bool>(json['isUploaded']),
+      isEncrypted: serializer.fromJson<bool>(json['isEncrypted']),
+      firstUnreferencedAt: serializer.fromJson<DateTime?>(
+        json['firstUnreferencedAt'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'attachmentId': serializer.toJson<String>(attachmentId),
+      'memoUuid': serializer.toJson<String>(memoUuid),
+      'relativePath': serializer.toJson<String>(relativePath),
+      'remoteFileId': serializer.toJson<String?>(remoteFileId),
+      'isUploaded': serializer.toJson<bool>(isUploaded),
+      'isEncrypted': serializer.toJson<bool>(isEncrypted),
+      'firstUnreferencedAt': serializer.toJson<DateTime?>(firstUnreferencedAt),
+    };
+  }
+
+  AttachmentSyncData copyWith({
+    String? attachmentId,
+    String? memoUuid,
+    String? relativePath,
+    Value<String?> remoteFileId = const Value.absent(),
+    bool? isUploaded,
+    bool? isEncrypted,
+    Value<DateTime?> firstUnreferencedAt = const Value.absent(),
+  }) => AttachmentSyncData(
+    attachmentId: attachmentId ?? this.attachmentId,
+    memoUuid: memoUuid ?? this.memoUuid,
+    relativePath: relativePath ?? this.relativePath,
+    remoteFileId: remoteFileId.present ? remoteFileId.value : this.remoteFileId,
+    isUploaded: isUploaded ?? this.isUploaded,
+    isEncrypted: isEncrypted ?? this.isEncrypted,
+    firstUnreferencedAt: firstUnreferencedAt.present
+        ? firstUnreferencedAt.value
+        : this.firstUnreferencedAt,
+  );
+  AttachmentSyncData copyWithCompanion(AttachmentSyncCompanion data) {
+    return AttachmentSyncData(
+      attachmentId: data.attachmentId.present
+          ? data.attachmentId.value
+          : this.attachmentId,
+      memoUuid: data.memoUuid.present ? data.memoUuid.value : this.memoUuid,
+      relativePath: data.relativePath.present
+          ? data.relativePath.value
+          : this.relativePath,
+      remoteFileId: data.remoteFileId.present
+          ? data.remoteFileId.value
+          : this.remoteFileId,
+      isUploaded: data.isUploaded.present
+          ? data.isUploaded.value
+          : this.isUploaded,
+      isEncrypted: data.isEncrypted.present
+          ? data.isEncrypted.value
+          : this.isEncrypted,
+      firstUnreferencedAt: data.firstUnreferencedAt.present
+          ? data.firstUnreferencedAt.value
+          : this.firstUnreferencedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentSyncData(')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('memoUuid: $memoUuid, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('remoteFileId: $remoteFileId, ')
+          ..write('isUploaded: $isUploaded, ')
+          ..write('isEncrypted: $isEncrypted, ')
+          ..write('firstUnreferencedAt: $firstUnreferencedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    attachmentId,
+    memoUuid,
+    relativePath,
+    remoteFileId,
+    isUploaded,
+    isEncrypted,
+    firstUnreferencedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttachmentSyncData &&
+          other.attachmentId == this.attachmentId &&
+          other.memoUuid == this.memoUuid &&
+          other.relativePath == this.relativePath &&
+          other.remoteFileId == this.remoteFileId &&
+          other.isUploaded == this.isUploaded &&
+          other.isEncrypted == this.isEncrypted &&
+          other.firstUnreferencedAt == this.firstUnreferencedAt);
+}
+
+class AttachmentSyncCompanion extends UpdateCompanion<AttachmentSyncData> {
+  final Value<String> attachmentId;
+  final Value<String> memoUuid;
+  final Value<String> relativePath;
+  final Value<String?> remoteFileId;
+  final Value<bool> isUploaded;
+  final Value<bool> isEncrypted;
+  final Value<DateTime?> firstUnreferencedAt;
+  final Value<int> rowid;
+  const AttachmentSyncCompanion({
+    this.attachmentId = const Value.absent(),
+    this.memoUuid = const Value.absent(),
+    this.relativePath = const Value.absent(),
+    this.remoteFileId = const Value.absent(),
+    this.isUploaded = const Value.absent(),
+    this.isEncrypted = const Value.absent(),
+    this.firstUnreferencedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttachmentSyncCompanion.insert({
+    required String attachmentId,
+    required String memoUuid,
+    required String relativePath,
+    this.remoteFileId = const Value.absent(),
+    this.isUploaded = const Value.absent(),
+    this.isEncrypted = const Value.absent(),
+    this.firstUnreferencedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : attachmentId = Value(attachmentId),
+       memoUuid = Value(memoUuid),
+       relativePath = Value(relativePath);
+  static Insertable<AttachmentSyncData> custom({
+    Expression<String>? attachmentId,
+    Expression<String>? memoUuid,
+    Expression<String>? relativePath,
+    Expression<String>? remoteFileId,
+    Expression<bool>? isUploaded,
+    Expression<bool>? isEncrypted,
+    Expression<DateTime>? firstUnreferencedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (attachmentId != null) 'attachment_id': attachmentId,
+      if (memoUuid != null) 'memo_uuid': memoUuid,
+      if (relativePath != null) 'relative_path': relativePath,
+      if (remoteFileId != null) 'remote_file_id': remoteFileId,
+      if (isUploaded != null) 'is_uploaded': isUploaded,
+      if (isEncrypted != null) 'is_encrypted': isEncrypted,
+      if (firstUnreferencedAt != null)
+        'first_unreferenced_at': firstUnreferencedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttachmentSyncCompanion copyWith({
+    Value<String>? attachmentId,
+    Value<String>? memoUuid,
+    Value<String>? relativePath,
+    Value<String?>? remoteFileId,
+    Value<bool>? isUploaded,
+    Value<bool>? isEncrypted,
+    Value<DateTime?>? firstUnreferencedAt,
+    Value<int>? rowid,
+  }) {
+    return AttachmentSyncCompanion(
+      attachmentId: attachmentId ?? this.attachmentId,
+      memoUuid: memoUuid ?? this.memoUuid,
+      relativePath: relativePath ?? this.relativePath,
+      remoteFileId: remoteFileId ?? this.remoteFileId,
+      isUploaded: isUploaded ?? this.isUploaded,
+      isEncrypted: isEncrypted ?? this.isEncrypted,
+      firstUnreferencedAt: firstUnreferencedAt ?? this.firstUnreferencedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (attachmentId.present) {
+      map['attachment_id'] = Variable<String>(attachmentId.value);
+    }
+    if (memoUuid.present) {
+      map['memo_uuid'] = Variable<String>(memoUuid.value);
+    }
+    if (relativePath.present) {
+      map['relative_path'] = Variable<String>(relativePath.value);
+    }
+    if (remoteFileId.present) {
+      map['remote_file_id'] = Variable<String>(remoteFileId.value);
+    }
+    if (isUploaded.present) {
+      map['is_uploaded'] = Variable<bool>(isUploaded.value);
+    }
+    if (isEncrypted.present) {
+      map['is_encrypted'] = Variable<bool>(isEncrypted.value);
+    }
+    if (firstUnreferencedAt.present) {
+      map['first_unreferenced_at'] = Variable<DateTime>(
+        firstUnreferencedAt.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentSyncCompanion(')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('memoUuid: $memoUuid, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('remoteFileId: $remoteFileId, ')
+          ..write('isUploaded: $isUploaded, ')
+          ..write('isEncrypted: $isEncrypted, ')
+          ..write('firstUnreferencedAt: $firstUnreferencedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $MemosTable memos = $MemosTable(this);
   late final $BlocksTable blocks = $BlocksTable(this);
   late final $SyncTombstonesTable syncTombstones = $SyncTombstonesTable(this);
+  late final $AttachmentSyncTable attachmentSync = $AttachmentSyncTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1838,6 +2601,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     memos,
     blocks,
     syncTombstones,
+    attachmentSync,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1861,13 +2625,17 @@ typedef $$MemosTableCreateCompanionBuilder =
       Value<String?> remoteFileId,
       Value<DateTime?> remoteUpdatedAt,
       Value<DateTime?> remoteRevision,
+      Value<int?> remoteSchema,
+      Value<String?> remoteExtras,
       Value<int> colorIndex,
       Value<int> bgImageIndex,
       Value<String> imageAttachments,
       Value<String> audioAttachments,
       Value<String> linkAttachments,
+      Value<String?> removedLinkPreviews,
       Value<bool> isArchived,
       Value<bool> isDeleted,
+      Value<DateTime?> deletedAt,
       Value<bool> isPinned,
       Value<int> sortIndex,
       Value<int> rowid,
@@ -1882,13 +2650,17 @@ typedef $$MemosTableUpdateCompanionBuilder =
       Value<String?> remoteFileId,
       Value<DateTime?> remoteUpdatedAt,
       Value<DateTime?> remoteRevision,
+      Value<int?> remoteSchema,
+      Value<String?> remoteExtras,
       Value<int> colorIndex,
       Value<int> bgImageIndex,
       Value<String> imageAttachments,
       Value<String> audioAttachments,
       Value<String> linkAttachments,
+      Value<String?> removedLinkPreviews,
       Value<bool> isArchived,
       Value<bool> isDeleted,
+      Value<DateTime?> deletedAt,
       Value<bool> isPinned,
       Value<int> sortIndex,
       Value<int> rowid,
@@ -1966,6 +2738,16 @@ class $$MemosTableFilterComposer extends Composer<_$AppDatabase, $MemosTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get remoteSchema => $composableBuilder(
+    column: $table.remoteSchema,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteExtras => $composableBuilder(
+    column: $table.remoteExtras,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get colorIndex => $composableBuilder(
     column: $table.colorIndex,
     builder: (column) => ColumnFilters(column),
@@ -1991,6 +2773,11 @@ class $$MemosTableFilterComposer extends Composer<_$AppDatabase, $MemosTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get removedLinkPreviews => $composableBuilder(
+    column: $table.removedLinkPreviews,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnFilters(column),
@@ -1998,6 +2785,11 @@ class $$MemosTableFilterComposer extends Composer<_$AppDatabase, $MemosTable> {
 
   ColumnFilters<bool> get isDeleted => $composableBuilder(
     column: $table.isDeleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2086,6 +2878,16 @@ class $$MemosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remoteSchema => $composableBuilder(
+    column: $table.remoteSchema,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteExtras => $composableBuilder(
+    column: $table.remoteExtras,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get colorIndex => $composableBuilder(
     column: $table.colorIndex,
     builder: (column) => ColumnOrderings(column),
@@ -2111,6 +2913,11 @@ class $$MemosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get removedLinkPreviews => $composableBuilder(
+    column: $table.removedLinkPreviews,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnOrderings(column),
@@ -2118,6 +2925,11 @@ class $$MemosTableOrderingComposer
 
   ColumnOrderings<bool> get isDeleted => $composableBuilder(
     column: $table.isDeleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2171,6 +2983,16 @@ class $$MemosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get remoteSchema => $composableBuilder(
+    column: $table.remoteSchema,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteExtras => $composableBuilder(
+    column: $table.remoteExtras,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get colorIndex => $composableBuilder(
     column: $table.colorIndex,
     builder: (column) => column,
@@ -2196,6 +3018,11 @@ class $$MemosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get removedLinkPreviews => $composableBuilder(
+    column: $table.removedLinkPreviews,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => column,
@@ -2203,6 +3030,9 @@ class $$MemosTableAnnotationComposer
 
   GeneratedColumn<bool> get isDeleted =>
       $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   GeneratedColumn<bool> get isPinned =>
       $composableBuilder(column: $table.isPinned, builder: (column) => column);
@@ -2272,13 +3102,17 @@ class $$MemosTableTableManager
                 Value<String?> remoteFileId = const Value.absent(),
                 Value<DateTime?> remoteUpdatedAt = const Value.absent(),
                 Value<DateTime?> remoteRevision = const Value.absent(),
+                Value<int?> remoteSchema = const Value.absent(),
+                Value<String?> remoteExtras = const Value.absent(),
                 Value<int> colorIndex = const Value.absent(),
                 Value<int> bgImageIndex = const Value.absent(),
                 Value<String> imageAttachments = const Value.absent(),
                 Value<String> audioAttachments = const Value.absent(),
                 Value<String> linkAttachments = const Value.absent(),
+                Value<String?> removedLinkPreviews = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2291,13 +3125,17 @@ class $$MemosTableTableManager
                 remoteFileId: remoteFileId,
                 remoteUpdatedAt: remoteUpdatedAt,
                 remoteRevision: remoteRevision,
+                remoteSchema: remoteSchema,
+                remoteExtras: remoteExtras,
                 colorIndex: colorIndex,
                 bgImageIndex: bgImageIndex,
                 imageAttachments: imageAttachments,
                 audioAttachments: audioAttachments,
                 linkAttachments: linkAttachments,
+                removedLinkPreviews: removedLinkPreviews,
                 isArchived: isArchived,
                 isDeleted: isDeleted,
+                deletedAt: deletedAt,
                 isPinned: isPinned,
                 sortIndex: sortIndex,
                 rowid: rowid,
@@ -2312,13 +3150,17 @@ class $$MemosTableTableManager
                 Value<String?> remoteFileId = const Value.absent(),
                 Value<DateTime?> remoteUpdatedAt = const Value.absent(),
                 Value<DateTime?> remoteRevision = const Value.absent(),
+                Value<int?> remoteSchema = const Value.absent(),
+                Value<String?> remoteExtras = const Value.absent(),
                 Value<int> colorIndex = const Value.absent(),
                 Value<int> bgImageIndex = const Value.absent(),
                 Value<String> imageAttachments = const Value.absent(),
                 Value<String> audioAttachments = const Value.absent(),
                 Value<String> linkAttachments = const Value.absent(),
+                Value<String?> removedLinkPreviews = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<int> sortIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2331,13 +3173,17 @@ class $$MemosTableTableManager
                 remoteFileId: remoteFileId,
                 remoteUpdatedAt: remoteUpdatedAt,
                 remoteRevision: remoteRevision,
+                remoteSchema: remoteSchema,
+                remoteExtras: remoteExtras,
                 colorIndex: colorIndex,
                 bgImageIndex: bgImageIndex,
                 imageAttachments: imageAttachments,
                 audioAttachments: audioAttachments,
                 linkAttachments: linkAttachments,
+                removedLinkPreviews: removedLinkPreviews,
                 isArchived: isArchived,
                 isDeleted: isDeleted,
+                deletedAt: deletedAt,
                 isPinned: isPinned,
                 sortIndex: sortIndex,
                 rowid: rowid,
@@ -2950,6 +3796,262 @@ typedef $$SyncTombstonesTableProcessedTableManager =
       SyncTombstone,
       PrefetchHooks Function()
     >;
+typedef $$AttachmentSyncTableCreateCompanionBuilder =
+    AttachmentSyncCompanion Function({
+      required String attachmentId,
+      required String memoUuid,
+      required String relativePath,
+      Value<String?> remoteFileId,
+      Value<bool> isUploaded,
+      Value<bool> isEncrypted,
+      Value<DateTime?> firstUnreferencedAt,
+      Value<int> rowid,
+    });
+typedef $$AttachmentSyncTableUpdateCompanionBuilder =
+    AttachmentSyncCompanion Function({
+      Value<String> attachmentId,
+      Value<String> memoUuid,
+      Value<String> relativePath,
+      Value<String?> remoteFileId,
+      Value<bool> isUploaded,
+      Value<bool> isEncrypted,
+      Value<DateTime?> firstUnreferencedAt,
+      Value<int> rowid,
+    });
+
+class $$AttachmentSyncTableFilterComposer
+    extends Composer<_$AppDatabase, $AttachmentSyncTable> {
+  $$AttachmentSyncTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memoUuid => $composableBuilder(
+    column: $table.memoUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteFileId => $composableBuilder(
+    column: $table.remoteFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isEncrypted => $composableBuilder(
+    column: $table.isEncrypted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get firstUnreferencedAt => $composableBuilder(
+    column: $table.firstUnreferencedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AttachmentSyncTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttachmentSyncTable> {
+  $$AttachmentSyncTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memoUuid => $composableBuilder(
+    column: $table.memoUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteFileId => $composableBuilder(
+    column: $table.remoteFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isEncrypted => $composableBuilder(
+    column: $table.isEncrypted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get firstUnreferencedAt => $composableBuilder(
+    column: $table.firstUnreferencedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AttachmentSyncTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttachmentSyncTable> {
+  $$AttachmentSyncTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get attachmentId => $composableBuilder(
+    column: $table.attachmentId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get memoUuid =>
+      $composableBuilder(column: $table.memoUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteFileId => $composableBuilder(
+    column: $table.remoteFileId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isEncrypted => $composableBuilder(
+    column: $table.isEncrypted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get firstUnreferencedAt => $composableBuilder(
+    column: $table.firstUnreferencedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AttachmentSyncTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttachmentSyncTable,
+          AttachmentSyncData,
+          $$AttachmentSyncTableFilterComposer,
+          $$AttachmentSyncTableOrderingComposer,
+          $$AttachmentSyncTableAnnotationComposer,
+          $$AttachmentSyncTableCreateCompanionBuilder,
+          $$AttachmentSyncTableUpdateCompanionBuilder,
+          (
+            AttachmentSyncData,
+            BaseReferences<
+              _$AppDatabase,
+              $AttachmentSyncTable,
+              AttachmentSyncData
+            >,
+          ),
+          AttachmentSyncData,
+          PrefetchHooks Function()
+        > {
+  $$AttachmentSyncTableTableManager(
+    _$AppDatabase db,
+    $AttachmentSyncTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttachmentSyncTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AttachmentSyncTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AttachmentSyncTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> attachmentId = const Value.absent(),
+                Value<String> memoUuid = const Value.absent(),
+                Value<String> relativePath = const Value.absent(),
+                Value<String?> remoteFileId = const Value.absent(),
+                Value<bool> isUploaded = const Value.absent(),
+                Value<bool> isEncrypted = const Value.absent(),
+                Value<DateTime?> firstUnreferencedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttachmentSyncCompanion(
+                attachmentId: attachmentId,
+                memoUuid: memoUuid,
+                relativePath: relativePath,
+                remoteFileId: remoteFileId,
+                isUploaded: isUploaded,
+                isEncrypted: isEncrypted,
+                firstUnreferencedAt: firstUnreferencedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String attachmentId,
+                required String memoUuid,
+                required String relativePath,
+                Value<String?> remoteFileId = const Value.absent(),
+                Value<bool> isUploaded = const Value.absent(),
+                Value<bool> isEncrypted = const Value.absent(),
+                Value<DateTime?> firstUnreferencedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AttachmentSyncCompanion.insert(
+                attachmentId: attachmentId,
+                memoUuid: memoUuid,
+                relativePath: relativePath,
+                remoteFileId: remoteFileId,
+                isUploaded: isUploaded,
+                isEncrypted: isEncrypted,
+                firstUnreferencedAt: firstUnreferencedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AttachmentSyncTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttachmentSyncTable,
+      AttachmentSyncData,
+      $$AttachmentSyncTableFilterComposer,
+      $$AttachmentSyncTableOrderingComposer,
+      $$AttachmentSyncTableAnnotationComposer,
+      $$AttachmentSyncTableCreateCompanionBuilder,
+      $$AttachmentSyncTableUpdateCompanionBuilder,
+      (
+        AttachmentSyncData,
+        BaseReferences<_$AppDatabase, $AttachmentSyncTable, AttachmentSyncData>,
+      ),
+      AttachmentSyncData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2960,4 +4062,6 @@ class $AppDatabaseManager {
       $$BlocksTableTableManager(_db, _db.blocks);
   $$SyncTombstonesTableTableManager get syncTombstones =>
       $$SyncTombstonesTableTableManager(_db, _db.syncTombstones);
+  $$AttachmentSyncTableTableManager get attachmentSync =>
+      $$AttachmentSyncTableTableManager(_db, _db.attachmentSync);
 }

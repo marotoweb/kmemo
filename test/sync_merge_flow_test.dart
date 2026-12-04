@@ -206,13 +206,13 @@ typedef _Harness = ({
   MemoProvider provider,
 });
 
-Future<_Harness> _start(WidgetTester tester) async {
+Future<_Harness> _start(WidgetTester tester, [_FakeRemote? server]) async {
   late AppDatabase db;
   late _FakeRemote remote;
   late MemoProvider provider;
   await tester.runAsync(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
-    remote = _FakeRemote();
+    remote = server ?? _FakeRemote();
     provider = MemoProvider(db, storage: remote);
   });
   addTearDown(() async {
@@ -340,7 +340,10 @@ void main() {
     // No language was chosen, so the app follows the system language: the
     // copy title must too (it used to fall back to English, which titled a
     // Portuguese screen's copy "(Conflict)").
-    tester.binding.platformDispatcher.localeTestValue = const Locale('pt', 'PT');
+    tester.binding.platformDispatcher.localeTestValue = const Locale(
+      'pt',
+      'PT',
+    );
     addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
 
     final h = await _start(tester);
@@ -529,8 +532,9 @@ void main() {
       // so the next cycle inspects the same payload again.
       h.remote.failUploadOnce = uuid;
       await h.provider.performSync(force: true);
-      await (h.db.update(h.db.memos)..where((t) => t.uuid.equals(uuid)))
-          .write(const MemosCompanion(remoteRevision: Value(null)));
+      await (h.db.update(h.db.memos)..where((t) => t.uuid.equals(uuid))).write(
+        const MemosCompanion(remoteRevision: Value(null)),
+      );
       await h.provider.performSync(force: true);
     });
 
@@ -762,40 +766,41 @@ void main() {
     expect(payload.wasEncrypted, isTrue);
   });
 
-  testWidgets('the passphrase that decrypted a note is kept for later uploads', (
-    tester,
-  ) async {
-    final h = await _start(tester);
-    late String uuid;
-    const passphrase = 'segredo-do-servidor';
+  testWidgets(
+    'the passphrase that decrypted a note is kept for later uploads',
+    (tester) async {
+      final h = await _start(tester);
+      late String uuid;
+      const passphrase = 'segredo-do-servidor';
 
-    await tester.runAsync(() async {
-      EncryptionService.instance.enable(passphrase);
-      final memo = _memo('nota-cifrada', 'Nota remota');
-      h.remote.enableEncryption();
-      h.remote.writeAsOtherDevice(memo, _blocks(memo.uuid, 'conteudo'));
-      uuid = memo.uuid;
-      h.remote.disableEncryptionForWrites();
-      EncryptionService.instance.disable();
+      await tester.runAsync(() async {
+        EncryptionService.instance.enable(passphrase);
+        final memo = _memo('nota-cifrada', 'Nota remota');
+        h.remote.enableEncryption();
+        h.remote.writeAsOtherDevice(memo, _blocks(memo.uuid, 'conteudo'));
+        uuid = memo.uuid;
+        h.remote.disableEncryptionForWrites();
+        EncryptionService.instance.disable();
 
-      await h.provider.performSync(
-        force: true,
-        requestPassphrase: (_) async => passphrase,
-      );
+        await h.provider.performSync(
+          force: true,
+          requestPassphrase: (_) async => passphrase,
+        );
 
-      // A later edit must upload without asking again: the passphrase is now
-      // the backend's, so the push is not refused.
-      final stored = await _stored(h.db, uuid);
-      final blocks = await h.provider.loadBlocks(uuid);
-      await h.provider.saveMemo(stored!.copyWith(title: 'Editada'), blocks);
-      await h.provider.performSync(force: true);
-    });
+        // A later edit must upload without asking again: the passphrase is now
+        // the backend's, so the push is not refused.
+        final stored = await _stored(h.db, uuid);
+        final blocks = await h.provider.loadBlocks(uuid);
+        await h.provider.saveMemo(stored!.copyWith(title: 'Editada'), blocks);
+        await h.provider.performSync(force: true);
+      });
 
-    expect(h.remote.uploads, 1);
-    final payload = decodeRemoteMemo(h.remote.files[uuid]!)!;
-    expect(payload.memo.title, 'Editada');
-    expect(payload.wasEncrypted, isTrue);
-  });
+      expect(h.remote.uploads, 1);
+      final payload = decodeRemoteMemo(h.remote.files[uuid]!)!;
+      expect(payload.memo.title, 'Editada');
+      expect(payload.wasEncrypted, isTrue);
+    },
+  );
 
   testWidgets('a note the sync cannot read is reported to the UI', (
     tester,
@@ -995,7 +1000,11 @@ void main() {
     expect(h.remote.encryptionEnabled, isTrue);
     expect(h.remote.storedPassphrase, passphrase);
     final payload = decodeRemoteMemo(h.remote.files[uuid]!)!;
-    expect(payload.wasEncrypted, isTrue, reason: 'no plain text may replace it');
+    expect(
+      payload.wasEncrypted,
+      isTrue,
+      reason: 'no plain text may replace it',
+    );
     expect(payload.memo.title, 'Versao local');
   });
 
@@ -1027,7 +1036,11 @@ void main() {
     });
 
     expect(h.remote.uploads, 0);
-    expect(h.provider.overwritePending, 1, reason: 'still waiting for a decision');
+    expect(
+      h.provider.overwritePending,
+      1,
+      reason: 'still waiting for a decision',
+    );
     // The encrypted copy is untouched: decoding it here would need the
     // passphrase this device does not have.
     final raw = utf8.decode(h.remote.files[uuid]!);
@@ -1070,4 +1083,206 @@ void main() {
     final raw = utf8.decode(h.remote.files[uuid]!);
     expect(EncryptionService.looksEncrypted(raw), isTrue);
   });
+
+  testWidgets('a note sent to the trash reaches the other device', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+    late DateTime before;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      before = decodeRemoteMemo(first.remote.files[uuid]!)!.memo.updatedAt;
+    });
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isDeleted,
+      isFalse,
+    );
+
+    await tester.runAsync(() async {
+      // The payload timestamps are compared at second precision: let the
+      // clock move so this change cannot share the note's previous second.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await _waitFor(() => first.provider.memos.any((m) => m.uuid == uuid));
+      await first.provider.softDeleteMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    final payload = decodeRemoteMemo(first.remote.files[uuid]!)!;
+    expect(payload.memo.isDeleted, isTrue);
+    expect(payload.memo.updatedAt.isAfter(before), isTrue);
+    final stored = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(stored.isDeleted, isTrue);
+  });
+
+  testWidgets('a permanent deletion removes the note on the other device', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      expect(await _stored(second.db, uuid), isNotNull);
+
+      await first.provider.deleteMultiplePermanent([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    expect(await tester.runAsync(() => _stored(first.db, uuid)), isNull);
+    expect(await tester.runAsync(() => _stored(second.db, uuid)), isNull);
+    expect(decodeRemoteMemo(first.remote.files[uuid]!)!.tombstone, isTrue);
+    // The note that left is reported as a deletion, not as a note that
+    // arrived: the second cycle only removed it.
+    expect(second.provider.lastSyncDeletedCount, 1);
+    expect(second.provider.lastSyncNoteCount, 0);
+    // Neither device rewrites the tombstone on the next cycle.
+    await tester.runAsync(() => first.provider.performSync(force: true));
+    await tester.runAsync(() => second.provider.performSync(force: true));
+    expect(first.remote.tombstonesPublished, 1);
+  });
+
+  testWidgets('archiving and restoring a note reaches the other device', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+
+      // The timestamps are compared at second precision: let the clock move so
+      // the flag cannot share the second of the creation.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.archiveMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isArchived,
+      isTrue,
+    );
+
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.archiveMemoStatus(uuid, false);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isArchived,
+      isFalse,
+    );
+  });
+
+  testWidgets('an archived note sent to the trash reaches the other device', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.archiveMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+    expect(
+      (await tester.runAsync(() => _stored(second.db, uuid)))!.isArchived,
+      isTrue,
+    );
+
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await _waitFor(() => first.provider.memos.any((m) => m.uuid == uuid));
+      await first.provider.softDeleteMultiple([uuid]);
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await _waitFor(
+        () => second.provider.deletedMemos.any((m) => m.uuid == uuid),
+      );
+    });
+
+    final stored = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(stored.isDeleted, isTrue);
+    expect(stored.isArchived, isTrue);
+    // It sits in the trash, not in the archive.
+    expect(second.provider.deletedMemos.any((m) => m.uuid == uuid), isTrue);
+    expect(second.provider.archivedMemos.any((m) => m.uuid == uuid), isFalse);
+
+    // Restoring it from the trash returns it to the archive on both devices.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await second.provider.restoreMultiple([uuid]);
+      await second.provider.performSync(force: true);
+      await first.provider.performSync(force: true);
+    });
+    final restored = (await tester.runAsync(() => _stored(first.db, uuid)))!;
+    expect(restored.isDeleted, isFalse);
+    expect(restored.isArchived, isTrue);
+  });
+
+  testWidgets('a removed link preview reaches the other device', (
+    tester,
+  ) async {
+    const url = 'https://example.com/nota';
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.setLinkPreviewRemoved(uuid, {url});
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+
+    final stored = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(stored.removedLinkPreviews, contains(url));
+    final payload = decodeRemoteMemo(first.remote.files[uuid]!)!;
+    expect(payload.memo.removedLinkPreviews, contains(url));
+
+    // Undoing the removal travels back.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await first.provider.setLinkPreviewRemoved(uuid, {});
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+    });
+    final cleared = (await tester.runAsync(() => _stored(second.db, uuid)))!;
+    expect(cleared.removedLinkPreviews ?? '', isNot(contains(url)));
+  });
+}
+
+Future<void> _waitFor(bool Function() condition) async {
+  for (var i = 0; i < 100; i++) {
+    if (condition()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
 }

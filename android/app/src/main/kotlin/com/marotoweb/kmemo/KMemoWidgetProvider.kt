@@ -7,8 +7,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.io.File
@@ -61,7 +64,15 @@ class KMemoWidgetProvider : AppWidgetProvider() {
                     "widget $appWidgetId full update configured=$isConfigured " +
                         "layoutChanged=$layoutChanged appliedLayout=$appliedLayoutVersion"
                 )
-                val views = buildWidgetViews(context, appWidgetId, isDarkMode, bgOpacity, cardOpacity)
+                val views = buildWidgetViews(
+                    context,
+                    appWidgetId,
+                    isDarkMode,
+                    bgOpacity,
+                    cardOpacity,
+                    payloadInfo.hasMore,
+                    payloadInfo.moreLabel
+                )
                 appWidgetManager.updateAppWidget(appWidgetId, views)
                 prefs.edit()
                     .putBoolean(configuredKey, true)
@@ -80,7 +91,15 @@ class KMemoWidgetProvider : AppWidgetProvider() {
                 if (useCollection) {
                     appWidgetManager.updateAppWidget(
                         appWidgetId,
-                        buildWidgetViews(context, appWidgetId, isDarkMode, bgOpacity, cardOpacity)
+                        buildWidgetViews(
+                            context,
+                            appWidgetId,
+                            isDarkMode,
+                            bgOpacity,
+                            cardOpacity,
+                            payloadInfo.hasMore,
+                            payloadInfo.moreLabel
+                        )
                     )
                 } else {
                     val partial = RemoteViews(context.packageName, R.layout.kmemo_widget)
@@ -136,7 +155,9 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         isDarkMode: Boolean,
         bgOpacity: Float,
-        cardOpacity: Float
+        cardOpacity: Float,
+        hasMore: Boolean = false,
+        moreLabel: String = "See more"
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.kmemo_widget)
         // Window background opacity (Settings). Only the background layer is
@@ -152,6 +173,12 @@ class KMemoWidgetProvider : AppWidgetProvider() {
                 builder.addItem(
                     note.uuid.hashCode().toLong(),
                     buildItemViews(context, note, cardOpacity)
+                )
+            }
+            if (hasMore) {
+                builder.addItem(
+                    MORE_ITEM_ID,
+                    buildMoreViews(context, moreLabel, isDarkMode, cardOpacity)
                 )
             }
             views.setRemoteAdapter(R.id.widget_notes_list, builder.build())
@@ -201,9 +228,35 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         note: WidgetNote,
         cardOpacity: Float
     ): RemoteViews {
+        return try {
+            buildItemViewsOnce(context, note, cardOpacity)
+        } catch (e: Exception) {
+            // One broken note must never stop the launcher from adding or
+            // updating the widget.
+            Log.e("KMemoWidget", "item ${note.uuid} failed", e)
+            val fallback = RemoteViews(
+                context.packageName,
+                itemLayoutFor(1, false)
+            )
+            fallback.setTextViewText(R.id.widget_item_title, note.title)
+            fallback.setTextViewText(R.id.widget_item_preview, note.preview)
+            fallback
+        }
+    }
+
+    private fun buildItemViewsOnce(
+        context: Context,
+        note: WidgetNote,
+        cardOpacity: Float
+    ): RemoteViews {
         val previewLines = note.preview.count { it == '\n' } + 1
         val previewMaxLines = previewLines.coerceIn(1, PREVIEW_MAX_LINES)
-        val views = RemoteViews(context.packageName, itemLayoutFor(previewMaxLines))
+        val hasImage = note.imagePath.isNotEmpty()
+        val stripBitmap = loadStripBitmap(context, note.imagePath)
+        val views = RemoteViews(
+            context.packageName,
+            itemLayoutFor(previewMaxLines, hasImage)
+        )
 
         views.setTextViewText(R.id.widget_item_title, note.title)
         views.setTextViewText(R.id.widget_item_preview, note.preview)
@@ -222,6 +275,23 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         // title and preview text stay fully opaque.
         views.setFloat(R.id.widget_item_bg, "setAlpha", cardOpacity)
 
+        views.setInt(
+            R.id.widget_item_image,
+            "setBackgroundResource",
+            R.drawable.widget_image_clip
+        )
+        views.setBoolean(R.id.widget_item_image, "setClipToOutline", true)
+        if (hasImage) {
+            if (stripBitmap != null) {
+                views.setImageViewBitmap(R.id.widget_item_image, stripBitmap)
+            } else {
+                // The file is not there yet: blend the strip area with the card
+                // instead of showing a hole.
+                views.setInt(R.id.widget_item_image, "setBackgroundColor", note.color)
+            }
+            views.setViewVisibility(R.id.widget_item_image, View.VISIBLE)
+        }
+
         val fillInIntent = Intent(Intent.ACTION_VIEW).apply {
             data = Uri.parse("kmemo://note/${note.uuid}")
             putExtra("note_uuid", note.uuid)
@@ -229,6 +299,34 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         views.setOnClickFillInIntent(R.id.widget_item_bg, fillInIntent)
         views.setOnClickFillInIntent(R.id.widget_item_title, fillInIntent)
         views.setOnClickFillInIntent(R.id.widget_item_preview, fillInIntent)
+        if (hasImage) {
+            views.setOnClickFillInIntent(R.id.widget_item_image, fillInIntent)
+        }
+        return views
+    }
+
+    /// Last card: opens the app on the home screen.
+    ///
+    /// The click uses the list's PendingIntentTemplate with an empty
+    /// fillInIntent, so MainActivity starts without a note.
+    private fun buildMoreViews(
+        context: Context,
+        label: String,
+        isDarkMode: Boolean,
+        cardOpacity: Float
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.kmemo_widget_item_more)
+        views.setTextViewText(R.id.widget_item_more, label)
+        // No card behind it: the row is an action, not a note, and the window
+        // background shows through.
+        views.setTextColor(
+            R.id.widget_item_more,
+            if (isDarkMode) 0xB3FFFFFF.toInt() else 0xDE000000.toInt()
+        )
+        views.setOnClickFillInIntent(
+            R.id.widget_item_more,
+            Intent().putExtra("open_home", true)
+        )
         return views
     }
 
@@ -245,15 +343,47 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         views.setTextColor(R.id.widget_add_button_text, textColor)
     }
 
-    private fun itemLayoutFor(previewLines: Int): Int = when (previewLines) {
-        1 -> R.layout.kmemo_widget_item_1
-        2 -> R.layout.kmemo_widget_item_2
-        3 -> R.layout.kmemo_widget_item_3
-        4 -> R.layout.kmemo_widget_item_4
-        5 -> R.layout.kmemo_widget_item_5
-        6 -> R.layout.kmemo_widget_item_6
-        7 -> R.layout.kmemo_widget_item_7
-        else -> R.layout.kmemo_widget_item_8
+    private fun itemLayoutFor(previewLines: Int, hasImage: Boolean): Int = when (previewLines) {
+        1 -> if (hasImage) R.layout.kmemo_widget_item_1_img else R.layout.kmemo_widget_item_1
+        2 -> if (hasImage) R.layout.kmemo_widget_item_2_img else R.layout.kmemo_widget_item_2
+        3 -> if (hasImage) R.layout.kmemo_widget_item_3_img else R.layout.kmemo_widget_item_3
+        4 -> if (hasImage) R.layout.kmemo_widget_item_4_img else R.layout.kmemo_widget_item_4
+        5 -> if (hasImage) R.layout.kmemo_widget_item_5_img else R.layout.kmemo_widget_item_5
+        6 -> if (hasImage) R.layout.kmemo_widget_item_6_img else R.layout.kmemo_widget_item_6
+        7 -> if (hasImage) R.layout.kmemo_widget_item_7_img else R.layout.kmemo_widget_item_7
+        else -> if (hasImage) R.layout.kmemo_widget_item_8_img else R.layout.kmemo_widget_item_8
+    }
+
+
+    /// Loads a card strip as a small bitmap for the item.
+    ///
+    /// The strip is composed on the Dart side at 640 px wide; the card never
+    /// needs that many, so the bitmap is decoded subsampled and as RGB_565.
+    /// A content URI would avoid the bytes entirely, but the widget host has to
+    /// be able to read it, and an apply failure shows the launcher's error card
+    /// in place of the note.
+    private fun loadStripBitmap(context: Context, path: String): Bitmap? {
+        if (path.isEmpty()) return null
+        return try {
+            val file = File(context.filesDir, path)
+            if (!file.exists()) return null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= STRIP_BITMAP_WIDTH) {
+                sample *= 2
+            }
+            BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+            )
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun isColorDark(color: Int): Boolean {
@@ -268,7 +398,8 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         val uuid: String,
         val title: String,
         val preview: String,
-        val color: Int
+        val color: Int,
+        val imagePath: String
     )
 
     private fun readWidgetNotes(context: Context): List<WidgetNote> {
@@ -284,6 +415,7 @@ class KMemoWidgetProvider : AppWidgetProvider() {
             val titles = json.optJSONArray("titles") ?: return emptyList()
             val previews = json.optJSONArray("previews")
             val colors = json.optJSONArray("colors")
+            val images = json.optJSONArray("images")
             val count = titles.length()
             val result = ArrayList<WidgetNote>(count)
             for (i in 0 until count) {
@@ -293,7 +425,8 @@ class KMemoWidgetProvider : AppWidgetProvider() {
                 val rawPreview = previews?.optString(i, "") ?: ""
                 val preview = if (rawPreview.trim().isEmpty() || isUuid(rawPreview)) empty else rawPreview
                 val color = colors?.optInt(i, 0xFFFFFFFF.toInt()) ?: 0xFFFFFFFF.toInt()
-                result.add(WidgetNote(uuid, title, preview, color))
+                val imagePath = images?.optString(i, "") ?: ""
+                result.add(WidgetNote(uuid, title, preview, color, imagePath))
             }
             result
         } catch (_: Exception) {
@@ -309,7 +442,9 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         val isDark: Boolean?,
         val version: Long?,
         val bgOpacity: Float = 1f,
-        val cardOpacity: Float = 1f
+        val cardOpacity: Float = 1f,
+        val hasMore: Boolean = false,
+        val moreLabel: String = "See more"
     )
 
     /// Reads the theme, payload version and opacities from the widget JSON.
@@ -332,7 +467,15 @@ class KMemoWidgetProvider : AppWidgetProvider() {
                 ?.toFloat()?.coerceIn(0f, 1f) ?: 1f
             val cardOpacity = settings?.optDouble("widgetCardOpacity", 1.0)
                 ?.toFloat()?.coerceIn(0f, 1f) ?: 1f
-            WidgetPayloadInfo(isDark, version, bgOpacity, cardOpacity)
+            WidgetPayloadInfo(
+                isDark,
+                version,
+                bgOpacity,
+                cardOpacity,
+                json.optBoolean("hasMore", false),
+                json.optJSONObject("labels")?.optString("more", "See more")
+                    ?.takeIf { it.isNotBlank() } ?: "See more"
+            )
         } catch (_: Exception) {
             WidgetPayloadInfo(null, null)
         }
@@ -345,10 +488,12 @@ class KMemoWidgetProvider : AppWidgetProvider() {
         private const val KEY_LAYOUT_VERSION_PREFIX = "layout_version_"
 
         private const val PREVIEW_MAX_LINES = 8
-        private const val ITEM_LAYOUT_COUNT = 8
+        private const val ITEM_LAYOUT_COUNT = 17
+        private const val MORE_ITEM_ID = Long.MIN_VALUE
+        private const val STRIP_BITMAP_WIDTH = 320
 
         // Bump this whenever the widget item layout changes so existing widgets
         // are rebuilt after an app update (the payload version may not change).
-        private const val WIDGET_LAYOUT_VERSION = 7L
+        private const val WIDGET_LAYOUT_VERSION = 11L
     }
 }

@@ -8,7 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../database/database.dart';
 import 'encryption_service.dart';
+import '../../models/attachment_paths.dart';
 import 'memo_serialization.dart';
+import 'remote_http_client.dart';
 import 'secret_store.dart';
 import 'storage_repository.dart';
 
@@ -31,9 +33,19 @@ const String _defaultRemoteFolder = 'kmemo/notes';
 const Duration _minSyncInterval = Duration(seconds: 5);
 
 class KDriveStorage extends StorageRepository {
-  KDriveStorage({http.Client? client, FlutterSecureStorage? secureStorage})
-    : _client = client ?? http.Client(),
-      _secureStorage = SecretStore(secureStorage);
+  KDriveStorage({
+    http.Client? client,
+    FlutterSecureStorage? secureStorage,
+    this.requestTimeout = _defaultRequestTimeout,
+  }) : _client = TimeoutClient(
+         client ?? http.Client(),
+         timeout: requestTimeout,
+       ),
+       _secureStorage = SecretStore(secureStorage);
+
+  /// How long a request may wait for the server before it fails.
+  static const Duration _defaultRequestTimeout = Duration(seconds: 20);
+  final Duration requestTimeout;
 
   final http.Client _client;
   final SecretStore _secureStorage;
@@ -242,6 +254,10 @@ class KDriveStorage extends StorageRepository {
     _folderName = folderName;
     _remoteFolder = remoteFolder.isEmpty ? _defaultRemoteFolder : remoteFolder;
     _encryptionEnabled = encryptionEnabled;
+    // The attachments folder belongs to the previous destination.
+    _attachmentsFolderId = null;
+    _attachmentsListing = null;
+    _attachmentsListingAt = null;
 
     debugPrint(
       '[KDriveStorage] configure() BEFORE SAVE: _remoteFolder=$_remoteFolder, _folderId=$_folderId, _folderName=$_folderName',
@@ -316,6 +332,9 @@ class KDriveStorage extends StorageRepository {
     _remoteFolder = _defaultRemoteFolder;
     _encryptionEnabled = false;
     _lastSync = null;
+    _attachmentsFolderId = null;
+    _attachmentsListing = null;
+    _attachmentsListingAt = null;
 
     await _secureStorage.delete(key: _prefsToken);
     await _secureStorage.delete(key: _prefsEncryptionPassphrase);
@@ -636,7 +655,9 @@ class KDriveStorage extends StorageRepository {
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (data['result'] == 'error') {
-        debugPrint('[KDriveStorage] _listFolderContentsV3($folderId): API error');
+        debugPrint(
+          '[KDriveStorage] _listFolderContentsV3($folderId): API error',
+        );
         break;
       }
 
@@ -722,7 +743,9 @@ class KDriveStorage extends StorageRepository {
         final uri = Uri.parse(
           '$apiBase/3/drive/$driveIdValue/upload',
         ).replace(queryParameters: paramsBase);
-        debugPrint('[KDriveStorage] uploadFile: POST without directory_id to $uri');
+        debugPrint(
+          '[KDriveStorage] uploadFile: POST without directory_id to $uri',
+        );
         var response = await _client.post(
           uri,
           headers: {
@@ -748,7 +771,9 @@ class KDriveStorage extends StorageRepository {
       final uri = Uri.parse(
         '$apiBase/3/drive/$driveIdValue/upload',
       ).replace(queryParameters: params);
-      debugPrint('[KDriveStorage] uploadFile: POST directory_id=$dirId to $uri');
+      debugPrint(
+        '[KDriveStorage] uploadFile: POST directory_id=$dirId to $uri',
+      );
       var response = await _client.post(
         uri,
         headers: {
@@ -859,7 +884,7 @@ class KDriveStorage extends StorageRepository {
       '[KDriveStorage] uploadMemo(${memo.uuid}): colorIndex=${memo.colorIndex}, bgImageIndex=${memo.bgImageIndex}, imageAttachments=${memo.imageAttachments}',
     );
 
-    return _uploadBytes('${memo.uuid}.json', bytes, label: memo.uuid);
+    return _uploadBytes(remoteNoteName(memo.uuid), bytes, label: memo.uuid);
   }
 
   /// Overwrites the note's file with its tombstone.
@@ -879,7 +904,7 @@ class KDriveStorage extends StorageRepository {
       deletedAt,
       encryptionRequired: _encryptionEnabled,
     );
-    return _uploadBytes('$uuid.json', bytes, label: 'tombstone $uuid');
+    return _uploadBytes(remoteNoteName(uuid), bytes, label: 'tombstone $uuid');
   }
 
   /// Uploads [bytes] as [fileName] in the notes folder.
@@ -893,6 +918,7 @@ class KDriveStorage extends StorageRepository {
     String fileName,
     List<int> bytes, {
     required String label,
+    String? directoryId,
   }) async {
     final paramsBase = <String, String>{
       'total_size': bytes.length.toString(),
@@ -901,18 +927,22 @@ class KDriveStorage extends StorageRepository {
     };
 
     final dirIdsToTry = <String>[];
-    if (_folderId != null && _folderId!.isNotEmpty) {
-      final dirIdInt = int.tryParse(_folderId!);
-      if (dirIdInt != null) dirIdsToTry.add(_folderId!);
-    }
-    if (_remoteFolder.isNotEmpty && _remoteFolder != _defaultRemoteFolder) {
-      final dirIdInt = int.tryParse(_remoteFolder);
-      if (dirIdInt != null && !dirIdsToTry.contains(_remoteFolder)) {
-        dirIdsToTry.add(_remoteFolder);
+    if (directoryId != null) {
+      dirIdsToTry.add(directoryId);
+    } else {
+      if (_folderId != null && _folderId!.isNotEmpty) {
+        final dirIdInt = int.tryParse(_folderId!);
+        if (dirIdInt != null) dirIdsToTry.add(_folderId!);
       }
+      if (_remoteFolder.isNotEmpty && _remoteFolder != _defaultRemoteFolder) {
+        final dirIdInt = int.tryParse(_remoteFolder);
+        if (dirIdInt != null && !dirIdsToTry.contains(_remoteFolder)) {
+          dirIdsToTry.add(_remoteFolder);
+        }
+      }
+      dirIdsToTry.add('none');
+      dirIdsToTry.add(_rootFolderId);
     }
-    dirIdsToTry.add('none');
-    dirIdsToTry.add(_rootFolderId);
 
     String? lastError;
     for (final dirId in dirIdsToTry) {
@@ -936,9 +966,7 @@ class KDriveStorage extends StorageRepository {
         );
         if (response.statusCode == 200 || response.statusCode == 201) {
           final remoteId = _extractFileIdFromUploadResponse(response.body);
-          debugPrint(
-            '[KDriveStorage] upload($label): remoteId=$remoteId',
-          );
+          debugPrint('[KDriveStorage] upload($label): remoteId=$remoteId');
           return remoteId;
         }
         lastError =
@@ -966,9 +994,7 @@ class KDriveStorage extends StorageRepository {
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
         final remoteId = _extractFileIdFromUploadResponse(response.body);
-        debugPrint(
-          '[KDriveStorage] upload($label): remoteId=$remoteId',
-        );
+        debugPrint('[KDriveStorage] upload($label): remoteId=$remoteId');
         return remoteId;
       }
       lastError =
@@ -1007,6 +1033,186 @@ class KDriveStorage extends StorageRepository {
     }
   }
 
+  // ---------------------------------------------------------------------
+  // Attachments
+  // ---------------------------------------------------------------------
+
+  /// Id of the `attachments` folder inside the notes folder.
+  String? _attachmentsFolderId;
+
+  /// Last listing of the attachments folder, with its age.
+  ///
+  /// A sync downloads every missing image of every note, and kDrive resolves a
+  /// download by file id, not by name: without this cache each image would cost
+  /// an extra listing against the 60 requests per minute limit.
+  List<Map<String, dynamic>>? _attachmentsListing;
+  DateTime? _attachmentsListingAt;
+  static const Duration _attachmentsCacheTtl = Duration(seconds: 60);
+
+  static bool _isDirectoryEntry(Map<String, dynamic> file) {
+    final type = file['type']?.toString().toLowerCase();
+    return type == 'dir' || type == 'directory' || type == 'folder';
+  }
+
+  /// Finds the attachments folder, or null when nothing was uploaded yet.
+  Future<String?> _findAttachmentsFolder() async {
+    if (_attachmentsFolderId != null) return _attachmentsFolderId;
+    final parentId = _folderId ?? _rootFolderId;
+    final parentFiles = await _listFolderContentsV3(parentId);
+    for (final file in parentFiles) {
+      if (_isDirectoryEntry(file) &&
+          file['name']?.toString() == 'attachments') {
+        final id = file['id']?.toString();
+        if (id != null && id.isNotEmpty) {
+          _attachmentsFolderId = id;
+          return id;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Finds the attachments folder, creating it inside the notes folder when it
+  /// does not exist yet.
+  Future<String> _ensureAttachmentsFolder() async {
+    final existing = await _findAttachmentsFolder();
+    if (existing != null) return existing;
+    final parentId = _folderId ?? _rootFolderId;
+    final created = await createDirectory(parentId, 'attachments');
+    if (created == null || created.isEmpty) {
+      throw Exception('Cannot create the attachments folder in kDrive');
+    }
+    _attachmentsFolderId = created;
+    return created;
+  }
+
+  /// Contents of the attachments folder (empty when it does not exist).
+  Future<List<Map<String, dynamic>>> _attachmentFiles({
+    bool create = false,
+  }) async {
+    final cached = _attachmentsListing;
+    final cachedAt = _attachmentsListingAt;
+    if (cached != null &&
+        cachedAt != null &&
+        DateTime.now().difference(cachedAt) < _attachmentsCacheTtl) {
+      return cached;
+    }
+    final folderId = create
+        ? await _ensureAttachmentsFolder()
+        : await _findAttachmentsFolder();
+    if (folderId == null) {
+      _attachmentsListing = const [];
+      _attachmentsListingAt = DateTime.now();
+      return const [];
+    }
+    final files = await _listFolderContentsV3(folderId);
+    _attachmentsListing = files;
+    _attachmentsListingAt = DateTime.now();
+    return files;
+  }
+
+  @override
+  Future<String?> uploadAttachment(String attachmentId, List<int> bytes) async {
+    if (!isConfigured) return null;
+    final folderId = await _ensureAttachmentsFolder();
+    try {
+      final remoteId = await _uploadBytes(
+        attachmentRemoteName(attachmentId),
+        bytes,
+        label: 'attachment $attachmentId',
+        directoryId: folderId,
+      );
+      // A new file invalidates the cached listing, which is what a download of
+      // the same name would look at.
+      _attachmentsListing = null;
+      _attachmentsListingAt = null;
+      debugPrint(
+        '[KDriveStorage] uploadAttachment($attachmentId): '
+        'size=${bytes.length}, id=$remoteId',
+      );
+      return remoteId;
+    } catch (e) {
+      // The cached folder id may be stale (the folder was removed on the
+      // server): forget it so the next cycle looks for, or creates, it again.
+      _attachmentsFolderId = null;
+      _attachmentsListing = null;
+      _attachmentsListingAt = null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<int>> downloadAttachment(String attachmentId) async {
+    if (!isConfigured) throw StateError('Storage not configured');
+    final wanted = attachmentRemoteName(attachmentId);
+    final files = await _attachmentFiles();
+    for (final file in files) {
+      if (file['name']?.toString() != wanted) continue;
+      final id = file['id']?.toString();
+      if (id == null || id.isEmpty) break;
+      return _downloadFileBytes(id);
+    }
+    throw RemoteHttpException(404, 'Attachment $wanted not found');
+  }
+
+  @override
+  Future<List<RemoteAttachmentInfo>> listRemoteAttachments() async {
+    if (!isConfigured) return const [];
+    final files = await _attachmentFiles();
+    final result = <RemoteAttachmentInfo>[];
+    for (final file in files) {
+      final name = file['name']?.toString() ?? '';
+      if (attachmentIdFromRemoteName(name) == null) continue;
+      final id = file['id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      result.add(RemoteAttachmentInfo(remoteFileId: id, name: name));
+    }
+    return result;
+  }
+
+  /// Deletes an attachment file.
+  ///
+  /// Unlike [deleteMemo] this throws when the request fails: the caller must
+  /// keep the local file (and retry) instead of losing the only copy while the
+  /// remote one stays behind.
+  @override
+  Future<void> deleteAttachment(String remoteFileId) async {
+    if (!isConfigured) return;
+    await _request(
+      uri: Uri.parse('$_apiBase/2/drive/$_driveIdValue/files/$remoteFileId'),
+      method: 'DELETE',
+    );
+    _attachmentsListing = null;
+    _attachmentsListingAt = null;
+  }
+
+  /// Downloads the bytes of [fileId], following the redirect kDrive answers
+  /// with.
+  Future<List<int>> _downloadFileBytes(String fileId) async {
+    final response = await _client.get(
+      Uri.parse('$_apiBase/2/drive/$_driveIdValue/files/$fileId/download'),
+      headers: _authHeaders(),
+    );
+    if (response.statusCode == 302) {
+      final location = response.headers['location'];
+      if (location == null) {
+        throw RemoteHttpException(302, 'Download redirect without a location');
+      }
+      final download = await _client.get(
+        Uri.parse(location),
+        headers: _authHeaders(),
+      );
+      if (download.statusCode != 200) {
+        throw RemoteHttpException(download.statusCode, download.body);
+      }
+      return download.bodyBytes;
+    }
+    if (response.statusCode != 200) {
+      throw RemoteHttpException(response.statusCode, response.body);
+    }
+    return response.bodyBytes;
+  }
+
   /// Deletes the version history of a remote note, keeping the current file.
   ///
   /// The kDrive upload endpoint always keeps the previous content as a new
@@ -1036,14 +1242,14 @@ class KDriveStorage extends StorageRepository {
   Future<List<RemoteMemoInfo>> listRemoteMemos() async {
     if (!isConfigured) return [];
 
-    // List selected destination folder for .json files
+    // List selected destination folder for note payloads
     final folderId = _folderId ?? _rootFolderId;
     final files = await _listFolderContentsV3(folderId);
 
     final result = <RemoteMemoInfo>[];
     for (var file in files) {
       final name = file['name'] as String? ?? '';
-      if (!name.endsWith('.json')) continue;
+      if (!name.endsWith(remoteNoteSuffix)) continue;
       final id = file['id']?.toString() ?? '';
       if (id.isEmpty) continue;
       final revisionSeconds = _fileRevisionSeconds(file);

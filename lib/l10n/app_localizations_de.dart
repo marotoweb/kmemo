@@ -21,7 +21,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get addLink => 'Link hinzufügen';
 
   @override
-  String get addImageFromGallery => 'Bild aus Galerie hinzufügen';
+  String get addImageFromGallery => 'Bilder aus der Galerie hinzufügen';
 
   @override
   String get addLinkLower => 'Link hinzufügen';
@@ -60,6 +60,59 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings => 'Einstellungen';
 
   @override
+  String get generalTitle => 'Allgemein';
+
+  @override
+  String get generalTitleSubtitle => 'Sprache, Datumsformat und Papierkorb';
+
+  @override
+  String get syncTitleSubtitle => 'Cloud-Speicher und Protokoll';
+
+  @override
+  String get appearanceTitle => 'Erscheinungsbild';
+
+  @override
+  String get appearanceTitleSubtitle => 'Design und Widget-Transparenz';
+
+  @override
+  String get editorTitle => 'Editor und Notizen';
+
+  @override
+  String get editorTitleSubtitle => 'Editor, Bilder und Bereinigung';
+
+  @override
+  String get dateFormat => 'Datumsformat';
+
+  @override
+  String get dateFormatSubtitle =>
+      'Gilt für die Notizkarten, den Editor und den Synchronisierungsstatus.';
+
+  @override
+  String get timeFormat => 'Zeitformat';
+
+  @override
+  String get timeFormatSubtitle =>
+      'Gilt für die Notizkarten, den Editor und den Synchronisierungsstatus.';
+
+  @override
+  String get formatAutomatic => 'Automatisch';
+
+  @override
+  String get dateDayMonthYear => 'TT/MM/JJJJ';
+
+  @override
+  String get dateMonthDayYear => 'MM/TT/JJJJ';
+
+  @override
+  String get dateYearMonthDay => 'JJJJ-MM-TT';
+
+  @override
+  String get time24h => '24 Stunden';
+
+  @override
+  String get time12h => '12 Stunden';
+
+  @override
   String get disableSync => 'Synchronisation deaktivieren';
 
   @override
@@ -75,7 +128,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteNote => 'Notiz löschen';
 
   @override
-  String get deletePermanently2 => 'Endgültig löschen';
+  String get cannotBeUndone =>
+      'Diese Aktion kann nicht rückgängig gemacht werden.';
 
   @override
   String get encryptNotes => 'Notizen verschlüsseln';
@@ -163,6 +217,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncUpToDate => 'Alles ist auf dem neuesten Stand.';
+
+  @override
+  String syncCompletedDeleted(String count) {
+    return 'Synchronisierung abgeschlossen: $count Notiz(en) gelöscht.';
+  }
+
+  @override
+  String syncCompletedMixed(String synced, String deleted) {
+    return 'Synchronisierung abgeschlossen: $synced synchronisiert, $deleted gelöscht.';
+  }
 
   @override
   String get theme => 'Design';
@@ -285,13 +349,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get language => 'SPRACHE';
 
   @override
-  String get appearance => 'ERSCHEINUNGSBILD';
-
-  @override
-  String get syncSection => 'SYNCHRONISATION';
-
-  @override
-  String get reportProblem => 'PROBLEM MELDEN';
+  String get reportProblem => 'MELDEN';
 
   @override
   String get about => 'ÜBER';
@@ -341,11 +399,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncPhaseReading => 'Notizen werden gelesen';
 
   @override
+  String get syncPhasePublishingDeletions => 'Löschungen werden veröffentlicht';
+
+  @override
   String get syncPhaseUploading => 'Notizen werden gesendet';
+
+  @override
+  String get syncPhaseReceivingImages => 'Bilder werden empfangen';
+
+  @override
+  String get syncPhaseSendingImages => 'Bilder werden gesendet';
 
   @override
   String syncUndecryptableNotes(int count) {
     return 'Einige Notizen konnten nicht entschlüsselt werden ($count). Prüfe die Passphrase in den Synchronisierungseinstellungen.';
+  }
+
+  @override
+  String syncNewerVersionNotes(int count) {
+    return '$count Notiz(en) wurden von einer neueren Version von kMemo erstellt. Aktualisiere die App, um sie zu synchronisieren.';
   }
 
   @override
@@ -361,14 +433,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Kopiert, was die Synchronisierung entschieden hat (ohne Notizinhalte).';
+      'Kopiert das Synchronisierungsprotokoll, ohne den Inhalt der Notizen.';
 
   @override
   String get syncLogEmpty => 'Das Protokoll ist leer. Synchronisiere zuerst.';
 
   @override
   String get reportBugSubtitle =>
-      'Melden Sie einen Fehler, schlagen Sie eine Funktion vor oder hinterlassen Sie einen Kommentar';
+      'Melde einen Fehler, schlage eine Funktion vor oder hinterlasse einen Kommentar';
 
   @override
   String get sharedNote => 'Geteilte Notiz';
@@ -377,13 +449,47 @@ class AppLocalizationsDe extends AppLocalizations {
   String get copiedToClipboard => 'In die Zwischenablage kopiert';
 
   @override
-  String get colorsTab => 'Farben (16)';
+  String get colorsTab => 'Farben';
 
   @override
-  String get imagesTab => 'Bilder (16)';
+  String get imagesTab => 'Bilder';
 
   @override
   String get noteSentToTrash => 'Notiz in den Papierkorb verschoben';
+
+  @override
+  String get trashRetention => 'Automatisches Löschen';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'Notizen im Papierkorb werden nach der gewählten Zeit endgültig gelöscht.';
+
+  @override
+  String get trashRetentionNever => 'Nie';
+
+  @override
+  String get trashRetentionWeek => '7 Tage';
+
+  @override
+  String get trashRetentionMonth => '30 Tage';
+
+  @override
+  String get trashRetentionQuarter => '90 Tage';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Notiz in den Papierkorb verschoben. Sie wird in $days Tagen gelöscht.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count Notizen in den Papierkorb verschoben. Sie werden in $days Tagen gelöscht.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'Notizen im Papierkorb werden nach $days Tagen automatisch gelöscht.';
+  }
 
   @override
   String notesArchivedCount(String count) {
@@ -524,11 +630,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get restore => 'Wiederherstellen';
 
   @override
-  String imageAttachmentsCount(String count) {
-    return 'Bildanhänge ($count)';
-  }
-
-  @override
   String updatedOn(String date) {
     return 'Aktualisiert: $date';
   }
@@ -560,6 +661,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get widgetEmptyNote => 'Leere Notiz';
 
   @override
+  String get widgetMore => 'Mehr anzeigen';
+
+  @override
   String get emptyNoteRejected => 'Leere Notiz abgelehnt';
 
   @override
@@ -576,7 +680,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Lange Zeilen in Titeln und Listenelementen umbrechen.';
+      'Ausgeschaltet bleibt jede Zeile einzeilig und lässt sich seitlich scrollen.';
 
   @override
   String get strikethroughChecked =>
@@ -584,7 +688,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Streicht Listenelemente durch, die als erledigt markiert sind.';
+      'Gilt für die als erledigt markierten Einträge.';
 
   @override
   String get previewLink => 'Vorschau';
@@ -609,9 +713,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editLink => 'Bearbeiten';
-
-  @override
-  String get kdriveNotConfigured => 'kDrive nicht konfiguriert';
 
   @override
   String get copiedToKdrive => 'In kDrive kopiert';
@@ -647,6 +748,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get checkForUpdates => 'Auf Updates prüfen';
 
   @override
+  String currentVersion(String version) {
+    return 'Aktuelle Version: $version';
+  }
+
+  @override
   String upToDateMessage(String version) {
     return 'Sie verwenden die neueste Version ($version).';
   }
@@ -679,7 +785,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Vorschaukarten für Links in Notizen anzeigen';
+      'Karten werden nur geladen, wenn du eine Linkvorschau anforderst.';
 
   @override
   String get enableEncryptionTitle => 'Verschlüsselung aktivieren';
@@ -787,10 +893,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get webdavFolderLabel => 'Zielordner';
 
   @override
+  String get webdavFolderHint =>
+      'Pfad auf dem Server, von dir gewählt. Beispiel: kmemo/notes.';
+
+  @override
   String get webdavTestConnection => 'Verbindung testen';
 
   @override
   String get webdavConnectionOk => 'Verbindung erfolgreich';
+
+  @override
+  String webdavConnectionTimeout(int seconds) {
+    return 'Der Server hat nicht innerhalb von $seconds Sekunden geantwortet. Prüfe die Adresse, den Port und ob der Dienst erreichbar ist.';
+  }
 
   @override
   String webdavConnectionFailed(String error) {
@@ -805,7 +920,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get webdavMissingFields =>
-      'Füllen Sie URL, Benutzername und Passwort aus.';
+      'Fülle URL, Benutzer, Passwort und Zielordner aus.';
 
   @override
   String get save => 'Speichern';
@@ -858,5 +973,112 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Zeigt Datum und Uhrzeit der letzten Synchronisierung, während du die Liste nach unten ziehst.';
+      'Erscheint, während du die Liste ziehst, und verschwindet beim Loslassen.';
+
+  @override
+  String get images => 'BILDER';
+
+  @override
+  String get imageMaxSize => 'Maximale Bildgröße';
+
+  @override
+  String get imageMaxSizeSubtitle =>
+      'Größere Bilder werden vor dem Anhängen verkleinert.';
+
+  @override
+  String get imageResizeMode => 'Große Bilder verkleinern';
+
+  @override
+  String get imageResizeModeSubtitle =>
+      'Große Bilder vor dem Hinzufügen zu einer Notiz verkleinern, damit die gespeicherten Dateien kleiner bleiben.';
+
+  @override
+  String get imageResizeAsk => 'Fragen';
+
+  @override
+  String get imageResizeAlways => 'Verkleinern';
+
+  @override
+  String get imageResizeNever => 'Nie';
+
+  @override
+  String get imageOrphanRetention => 'Ungenutzte Bilder löschen';
+
+  @override
+  String get imageOrphanRetentionSubtitle =>
+      'Bilder, die keine Notiz mehr verwendet, werden nach dieser Zeit am Ende einer vollständigen Synchronisierung vom Server gelöscht.';
+
+  @override
+  String get imageOrphanRetentionNever => 'Nie';
+
+  @override
+  String get imageOrphanRetentionDay => '24 Stunden';
+
+  @override
+  String get imageOrphanRetentionWeek => '7 Tage';
+
+  @override
+  String get imageOrphanRetentionMonth => '30 Tage';
+
+  @override
+  String get imageCleanupNow => 'Ungenutzte Bilder jetzt löschen';
+
+  @override
+  String get imageCleanupNowSubtitle =>
+      'Löscht die Bilder, die keine Notiz verwendet, sofort, ohne die Frist abzuwarten.';
+
+  @override
+  String get imageCleanupConfirmTitle => 'Ungenutzte Bilder löschen?';
+
+  @override
+  String get imageCleanupConfirmBody =>
+      'Die Bilder, die keine Notiz nutzt, werden vom Server und vom Gerät entfernt. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String imageCleanupDone(int count) {
+    return 'Gelöschte Bilder: $count.';
+  }
+
+  @override
+  String get imageCleanupNothing => 'Nichts zu löschen.';
+
+  @override
+  String get imageCleanupBlocked =>
+      'Einige Notizen konnten auf diesem Gerät nicht gelesen werden. Behebe die Synchronisierung, bevor du Bilder löschst.';
+
+  @override
+  String get resizeImageTitle => 'Großes Bild';
+
+  @override
+  String resizeImageBody(String width, String height, String max) {
+    return 'Du bist dabei, ein großes Bild anzuhängen (${width}x$height Pixel). Möchtest du es vor dem Anhängen auf $max Pixel verkleinern?';
+  }
+
+  @override
+  String get resizeImagesTitle => 'Große Bilder';
+
+  @override
+  String resizeImagesBody(String count, String max) {
+    return 'Du fügst gleich $count große Bilder hinzu. Möchtest du sie alle vor dem Anhängen auf $max Pixel verkleinern?';
+  }
+
+  @override
+  String imagesAttachFailed(String count) {
+    return '$count Bilder konnten nicht angehängt werden.';
+  }
+
+  @override
+  String get resizeImageConfirm => 'Verkleinern';
+
+  @override
+  String get resizeImageKeep => 'Original behalten';
+
+  @override
+  String get imageAttachFailed => 'Das Bild konnte nicht angehängt werden.';
+
+  @override
+  String get imageUnsupported => 'Nicht unterstütztes Bildformat.';
+
+  @override
+  String get imageTooLarge => 'Das Bild ist zu groß.';
 }

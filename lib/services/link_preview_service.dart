@@ -79,10 +79,6 @@ class LinkPreviewService {
   /// [preload] has run or the preview was fetched in this session.
   static LinkPreview? cachedPreviewSync(String url) => _previewCache[_cacheKey(url)];
 
-  /// Synchronous removed-URL check for widget builds.
-  static bool isRemovedSync(String memoUuid, String url) =>
-      _removedCache[memoUuid]?.contains(url) ?? false;
-
   static LinkPreview? _decodePreview(String? fallbackUrl, String raw) {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;

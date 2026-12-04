@@ -11,6 +11,7 @@ import '../../services/storage_repository.dart';
 import '../../services/webdav_storage.dart';
 import '../widgets/sync_prompts.dart';
 import '../widgets/sync_progress_bar.dart';
+import '../sync_message.dart';
 import '../widgets/app_snackbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -141,9 +142,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
         '[SyncSettings] _loadPersistedValues(): token loaded from secure storage (length=${token.length})',
       );
     } else {
-      debugPrint(
-        '[SyncSettings] _loadPersistedValues(): no token saved',
-      );
+      debugPrint('[SyncSettings] _loadPersistedValues(): no token saved');
     }
 
     // If a drive is already selected, load drives and root folders
@@ -169,9 +168,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
         await _loadRootFolders();
       }
     } else {
-      debugPrint(
-        '[SyncSettings] _loadPersistedValues(): no drive selected',
-      );
+      debugPrint('[SyncSettings] _loadPersistedValues(): no drive selected');
     }
   }
 
@@ -236,9 +233,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
         // Tombstones are encrypted like the notes: rewrite them so a folder
         // configured with encryption does not keep one written in plain text
         // by an earlier configuration.
-        await db.customStatement(
-          'UPDATE sync_tombstones SET is_uploaded = 0',
-        );
+        await db.customStatement('UPDATE sync_tombstones SET is_uploaded = 0');
         debugPrint(
           '[SyncSettings] _saveCurrentConfig(): all notes marked as not synced and remoteFileId cleared',
         );
@@ -264,7 +259,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           final decryptionFailures = await _runSyncWithPrompts(force: true);
           if (decryptionFailures > 0 && mounted) {
             _showError(
-              AppLocalizations.of(context)!.decryptionFailuresCount('$decryptionFailures'),
+              AppLocalizations.of(
+                context,
+              )!.decryptionFailuresCount('$decryptionFailures'),
             );
           }
         } catch (e) {
@@ -328,23 +325,25 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             buildAppSnackBar(
               context,
-              message: AppLocalizations.of(context)!.syncPartialFailure(
-                '$decryptionFailures',
-              ),
+              message: AppLocalizations.of(
+                context,
+              )!.syncPartialFailure('$decryptionFailures'),
               backgroundColor: Colors.orange,
               duration: Duration(seconds: 8),
             ),
           );
         } else {
-          final synced = Provider.of<MemoProvider>(
+          final provider = Provider.of<MemoProvider>(
             context,
             listen: false,
-          ).lastSyncNoteCount;
+          );
           ScaffoldMessenger.of(context).showSnackBar(
             buildAppSnackBar(
               context,
-              message: AppLocalizations.of(context)!.syncCompletedWithCount(
-                synced,
+              message: syncResultMessage(
+                AppLocalizations.of(context)!,
+                synced: provider.lastSyncNoteCount,
+                deleted: provider.lastSyncDeletedCount,
               ),
               backgroundColor: Colors.green,
             ),
@@ -472,7 +471,6 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     }
   }
 
-
   // -------------------------------------------------------------------
   // WebDAV
   // -------------------------------------------------------------------
@@ -599,6 +597,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (_webdavUrlController.text.trim().isEmpty ||
         _webdavUserController.text.trim().isEmpty ||
+        _webdavFolderController.text.trim().isEmpty ||
         (!_webdav.hasPassword && _webdavPasswordController.text.isEmpty)) {
       _showError(l10n.webdavMissingFields);
       return;
@@ -620,6 +619,12 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           backgroundColor: Colors.green,
         ),
       );
+    } on RemoteTimeoutException catch (e) {
+      // A blocked or closed port does not refuse the connection, it stays
+      // silent: say so instead of waiting for the system timeout.
+      if (!mounted) return;
+      setState(() => _webdavBusy = false);
+      _showError(l10n.webdavConnectionTimeout(e.timeout.inSeconds));
     } catch (e) {
       if (!mounted) return;
       setState(() => _webdavBusy = false);
@@ -631,6 +636,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (_webdavUrlController.text.trim().isEmpty ||
         _webdavUserController.text.trim().isEmpty ||
+        _webdavFolderController.text.trim().isEmpty ||
         (!_webdav.hasPassword && _webdavPasswordController.text.isEmpty)) {
       _showError(l10n.webdavMissingFields);
       return false;
@@ -718,6 +724,11 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     try {
       final decryptionFailures = await _runSyncWithPrompts(force: true);
       if (!mounted) return;
+      // The cycle can adopt the encryption of the folder (it asks for the
+      // passphrase when a downloaded note is encrypted), so the switch and the
+      // status card have to follow what the backend now holds instead of the
+      // value read when the page opened. The kDrive path already did this.
+      _loadWebdavValues();
       setState(() => _isSyncing = false);
       final l10n = AppLocalizations.of(context)!;
       if (decryptionFailures > 0) {
@@ -730,14 +741,18 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ),
         );
       } else {
-        final synced = Provider.of<MemoProvider>(
+        final provider = Provider.of<MemoProvider>(
           context,
           listen: false,
-        ).lastSyncNoteCount;
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           buildAppSnackBar(
             context,
-            message: l10n.syncCompletedWithCount(synced),
+            message: syncResultMessage(
+              l10n,
+              synced: provider.lastSyncNoteCount,
+              deleted: provider.lastSyncDeletedCount,
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -894,7 +909,11 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           obscure: true,
           hint: l10n.webdavPasswordKeepHint,
         ),
-        field(_webdavFolderController, l10n.webdavFolderLabel),
+        field(
+          _webdavFolderController,
+          l10n.webdavFolderLabel,
+          hint: l10n.webdavFolderHint,
+        ),
         const Divider(height: 24),
         // Same control and same passphrase dialog as kDrive.
         ListTile(
@@ -943,9 +962,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
         width: double.infinity,
         height: 48,
         child: ElevatedButton.icon(
-          onPressed: (_isSyncing || !_webdavConfigured)
-              ? null
-              : _syncWebdavNow,
+          onPressed: (_isSyncing || !_webdavConfigured) ? null : _syncWebdavNow,
           icon: _isSyncing
               ? const SizedBox(
                   width: 20,
@@ -953,9 +970,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.sync),
-          label: Text(
-            _isSyncing ? l10n.syncingNow : l10n.syncNowButton,
-          ),
+          label: Text(_isSyncing ? l10n.syncingNow : l10n.syncNowButton),
         ),
       ),
       if (_webdavConfigured) ...[
@@ -975,11 +990,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      buildAppSnackBar(
-        context,
-        message: message,
-        backgroundColor: Colors.red,
-      ),
+      buildAppSnackBar(context, message: message, backgroundColor: Colors.red),
     );
   }
 
@@ -990,7 +1001,10 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final configured = _storage.isConfigured;
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.syncTitle), elevation: 0),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.syncTitle),
+        elevation: 0,
+      ),
       // The card floats over the list, exactly like on the home screen. In the
       // Scaffold's bottomNavigationBar slot it sat on an empty strip, so the
       // translucent card read as a flat rectangle and the list jumped when it
@@ -998,428 +1012,502 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       body: Stack(
         children: [
           _isLoading
-          ? Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: EdgeInsets.all(16.0).copyWith(bottom: 100),
-              children: [
-                Center(
-                  child: SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment<String>(
-                        value: 'kdrive',
-                        label: Text('kDrive'),
-                        icon: Icon(Icons.cloud),
-                      ),
-                      ButtonSegment<String>(
-                        value: 'webdav',
-                        label: Text('WebDAV'),
-                        icon: Icon(Icons.storage),
-                      ),
-                    ],
-                    selected: {_selectedProtocol},
-                    onSelectionChanged: (selected) {
-                      setState(() => _selectedProtocol = selected.first);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                if (_selectedProtocol == 'kdrive') ...[
-                  // Current status
-                  Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: configured
-                          ? (isDarkMode
-                                ? Color(0xFF1E1E1E) // Configured + Dark
-                                : Colors.grey.shade100) // Configured + Light
-                          : (isDarkMode
-                                ? Color(
-                                    0xFF2C2C2C,
-                                  ) // Not configured + Dark (example)
-                                : Colors
-                                      .white), // Not configured + Light (example)
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDarkMode
-                            ? Colors.grey.shade800
-                            : Colors.grey.shade300,
+              ? Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: EdgeInsets.all(16.0).copyWith(bottom: 100),
+                  children: [
+                    Center(
+                      child: SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment<String>(
+                            value: 'kdrive',
+                            label: Text('kDrive'),
+                            icon: Icon(Icons.cloud),
+                          ),
+                          ButtonSegment<String>(
+                            value: 'webdav',
+                            label: Text('WebDAV'),
+                            icon: Icon(Icons.storage),
+                          ),
+                        ],
+                        selected: {_selectedProtocol},
+                        onSelectionChanged: (selected) {
+                          setState(() => _selectedProtocol = selected.first);
+                        },
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                    const SizedBox(height: 16),
+
+                    if (_selectedProtocol == 'kdrive') ...[
+                      // Current status
+                      Container(
+                        padding: EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: configured
+                              ? (isDarkMode
+                                    ? Color(0xFF1E1E1E) // Configured + Dark
+                                    : Colors
+                                          .grey
+                                          .shade100) // Configured + Light
+                              : (isDarkMode
+                                    ? Color(
+                                        0xFF2C2C2C,
+                                      ) // Not configured + Dark (example)
+                                    : Colors
+                                          .white), // Not configured + Light (example)
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDarkMode
+                                ? Colors.grey.shade800
+                                : Colors.grey.shade300,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              configured ? Icons.cloud_done : Icons.cloud_off,
-                              color: isDarkMode
-                                  ? Colors.amber.shade300
-                                  : Colors.amber.shade700,
+                            Row(
+                              children: [
+                                Icon(
+                                  configured
+                                      ? Icons.cloud_done
+                                      : Icons.cloud_off,
+                                  color: isDarkMode
+                                      ? Colors.amber.shade300
+                                      : Colors.amber.shade700,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  configured
+                                      ? AppLocalizations.of(
+                                          context,
+                                        )!.activeSyncTitle
+                                      : AppLocalizations.of(
+                                          context,
+                                        )!.inactiveSyncTitle,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: configured
+                                        ? Colors.amber.shade700
+                                        : Colors.grey,
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(width: 8),
-                            Text(
-                              configured
-                                  ? AppLocalizations.of(context)!.activeSyncTitle
-                                  : AppLocalizations.of(context)!.inactiveSyncTitle,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: configured
-                                    ? Colors.amber.shade700
-                                    : Colors.grey,
+                            SizedBox(height: 8),
+                            if (configured) ...[
+                              Text(
+                                '${AppLocalizations.of(context)!.drive}: ${_storage.storageName}\n'
+                                '${AppLocalizations.of(context)!.destinationFolder}: $_selectedFolderName\n'
+                                '${AppLocalizations.of(context)!.encryption}: ${_encryptionEnabled ? AppLocalizations.of(context)!.active : AppLocalizations.of(context)!.inactive}\n'
+                                '${AppLocalizations.of(context)!.lastSync}: ${_formatLastSync()}',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ] else
+                              Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.configureRemoteStorage,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 24),
+
+                      // Configuration section
+                      Text(
+                        AppLocalizations.of(context)!.configureRemoteSection,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDarkMode
+                              ? Color(0xFF1E1E1E)
+                              : Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDarkMode
+                                ? Colors.grey.shade800
+                                : Colors.grey.shade300,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            // token
+                            ListTile(
+                              title: Text(
+                                AppLocalizations.of(context)!.infomaniakToken,
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.generateTokenAtManager,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              trailing: Icon(Icons.chevron_right),
+                              onTap: _editToken,
+                            ),
+                            Divider(
+                              height: 1,
+                              color: isDarkMode
+                                  ? Colors.grey.shade800
+                                  : Colors.grey.shade300,
+                            ),
+
+                            // drive
+                            if (_isLoadingDrives)
+                              ListTile(
+                                title: Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.discoveringDrives,
+                                ),
+                                trailing: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              )
+                            else if (_tokenController.text.isNotEmpty &&
+                                _drives.isEmpty)
+                              ListTile(
+                                title: Text(
+                                  AppLocalizations.of(context)!.kdriveDrive,
+                                ),
+                                subtitle: Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.noKdriveInAccount,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.orange,
+                                  ),
+                                ),
+                                trailing: Icon(
+                                  Icons.info_outline,
+                                  color: Colors.orange,
+                                ),
+                                onTap: null,
+                              )
+                            else
+                              ListTile(
+                                title: Text(
+                                  AppLocalizations.of(context)!.kdriveDrive,
+                                ),
+                                subtitle: Text(
+                                  _selectedDriveId.isEmpty
+                                      ? AppLocalizations.of(
+                                          context,
+                                        )!.selectDrive
+                                      : '$_selectedDriveName ($_selectedDriveId)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                trailing: Icon(Icons.chevron_right),
+                                onTap: _selectDrive,
+                              ),
+                            Divider(
+                              height: 1,
+                              color: isDarkMode
+                                  ? Colors.grey.shade800
+                                  : Colors.grey.shade300,
+                            ),
+
+                            // Destination folder inside the drive
+                            if (_selectedDriveId.isNotEmpty) ...[
+                              if (_isLoadingFolderContents)
+                                ListTile(
+                                  title: Text(
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.discoveringFolders,
+                                  ),
+                                  trailing: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              else
+                                _buildDestinationFolderSection(isDarkMode),
+                              Divider(
+                                height: 1,
+                                color: isDarkMode
+                                    ? Colors.grey.shade800
+                                    : Colors.grey.shade300,
+                              ),
+                            ],
+
+                            // Encryption
+                            ListTile(
+                              title: Text(
+                                AppLocalizations.of(context)!.encryptNotes,
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.encryptNotesOnClient,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              trailing: Switch(
+                                value: _encryptionEnabled,
+                                // Uses the theme primary (vivid amber) so the
+                                // toggle matches every other control in both
+                                // light and dark mode.
+                                // Without a token there is nothing to configure,
+                                // so the switch stays disabled (WebDAV works the
+                                // same way until its own fields are filled).
+                                onChanged:
+                                    _isSyncing ||
+                                        _tokenController.text.trim().isEmpty
+                                    ? null
+                                    : (value) async {
+                                        if (value) {
+                                          // Prompt for passphrase before enabling
+                                          final confirmed =
+                                              await _showPassphraseDialog();
+                                          if (!confirmed) {
+                                            // User cancelled, do not enable
+                                            return;
+                                          }
+                                        } else {
+                                          // Disable encryption and clear passphrase
+                                          _passphraseController.clear();
+                                        }
+
+                                        if (!context.mounted) return;
+
+                                        // Explain exactly what will happen before
+                                        // replacing local/remote notes.
+                                        final l10n = AppLocalizations.of(
+                                          context,
+                                        )!;
+                                        final enabling = value;
+                                        // Ask the user whether to sync all notes
+                                        // ignore: use_build_context_synchronously
+                                        final confirmedSync = await showDialog<bool>(
+                                          context: context,
+                                          builder: (ctx) => AlertDialog(
+                                            title: Text(
+                                              enabling
+                                                  ? l10n.enableEncryptionTitle
+                                                  : l10n.disableEncryptionTitle,
+                                            ),
+                                            content: Text(
+                                              enabling
+                                                  ? l10n.enableEncryptionMessage
+                                                  : l10n.disableEncryptionMessage,
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx, false),
+                                                child: Text(
+                                                  AppLocalizations.of(
+                                                    context,
+                                                  )!.cancel,
+                                                ),
+                                              ),
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx, true),
+                                                child: Text(
+                                                  AppLocalizations.of(
+                                                    context,
+                                                  )!.sync,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+
+                                        if (confirmedSync != true) {
+                                          // User cancelled, do not change encryption
+                                          return;
+                                        }
+
+                                        if (mounted) {
+                                          setState(
+                                            () => _encryptionEnabled = value,
+                                          );
+                                          await _saveCurrentConfig(
+                                            sync: confirmedSync == true,
+                                          );
+                                        }
+                                      },
                               ),
                             ),
                           ],
                         ),
-                        SizedBox(height: 8),
-                        if (configured) ...[
-                          Text(
-                            '${AppLocalizations.of(context)!.drive}: ${_storage.storageName}\n'
-                            '${AppLocalizations.of(context)!.destinationFolder}: $_selectedFolderName\n'
-                            '${AppLocalizations.of(context)!.encryption}: ${_encryptionEnabled ? AppLocalizations.of(context)!.active : AppLocalizations.of(context)!.inactive}\n'
-                            '${AppLocalizations.of(context)!.lastSync}: ${_formatLastSync()}',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                        ] else
-                          Text(
-                            AppLocalizations.of(context)!.configureRemoteStorage,
-                            style: TextStyle(fontSize: 13, color: Colors.grey),
-                          ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 24),
-
-                  // Configuration section
-                  Text(
-                    AppLocalizations.of(context)!.configureRemoteSection,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: isDarkMode
-                          ? Color(0xFF1E1E1E)
-                          : Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDarkMode
-                            ? Colors.grey.shade800
-                            : Colors.grey.shade300,
                       ),
-                    ),
-                    child: Column(
-                      children: [
-                        // token
-                        ListTile(
-                          title: Text(AppLocalizations.of(context)!.infomaniakToken),
-                          subtitle: Text(
-                            AppLocalizations.of(context)!.generateTokenAtManager,
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                          trailing: Icon(Icons.chevron_right),
-                          onTap: _editToken,
-                        ),
-                        Divider(
-                          height: 1,
-                          color: isDarkMode
-                              ? Colors.grey.shade800
-                              : Colors.grey.shade300,
-                        ),
+                      SizedBox(height: 24),
 
-                        // drive
-                        if (_isLoadingDrives)
-                          ListTile(
-                            title: Text(AppLocalizations.of(context)!.discoveringDrives),
-                            trailing: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                      // Maintenance: version history is kept by default, but it
+                      // can be cleared explicitly (e.g. after enabling encryption,
+                      // so older plain-text copies stop living on the server).
+                      if (configured) ...[
+                        Text(
+                          AppLocalizations.of(context)!.maintenanceSection,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDarkMode
+                                ? Color(0xFF1E1E1E)
+                                : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDarkMode
+                                  ? Colors.grey.shade800
+                                  : Colors.grey.shade300,
                             ),
-                          )
-                        else if (_tokenController.text.isNotEmpty &&
-                            _drives.isEmpty)
-                          ListTile(
-                            title: Text(AppLocalizations.of(context)!.kdriveDrive),
+                          ),
+                          child: ListTile(
+                            leading: Icon(Icons.history_toggle_off),
+                            title: Text(
+                              AppLocalizations.of(context)!.clearOldVersions,
+                            ),
                             subtitle: Text(
-                              AppLocalizations.of(context)!.noKdriveInAccount,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.orange,
-                              ),
-                            ),
-                            trailing: Icon(
-                              Icons.info_outline,
-                              color: Colors.orange,
-                            ),
-                            onTap: null,
-                          )
-                        else
-                          ListTile(
-                            title: Text(AppLocalizations.of(context)!.kdriveDrive),
-                            subtitle: Text(
-                              _selectedDriveId.isEmpty
-                                  ? AppLocalizations.of(context)!.selectDrive
-                                  : '$_selectedDriveName ($_selectedDriveId)',
+                              AppLocalizations.of(
+                                context,
+                              )!.clearOldVersionsSubtitle,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey,
                               ),
                             ),
                             trailing: Icon(Icons.chevron_right),
-                            onTap: _selectDrive,
+                            onTap: _isSyncing || _isClearingVersions
+                                ? null
+                                : _clearOldVersions,
                           ),
-                        Divider(
-                          height: 1,
-                          color: isDarkMode
-                              ? Colors.grey.shade800
-                              : Colors.grey.shade300,
                         ),
-
-                        // Destination folder inside the drive
-                        if (_selectedDriveId.isNotEmpty) ...[
-                          if (_isLoadingFolderContents)
-                            ListTile(
-                              title: Text(AppLocalizations.of(context)!.discoveringFolders),
-                              trailing: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                            )
-                          else
-                            _buildDestinationFolderSection(isDarkMode),
-                          Divider(
-                            height: 1,
+                        SizedBox(height: 24),
+                      ],
+                    ] else ...[
+                      ..._buildWebdavSection(isDarkMode),
+                    ],
+                    // Action buttons
+                    if (_selectedProtocol == 'kdrive' && !configured) ...[
+                      // If not configured, show instructions (kDrive only)
+                      Container(
+                        padding: EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: configured
+                              ? (isDarkMode
+                                    ? Color(0xFF1E1E1E) // Configured + Dark
+                                    : Colors
+                                          .grey
+                                          .shade100) // Configured + Light
+                              : (isDarkMode
+                                    ? Color(
+                                        0xFF2C2C2C,
+                                      ) // Not configured + Dark (example)
+                                    : Colors
+                                          .white), // Not configured + Light (example)
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
                             color: isDarkMode
                                 ? Colors.grey.shade800
                                 : Colors.grey.shade300,
                           ),
-                        ],
-
-                        // Encryption
-                        ListTile(
-                          title: Text(AppLocalizations.of(context)!.encryptNotes),
-                          subtitle: Text(
-                            AppLocalizations.of(context)!.encryptNotesOnClient,
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                          trailing: Switch(
-                            value: _encryptionEnabled,
-                            // Uses the theme primary (vivid amber) so the
-                            // toggle matches every other control in both
-                            // light and dark mode.
-                            // Without a token there is nothing to configure,
-                            // so the switch stays disabled (WebDAV works the
-                            // same way until its own fields are filled).
-                            onChanged:
-                                _isSyncing ||
-                                    _tokenController.text.trim().isEmpty
-                                ? null
-                                : (value) async {
-                              if (value) {
-                                // Prompt for passphrase before enabling
-                                final confirmed = await _showPassphraseDialog();
-                                if (!confirmed) {
-                                  // User cancelled, do not enable
-                                  return;
-                                }
-                              } else {
-                                // Disable encryption and clear passphrase
-                                _passphraseController.clear();
-                              }
-
-                              if (!context.mounted) return;
-
-                              // Explain exactly what will happen before
-                              // replacing local/remote notes.
-                              final l10n = AppLocalizations.of(context)!;
-                              final enabling = value;
-                              // Ask the user whether to sync all notes
-                              // ignore: use_build_context_synchronously
-                              final confirmedSync = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(
-                                    enabling
-                                        ? l10n.enableEncryptionTitle
-                                        : l10n.disableEncryptionTitle,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context)!.stepsToConfigure,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              AppLocalizations.of(context)!.step1EnterToken,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            Text(
+                              AppLocalizations.of(context)!.step2SelectDrive,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            Text(
+                              AppLocalizations.of(context)!.step3SelectFolder,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            Text(
+                              AppLocalizations.of(context)!.step4ClickSync,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 16),
+                    ] else if (_selectedProtocol == 'kdrive') ...[
+                      // Manual sync (push + pull)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: _isSyncing || _isClearingVersions
+                              ? null
+                              : _syncNow,
+                          icon: _isSyncing
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
                                   ),
-                                  content: Text(
-                                    enabling
-                                        ? l10n.enableEncryptionMessage
-                                        : l10n.disableEncryptionMessage,
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx, false),
-                                      child: Text(AppLocalizations.of(context)!.cancel),
-                                    ),
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child: Text(AppLocalizations.of(context)!.sync),
-                                    ),
-                                  ],
-                                ),
-                              );
-
-                              if (confirmedSync != true) {
-                                // User cancelled, do not change encryption
-                                return;
-                              }
-
-                              if (mounted) {
-                                setState(() => _encryptionEnabled = value);
-                                await _saveCurrentConfig(
-                                  sync: confirmedSync == true,
-                                );
-                              }
-                            },
+                                )
+                              : Icon(Icons.sync),
+                          label: Text(
+                            _isSyncing
+                                ? AppLocalizations.of(context)!.syncingNow
+                                : AppLocalizations.of(context)!.syncNowButton,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 24),
-
-                  // Maintenance: version history is kept by default, but it
-                  // can be cleared explicitly (e.g. after enabling encryption,
-                  // so older plain-text copies stop living on the server).
-                  if (configured) ...[
-                    Text(
-                      AppLocalizations.of(context)!.maintenanceSection,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey,
                       ),
-                    ),
-                    SizedBox(height: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: isDarkMode
-                            ? Color(0xFF1E1E1E)
-                            : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isDarkMode
-                              ? Colors.grey.shade800
-                              : Colors.grey.shade300,
+                      SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          onPressed: _disableSync,
+                          icon: Icon(Icons.logout),
+                          label: Text(
+                            AppLocalizations.of(context)!.disableSync,
+                          ),
                         ),
                       ),
-                      child: ListTile(
-                        leading: Icon(Icons.history_toggle_off),
-                        title: Text(
-                          AppLocalizations.of(context)!.clearOldVersions,
-                        ),
-                        subtitle: Text(
-                          AppLocalizations.of(context)!.clearOldVersionsSubtitle,
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
-                        trailing: Icon(Icons.chevron_right),
-                        onTap: _isSyncing || _isClearingVersions
-                            ? null
-                            : _clearOldVersions,
-                      ),
-                    ),
-                    SizedBox(height: 24),
+                    ],
                   ],
-
-                ] else ...[
-                  ..._buildWebdavSection(isDarkMode),
-                ],
-                // Action buttons
-                if (_selectedProtocol == 'kdrive' && !configured) ...[
-                  // If not configured, show instructions (kDrive only)
-                  Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: configured
-                          ? (isDarkMode
-                                ? Color(0xFF1E1E1E) // Configured + Dark
-                                : Colors.grey.shade100) // Configured + Light
-                          : (isDarkMode
-                                ? Color(
-                                    0xFF2C2C2C,
-                                  ) // Not configured + Dark (example)
-                                : Colors
-                                      .white), // Not configured + Light (example)
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDarkMode
-                            ? Colors.grey.shade800
-                            : Colors.grey.shade300,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context)!.stepsToConfigure,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          AppLocalizations.of(context)!.step1EnterToken,
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        Text(
-                          AppLocalizations.of(context)!.step2SelectDrive,
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        Text(
-                          AppLocalizations.of(context)!.step3SelectFolder,
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        Text(
-                          AppLocalizations.of(context)!.step4ClickSync,
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 16),
-                ] else if (_selectedProtocol == 'kdrive') ...[
-                  // Manual sync (push + pull)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: _isSyncing || _isClearingVersions
-                          ? null
-                          : _syncNow,
-                      icon: _isSyncing
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(Icons.sync),
-                      label: Text(
-                        _isSyncing ? AppLocalizations.of(context)!.syncingNow : AppLocalizations.of(context)!.syncNowButton,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: _disableSync,
-                      icon: Icon(Icons.logout),
-                      label: Text(AppLocalizations.of(context)!.disableSync),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+                ),
           // Same card and position as the home screen: it floats over the
           // list, so the blur has the page behind it and the list does not
           // change height while the cycle runs.
@@ -1432,12 +1520,24 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                 title: _isClearingVersions
                     ? AppLocalizations.of(context)!.clearingVersions
                     : switch (Provider.of<MemoProvider>(context).syncPhase) {
-                        SyncPhase.reading =>
-                          AppLocalizations.of(context)!.syncPhaseReading,
-                        SyncPhase.uploading =>
-                          AppLocalizations.of(context)!.syncPhaseUploading,
-                        SyncPhase.idle =>
-                          AppLocalizations.of(context)!.syncingNow,
+                        SyncPhase.reading => AppLocalizations.of(
+                          context,
+                        )!.syncPhaseReading,
+                        SyncPhase.publishingDeletions => AppLocalizations.of(
+                          context,
+                        )!.syncPhasePublishingDeletions,
+                        SyncPhase.uploading => AppLocalizations.of(
+                          context,
+                        )!.syncPhaseUploading,
+                        SyncPhase.downloadingImages => AppLocalizations.of(
+                          context,
+                        )!.syncPhaseReceivingImages,
+                        SyncPhase.uploadingImages => AppLocalizations.of(
+                          context,
+                        )!.syncPhaseSendingImages,
+                        SyncPhase.idle => AppLocalizations.of(
+                          context,
+                        )!.syncingNow,
                       },
                 done: _syncDone,
                 total: _syncTotal,
@@ -1467,17 +1567,14 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (idx > 0)
-                      Icon(
-                        Icons.chevron_right,
-                        size: 16,
-                        color: Colors.grey,
-                      ),
+                      Icon(Icons.chevron_right, size: 16, color: Colors.grey),
                     GestureDetector(
                       onTap: isLast
                           ? null
                           : () => _navigateToFolder(item['id'], item['name']),
                       child: Text(
-                        item['name'] ?? AppLocalizations.of(context)!.folderWord,
+                        item['name'] ??
+                            AppLocalizations.of(context)!.folderWord,
                         style: TextStyle(
                           fontSize: 12,
                           color: isLast ? Colors.amber : Colors.blue,
@@ -1500,7 +1597,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ),
           subtitle: Text(
             _selectedFolderId.isNotEmpty
-                ? AppLocalizations.of(context)!.selectedFolder(_selectedFolderName)
+                ? AppLocalizations.of(
+                    context,
+                  )!.selectedFolder(_selectedFolderName)
                 : AppLocalizations.of(context)!.selectFolderToStoreNotes,
             style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
@@ -1556,11 +1655,17 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                   isFolder ? Icons.folder : Icons.description,
                   color: isFolder ? Colors.amber : Colors.grey,
                 ),
-                title: Text(item['name'] ?? AppLocalizations.of(context)!.itemWord),
+                title: Text(
+                  item['name'] ?? AppLocalizations.of(context)!.itemWord,
+                ),
                 subtitle: Text(
                   isFolder
-                      ? AppLocalizations.of(context)!.folderIdLabel('${item['id']}')
-                      : AppLocalizations.of(context)!.fileIdLabel('${item['id']}'),
+                      ? AppLocalizations.of(
+                          context,
+                        )!.folderIdLabel('${item['id']}')
+                      : AppLocalizations.of(
+                          context,
+                        )!.fileIdLabel('${item['id']}'),
                   style: TextStyle(fontSize: 11, color: Colors.grey),
                 ),
                 trailing: _selectedFolderId == item['id'].toString()
@@ -1568,7 +1673,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                     : null,
                 onTap: () {
                   final folderId = item['id']?.toString() ?? '';
-                  final folderName = item['name']?.toString() ?? AppLocalizations.of(context)!.itemWord;
+                  final folderName =
+                      item['name']?.toString() ??
+                      AppLocalizations.of(context)!.itemWord;
                   debugPrint(
                     '[SyncSettings] onTap: id=$folderId, name=$folderName, isFolder=$isFolder',
                   );
@@ -1684,7 +1791,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppLocalizations.of(context)!.createInFolder(createParentName),
+                  AppLocalizations.of(
+                    context,
+                  )!.createInFolder(createParentName),
                   style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 SizedBox(height: 12),
@@ -1742,7 +1851,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         buildAppSnackBar(
                           context,
-                          message: AppLocalizations.of(context)!.folderCreatedSuccessfully,
+                          message: AppLocalizations.of(
+                            context,
+                          )!.folderCreatedSuccessfully,
                           backgroundColor: Colors.green,
                         ),
                       );
@@ -1751,7 +1862,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                 } catch (e) {
                   if (mounted) {
                     _showError(
-                      AppLocalizations.of(context)!.errorCreatingFolderIn(_currentFolderName, '$e'),
+                      AppLocalizations.of(
+                        context,
+                      )!.errorCreatingFolderIn(_currentFolderName, '$e'),
                     );
                   }
                 }
@@ -1787,10 +1900,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
             ),
           ),
           SizedBox(width: 6),
-          Text(
-            description,
-            style: TextStyle(fontSize: 11, color: Colors.grey),
-          ),
+          Text(description, style: TextStyle(fontSize: 11, color: Colors.grey)),
         ],
       ),
     );
@@ -1811,7 +1921,8 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(AppLocalizations.of(context)!.generateTokenWithScopes,
+                  Text(
+                    AppLocalizations.of(context)!.generateTokenWithScopes,
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   SizedBox(height: 8),
@@ -1819,9 +1930,18 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                     spacing: 4,
                     runSpacing: 4,
                     children: [
-                      _buildScopeChip('drive', AppLocalizations.of(context)!.scopeDrive),
-                      _buildScopeChip('user_info', AppLocalizations.of(context)!.scopeUserInfo),
-                      _buildScopeChip('accounts', AppLocalizations.of(context)!.scopeAccounts),
+                      _buildScopeChip(
+                        'drive',
+                        AppLocalizations.of(context)!.scopeDrive,
+                      ),
+                      _buildScopeChip(
+                        'user_info',
+                        AppLocalizations.of(context)!.scopeUserInfo,
+                      ),
+                      _buildScopeChip(
+                        'accounts',
+                        AppLocalizations.of(context)!.scopeAccounts,
+                      ),
                     ],
                   ),
                   SizedBox(height: 12),
@@ -1905,9 +2025,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
             _isLoadingDrives = false;
           });
           if (drives.isEmpty) {
-            _showError(
-              AppLocalizations.of(context)!.noKdriveInAccount,
-            );
+            _showError(AppLocalizations.of(context)!.noKdriveInAccount);
           } else if (autoSelectedId != null) {
             // Pre-selected the drive: save driveId
             await _storage.setDriveId(int.parse(autoSelectedId));
@@ -1919,15 +2037,15 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       } else {
         if (mounted) {
           setState(() => _isLoadingDrives = false);
-          _showError(
-            AppLocalizations.of(context)!.noValidAccount,
-          );
+          _showError(AppLocalizations.of(context)!.noValidAccount);
         }
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isLoadingDrives = false);
-        _showError(AppLocalizations.of(context)!.errorDiscoveringAccounts('$e'));
+        _showError(
+          AppLocalizations.of(context)!.errorDiscoveringAccounts('$e'),
+        );
       }
     }
   }
@@ -1951,8 +2069,13 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                 final drive = _drives[index];
                 final isSelected = drive['id'].toString() == _selectedDriveId;
                 return ListTile(
-                  title: Text(drive['name'] as String? ?? AppLocalizations.of(context)!.drive),
-                  subtitle: Text(AppLocalizations.of(context)!.idLabel('${drive['id']}')),
+                  title: Text(
+                    drive['name'] as String? ??
+                        AppLocalizations.of(context)!.drive,
+                  ),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.idLabel('${drive['id']}'),
+                  ),
                   trailing: isSelected
                       ? Icon(Icons.check, color: Colors.amber)
                       : null,
@@ -2046,7 +2169,9 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoadingFolderContents = false);
-        _showError(AppLocalizations.of(context)!.errorListingPrivateFolder('$e'));
+        _showError(
+          AppLocalizations.of(context)!.errorListingPrivateFolder('$e'),
+        );
       }
     }
   }
@@ -2099,7 +2224,8 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(AppLocalizations.of(context)!.definePassphrase,
+            Text(
+              AppLocalizations.of(context)!.definePassphrase,
               style: TextStyle(fontSize: 13),
             ),
             SizedBox(height: 16),

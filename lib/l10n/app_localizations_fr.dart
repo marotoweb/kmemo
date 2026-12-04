@@ -21,7 +21,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addLink => 'Ajouter un lien';
 
   @override
-  String get addImageFromGallery => 'Ajouter une image de la galerie';
+  String get addImageFromGallery => 'Ajouter des images depuis la galerie';
 
   @override
   String get addLinkLower => 'Ajouter un lien';
@@ -60,6 +60,59 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settings => 'Paramètres';
 
   @override
+  String get generalTitle => 'Général';
+
+  @override
+  String get generalTitleSubtitle => 'Langue, dates et corbeille';
+
+  @override
+  String get syncTitleSubtitle => 'Stockage distant et journal';
+
+  @override
+  String get appearanceTitle => 'Apparence';
+
+  @override
+  String get appearanceTitleSubtitle => 'Thème et transparence du widget';
+
+  @override
+  String get editorTitle => 'Éditeur et notes';
+
+  @override
+  String get editorTitleSubtitle => 'Éditeur, images et nettoyage';
+
+  @override
+  String get dateFormat => 'Format de date';
+
+  @override
+  String get dateFormatSubtitle =>
+      'S\'applique aux cartes des notes, à l\'éditeur et à l\'état de la synchronisation.';
+
+  @override
+  String get timeFormat => 'Format de l\'heure';
+
+  @override
+  String get timeFormatSubtitle =>
+      'S\'applique aux cartes des notes, à l\'éditeur et à l\'état de la synchronisation.';
+
+  @override
+  String get formatAutomatic => 'Automatique';
+
+  @override
+  String get dateDayMonthYear => 'JJ/MM/AAAA';
+
+  @override
+  String get dateMonthDayYear => 'MM/JJ/AAAA';
+
+  @override
+  String get dateYearMonthDay => 'AAAA-MM-JJ';
+
+  @override
+  String get time24h => '24 heures';
+
+  @override
+  String get time12h => '12 heures';
+
+  @override
   String get disableSync => 'Désactiver la synchronisation';
 
   @override
@@ -75,7 +128,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteNote => 'Supprimer la note';
 
   @override
-  String get deletePermanently2 => 'Supprimer définitivement';
+  String get cannotBeUndone => 'Cette action est irréversible.';
 
   @override
   String get encryptNotes => 'Chiffrer les notes';
@@ -163,6 +216,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncUpToDate => 'Tout est à jour.';
+
+  @override
+  String syncCompletedDeleted(String count) {
+    return 'Synchronisation terminée : $count note(s) supprimée(s).';
+  }
+
+  @override
+  String syncCompletedMixed(String synced, String deleted) {
+    return 'Synchronisation terminée : $synced synchronisée(s), $deleted supprimée(s).';
+  }
 
   @override
   String get theme => 'Thème';
@@ -285,13 +348,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get language => 'LANGUE';
 
   @override
-  String get appearance => 'APPARENCE';
-
-  @override
-  String get syncSection => 'SYNCHRONISATION';
-
-  @override
-  String get reportProblem => 'SIGNALER UN PROBLÈME';
+  String get reportProblem => 'SIGNALER';
 
   @override
   String get about => 'À PROPOS';
@@ -341,11 +398,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncPhaseReading => 'Lecture des notes';
 
   @override
+  String get syncPhasePublishingDeletions => 'Publication des suppressions';
+
+  @override
   String get syncPhaseUploading => 'Envoi des notes';
+
+  @override
+  String get syncPhaseReceivingImages => 'Réception des images';
+
+  @override
+  String get syncPhaseSendingImages => 'Envoi des images';
 
   @override
   String syncUndecryptableNotes(int count) {
     return 'Certaines notes n\'ont pas pu être déchiffrées ($count). Vérifie la phrase secrète dans les réglages de synchronisation.';
+  }
+
+  @override
+  String syncNewerVersionNotes(int count) {
+    return '$count note(s) ont été créées par une version plus récente de kMemo. Mets l\'application à jour pour les synchroniser.';
   }
 
   @override
@@ -361,7 +432,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copie ce que la synchronisation a décidé (sans le contenu des notes).';
+      'Copie le journal de synchronisation, sans le contenu des notes.';
 
   @override
   String get syncLogEmpty =>
@@ -369,7 +440,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reportBugSubtitle =>
-      'Signalez un bug, suggérez une fonctionnalité ou laissez un commentaire';
+      'Signale un bug, propose une fonctionnalité ou laisse un commentaire';
 
   @override
   String get sharedNote => 'Note partagée';
@@ -378,13 +449,47 @@ class AppLocalizationsFr extends AppLocalizations {
   String get copiedToClipboard => 'Copié dans le presse-papiers';
 
   @override
-  String get colorsTab => 'Couleurs (16)';
+  String get colorsTab => 'Couleurs';
 
   @override
-  String get imagesTab => 'Images (16)';
+  String get imagesTab => 'Images';
 
   @override
   String get noteSentToTrash => 'Note envoyée à la corbeille';
+
+  @override
+  String get trashRetention => 'Suppression automatique';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'Les notes dans la corbeille sont supprimées définitivement après le délai choisi.';
+
+  @override
+  String get trashRetentionNever => 'Jamais';
+
+  @override
+  String get trashRetentionWeek => '7 jours';
+
+  @override
+  String get trashRetentionMonth => '30 jours';
+
+  @override
+  String get trashRetentionQuarter => '90 jours';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Note déplacée dans la corbeille. Elle est supprimée dans $days jours.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count notes déplacées dans la corbeille. Elles sont supprimées dans $days jours.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'Les notes dans la corbeille sont supprimées automatiquement après $days jours.';
+  }
 
   @override
   String notesArchivedCount(String count) {
@@ -525,11 +630,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restore => 'Restaurer';
 
   @override
-  String imageAttachmentsCount(String count) {
-    return 'Pièces jointes image ($count)';
-  }
-
-  @override
   String updatedOn(String date) {
     return 'Mis à jour : $date';
   }
@@ -561,6 +661,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get widgetEmptyNote => 'Note vide';
 
   @override
+  String get widgetMore => 'Voir plus';
+
+  @override
   String get emptyNoteRejected => 'Note vide rejetée';
 
   @override
@@ -577,14 +680,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Coupe les longues lignes dans les titres et les éléments de liste.';
+      'Désactivée, chaque ligne reste sur une seule ligne et défile horizontalement.';
 
   @override
   String get strikethroughChecked => 'Barrer les éléments cochés';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Applique le barré aux éléments de liste marqués comme terminés.';
+      'S’applique aux éléments marqués comme terminés.';
 
   @override
   String get previewLink => 'Aperçu';
@@ -609,9 +712,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editLink => 'Modifier';
-
-  @override
-  String get kdriveNotConfigured => 'kDrive non configuré';
 
   @override
   String get copiedToKdrive => 'Copié sur kDrive';
@@ -647,6 +747,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get checkForUpdates => 'Vérifier les mises à jour';
 
   @override
+  String currentVersion(String version) {
+    return 'Version actuelle : $version';
+  }
+
+  @override
   String upToDateMessage(String version) {
     return 'Vous utilisez la dernière version ($version).';
   }
@@ -679,7 +784,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Afficher des cartes d\'aperçu pour les liens dans les notes';
+      'Les cartes ne sont récupérées que lorsque tu demandes un aperçu du lien.';
 
   @override
   String get enableEncryptionTitle => 'Activer le chiffrement';
@@ -786,10 +891,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get webdavFolderLabel => 'Dossier de destination';
 
   @override
+  String get webdavFolderHint =>
+      'Chemin dans le serveur, choisi par toi. Exemple : kmemo/notes.';
+
+  @override
   String get webdavTestConnection => 'Tester la connexion';
 
   @override
   String get webdavConnectionOk => 'Connexion réussie';
+
+  @override
+  String webdavConnectionTimeout(int seconds) {
+    return 'Le serveur n\'a pas répondu en $seconds secondes. Vérifie l\'adresse, le port et que le service est joignable.';
+  }
 
   @override
   String webdavConnectionFailed(String error) {
@@ -804,7 +918,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get webdavMissingFields =>
-      'Renseignez l\'URL, le nom d\'utilisateur et le mot de passe.';
+      'Renseigne l\'URL, l\'utilisateur, le mot de passe et le dossier de destination.';
 
   @override
   String get save => 'Enregistrer';
@@ -857,5 +971,112 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Affiche la date et l\'heure de la dernière synchronisation lorsque vous tirez la liste vers le bas.';
+      'Apparaît pendant que tu tires la liste et disparaît quand tu relâches.';
+
+  @override
+  String get images => 'IMAGES';
+
+  @override
+  String get imageMaxSize => 'Taille maximale des images';
+
+  @override
+  String get imageMaxSizeSubtitle =>
+      'Les images plus grandes sont réduites avant d\'être jointes.';
+
+  @override
+  String get imageResizeMode => 'Réduire les grandes images';
+
+  @override
+  String get imageResizeModeSubtitle =>
+      'Redimensionner les grandes images avant de les ajouter aux notes, pour réduire la taille des fichiers enregistrés.';
+
+  @override
+  String get imageResizeAsk => 'Demander';
+
+  @override
+  String get imageResizeAlways => 'Réduire';
+
+  @override
+  String get imageResizeNever => 'Jamais';
+
+  @override
+  String get imageOrphanRetention => 'Supprimer les images inutilisées';
+
+  @override
+  String get imageOrphanRetentionSubtitle =>
+      'Les images qu\'aucune note n\'utilise sont supprimées du serveur après ce délai, à la fin d\'une synchronisation complète.';
+
+  @override
+  String get imageOrphanRetentionNever => 'Jamais';
+
+  @override
+  String get imageOrphanRetentionDay => '24 heures';
+
+  @override
+  String get imageOrphanRetentionWeek => '7 jours';
+
+  @override
+  String get imageOrphanRetentionMonth => '30 jours';
+
+  @override
+  String get imageCleanupNow => 'Supprimer les images inutilisées maintenant';
+
+  @override
+  String get imageCleanupNowSubtitle =>
+      'Supprime tout de suite les images qu\'aucune note n\'utilise, sans attendre le délai.';
+
+  @override
+  String get imageCleanupConfirmTitle => 'Supprimer les images inutilisées ?';
+
+  @override
+  String get imageCleanupConfirmBody =>
+      'Les images qu\'aucune note n\'utilise sont supprimées du serveur et de l\'appareil. Cette action est irréversible.';
+
+  @override
+  String imageCleanupDone(int count) {
+    return 'Images supprimées : $count.';
+  }
+
+  @override
+  String get imageCleanupNothing => 'Rien à supprimer.';
+
+  @override
+  String get imageCleanupBlocked =>
+      'Certaines notes n\'ont pas pu être lues sur cet appareil. Résous la synchronisation avant de supprimer des images.';
+
+  @override
+  String get resizeImageTitle => 'Image volumineuse';
+
+  @override
+  String resizeImageBody(String width, String height, String max) {
+    return 'Vous êtes sur le point de joindre une image volumineuse (${width}x$height pixels). Voulez-vous la réduire à $max pixels avant de la joindre ?';
+  }
+
+  @override
+  String get resizeImagesTitle => 'Images volumineuses';
+
+  @override
+  String resizeImagesBody(String count, String max) {
+    return 'Vous êtes sur le point d\'ajouter $count images volumineuses. Voulez-vous les réduire toutes à $max pixels avant de les ajouter ?';
+  }
+
+  @override
+  String imagesAttachFailed(String count) {
+    return 'Impossible d\'ajouter $count images.';
+  }
+
+  @override
+  String get resizeImageConfirm => 'Réduire';
+
+  @override
+  String get resizeImageKeep => 'Garder l\'original';
+
+  @override
+  String get imageAttachFailed => 'Impossible de joindre l\'image.';
+
+  @override
+  String get imageUnsupported => 'Format d\'image non pris en charge.';
+
+  @override
+  String get imageTooLarge => 'L\'image est trop volumineuse.';
 }

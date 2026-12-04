@@ -12,7 +12,8 @@ import 'package:sqlite3/sqlite3.dart';
 /// remote sync bookkeeping columns.
 void _createV5Database(
   File file,
-  List<({String uuid, DateTime updatedAt, bool isSynced})> memos,
+  List<({String uuid, DateTime updatedAt, bool isSynced, bool isDeleted})>
+  memos,
 ) {
   final raw = sqlite3.open(file.path);
   raw.execute('''
@@ -48,9 +49,17 @@ void _createV5Database(
   for (final memo in memos) {
     final seconds = memo.updatedAt.millisecondsSinceEpoch ~/ 1000;
     raw.execute(
-      'INSERT INTO memos (uuid, title, created_at, updated_at, is_synced) '
-      'VALUES (?, ?, ?, ?, ?)',
-      [memo.uuid, memo.uuid, seconds, seconds, memo.isSynced ? 1 : 0],
+      'INSERT INTO memos '
+      '(uuid, title, created_at, updated_at, is_synced, is_deleted) '
+      'VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        memo.uuid,
+        memo.uuid,
+        seconds,
+        seconds,
+        memo.isSynced ? 1 : 0,
+        memo.isDeleted ? 1 : 0,
+      ],
     );
   }
   raw.execute('PRAGMA user_version = 5');
@@ -68,8 +77,9 @@ void main() {
       final syncedAt = DateTime.utc(2026, 11, 1, 12);
       final dirtyAt = DateTime.utc(2026, 11, 2, 8);
       _createV5Database(file, [
-        (uuid: 'synced', updatedAt: syncedAt, isSynced: true),
-        (uuid: 'dirty', updatedAt: dirtyAt, isSynced: false),
+        (uuid: 'synced', updatedAt: syncedAt, isSynced: true, isDeleted: false),
+        (uuid: 'dirty', updatedAt: dirtyAt, isSynced: false, isDeleted: false),
+        (uuid: 'trashed', updatedAt: dirtyAt, isSynced: true, isDeleted: true),
       ]);
 
       final db = AppDatabase.forTesting(NativeDatabase(file));
@@ -89,6 +99,37 @@ void main() {
       // A note with local changes never agreed with the remote: nothing to seed.
       expect(dirty.remoteUpdatedAt, isNull);
       expect(dirty.remoteRevision, isNull);
+    },
+  );
+
+  test(
+    'upgrading starts the trash countdown for the notes already deleted',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('kmemo_migration');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File(p.join(dir.path, 'kmemo.sqlite'));
+
+      final old = DateTime.utc(2025, 1, 1);
+      _createV5Database(file, [
+        (uuid: 'trashed', updatedAt: old, isSynced: true, isDeleted: true),
+        (uuid: 'active', updatedAt: old, isSynced: true, isDeleted: false),
+      ]);
+
+      final db = AppDatabase.forTesting(NativeDatabase(file));
+      addTearDown(db.close);
+
+      final rows = await db.select(db.memos).get();
+      final trashed = rows.firstWhere((m) => m.uuid == 'trashed');
+      final active = rows.firstWhere((m) => m.uuid == 'active');
+
+      // The countdown starts at the upgrade, not at the last edit: an upgrade
+      // must not delete notes the user was never told about.
+      expect(trashed.deletedAt, isNotNull);
+      expect(
+        DateTime.now().toUtc().difference(trashed.deletedAt!).inMinutes,
+        lessThan(1),
+      );
+      expect(active.deletedAt, isNull);
     },
   );
 }

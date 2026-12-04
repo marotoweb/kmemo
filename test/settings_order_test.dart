@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('remote storage is the first card on the settings screen', (
+  testWidgets('the settings screen lists the categories in order', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -44,13 +44,34 @@ void main() {
     );
     await tester.pump();
 
-    // Configuring sync is the action most users open this screen for, so the
-    // card must stay above the appearance, language and editor sections.
-    final sync = tester.getTopLeft(find.text('Remote storage')).dy;
-    final appearance = tester.getTopLeft(find.text('Theme')).dy;
-    final language = tester.getTopLeft(find.text('Language')).dy;
+    // The categories are destinations, in the order the settings are opened.
+    // The sync is rarely touched after it is configured, so it comes after the
+    // general options instead of first.
+    final general = tester.getTopLeft(find.text('General')).dy;
+    final sync = tester.getTopLeft(find.text('Sync')).dy;
+    final appearance = tester.getTopLeft(find.text('Appearance')).dy;
+    final editor = tester.getTopLeft(find.text('Editor and notes')).dy;
 
+    expect(general, lessThan(sync));
     expect(sync, lessThan(appearance));
-    expect(appearance, lessThan(language));
+    expect(appearance, lessThan(editor));
+
+    // Each card opens its own page.
+    for (final (title, expected) in [
+      ('General', 'Date format'),
+      ('Sync', 'Remote storage'),
+      ('Appearance', 'Theme'),
+      ('Editor and notes', 'EDITOR'),
+    ]) {
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+      expect(find.text(expected), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    // The destructive actions stay on this page, below every category.
+    await tester.scrollUntilVisible(find.text('DANGER ZONE'), 300);
+    expect(find.text('DANGER ZONE'), findsOneWidget);
   });
 }

@@ -21,7 +21,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get addLink => 'Adicionar Link';
 
   @override
-  String get addImageFromGallery => 'Adicionar imagem da galeria';
+  String get addImageFromGallery => 'Adicionar imagens da galeria';
 
   @override
   String get addLinkLower => 'Adicionar link';
@@ -60,6 +60,59 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings => 'Definições';
 
   @override
+  String get generalTitle => 'Geral';
+
+  @override
+  String get generalTitleSubtitle => 'Idioma, datas e lixeira';
+
+  @override
+  String get syncTitleSubtitle => 'Armazenamento remoto e registo';
+
+  @override
+  String get appearanceTitle => 'Aparência';
+
+  @override
+  String get appearanceTitleSubtitle => 'Tema e transparência do widget';
+
+  @override
+  String get editorTitle => 'Editor e notas';
+
+  @override
+  String get editorTitleSubtitle => 'Editor, imagens e limpeza';
+
+  @override
+  String get dateFormat => 'Formato de data';
+
+  @override
+  String get dateFormatSubtitle =>
+      'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.';
+
+  @override
+  String get timeFormat => 'Formato de hora';
+
+  @override
+  String get timeFormatSubtitle =>
+      'Aplica-se aos cartões das notas, ao editor e ao estado da sincronização.';
+
+  @override
+  String get formatAutomatic => 'Automático';
+
+  @override
+  String get dateDayMonthYear => 'DD/MM/AAAA';
+
+  @override
+  String get dateMonthDayYear => 'MM/DD/AAAA';
+
+  @override
+  String get dateYearMonthDay => 'AAAA-MM-DD';
+
+  @override
+  String get time24h => '24 horas';
+
+  @override
+  String get time12h => '12 horas';
+
+  @override
   String get disableSync => 'Desativar sincronização';
 
   @override
@@ -75,7 +128,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get deleteNote => 'Eliminar nota';
 
   @override
-  String get deletePermanently2 => 'Eliminar permanentemente';
+  String get cannotBeUndone => 'Esta ação não pode ser anulada.';
 
   @override
   String get encryptNotes => 'Encriptar notas';
@@ -163,6 +216,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncUpToDate => 'Tudo em dia.';
+
+  @override
+  String syncCompletedDeleted(String count) {
+    return 'Sincronização concluída: $count nota(s) apagada(s).';
+  }
+
+  @override
+  String syncCompletedMixed(String synced, String deleted) {
+    return 'Sincronização concluída: $synced sincronizada(s), $deleted apagada(s).';
+  }
 
   @override
   String get theme => 'Tema';
@@ -285,13 +348,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get language => 'IDIOMA';
 
   @override
-  String get appearance => 'APARÊNCIA';
-
-  @override
-  String get syncSection => 'SINCRONIZAÇÃO';
-
-  @override
-  String get reportProblem => 'REPORTAR PROBLEMA';
+  String get reportProblem => 'REPORTAR';
 
   @override
   String get about => 'SOBRE';
@@ -340,11 +397,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String get syncPhaseReading => 'A ler as notas';
 
   @override
+  String get syncPhasePublishingDeletions => 'A publicar eliminações';
+
+  @override
   String get syncPhaseUploading => 'A enviar as notas';
+
+  @override
+  String get syncPhaseReceivingImages => 'A receber as imagens';
+
+  @override
+  String get syncPhaseSendingImages => 'A enviar as imagens';
 
   @override
   String syncUndecryptableNotes(int count) {
     return 'Há notas que não foi possível decifrar ($count). Verifica a passphrase nas definições de sincronização.';
+  }
+
+  @override
+  String syncNewerVersionNotes(int count) {
+    return 'Há $count nota(s) criadas por uma versão mais recente do kMemo. Atualiza a aplicação para as sincronizar.';
   }
 
   @override
@@ -360,7 +431,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncLogSubtitle =>
-      'Copia o que o sync decidiu (sem conteúdo das notas).';
+      'Copia o registo da sincronização, sem o conteúdo das notas.';
 
   @override
   String get syncLogEmpty =>
@@ -368,7 +439,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get reportBugSubtitle =>
-      'Reporte um bug, sugira uma funcionalidade, ou deixe um comentário';
+      'Reporte um bug, sugira uma funcionalidade ou deixe um comentário';
 
   @override
   String get sharedNote => 'Nota partilhada';
@@ -377,13 +448,47 @@ class AppLocalizationsPt extends AppLocalizations {
   String get copiedToClipboard => 'Copiado para a área de transferência';
 
   @override
-  String get colorsTab => 'Cores (16)';
+  String get colorsTab => 'Cores';
 
   @override
-  String get imagesTab => 'Imagens (16)';
+  String get imagesTab => 'Imagens';
 
   @override
   String get noteSentToTrash => 'Nota enviada para a lixeira';
+
+  @override
+  String get trashRetention => 'Eliminação automática';
+
+  @override
+  String get trashRetentionSubtitle =>
+      'As notas na lixeira são eliminadas definitivamente depois do tempo escolhido.';
+
+  @override
+  String get trashRetentionNever => 'Nunca';
+
+  @override
+  String get trashRetentionWeek => '7 dias';
+
+  @override
+  String get trashRetentionMonth => '30 dias';
+
+  @override
+  String get trashRetentionQuarter => '90 dias';
+
+  @override
+  String noteSentToTrashAutoDelete(String days) {
+    return 'Nota enviada para a lixeira. É eliminada em $days dias.';
+  }
+
+  @override
+  String notesSentToTrashAutoDelete(String count, String days) {
+    return '$count notas enviadas para a lixeira. São eliminadas em $days dias.';
+  }
+
+  @override
+  String trashAutoDeleteHint(String days) {
+    return 'As notas na lixeira são eliminadas automaticamente após $days dias.';
+  }
 
   @override
   String notesArchivedCount(String count) {
@@ -524,11 +629,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get restore => 'Restaurar';
 
   @override
-  String imageAttachmentsCount(String count) {
-    return 'Anexos de imagem ($count)';
-  }
-
-  @override
   String updatedOn(String date) {
     return 'Atualizado: $date';
   }
@@ -560,6 +660,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get widgetEmptyNote => 'Nota vazia';
 
   @override
+  String get widgetMore => 'Ver mais';
+
+  @override
   String get emptyNoteRejected => 'Nota vazia rejeitada';
 
   @override
@@ -576,14 +679,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get autoWrapLinesSubtitle =>
-      'Quebra linhas longas em títulos e itens de lista.';
+      'Desligada, cada linha fica numa só e desliza na horizontal.';
 
   @override
   String get strikethroughChecked => 'Rasurar texto de itens marcados';
 
   @override
   String get strikethroughCheckedSubtitle =>
-      'Aplica tachado aos itens de lista marcados como concluídos.';
+      'Aplica-se aos itens marcados como concluídos.';
 
   @override
   String get previewLink => 'Pré-visualizar';
@@ -608,9 +711,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get editLink => 'Editar';
-
-  @override
-  String get kdriveNotConfigured => 'kDrive não está configurado';
 
   @override
   String get copiedToKdrive => 'Copiado para o kDrive';
@@ -647,6 +747,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get checkForUpdates => 'Verificar atualizações';
 
   @override
+  String currentVersion(String version) {
+    return 'Versão atual: $version';
+  }
+
+  @override
   String upToDateMessage(String version) {
     return 'Está a usar a versão mais recente ($version).';
   }
@@ -679,7 +784,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get showLinkPreviewsSubtitle =>
-      'Mostra cartões de pré-visualização para links nas notas';
+      'Os cartões só são obtidos quando pedes a pré-visualização de um link.';
 
   @override
   String get enableEncryptionTitle => 'Ativar encriptação';
@@ -786,10 +891,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get webdavFolderLabel => 'Pasta de destino';
 
   @override
+  String get webdavFolderHint =>
+      'Caminho dentro do servidor, escolhido por ti. Exemplo: kmemo/notes.';
+
+  @override
   String get webdavTestConnection => 'Testar ligação';
 
   @override
   String get webdavConnectionOk => 'Ligação estabelecida';
+
+  @override
+  String webdavConnectionTimeout(int seconds) {
+    return 'O servidor não respondeu em $seconds segundos. Confirma o endereço, a porta e se o serviço está acessível.';
+  }
 
   @override
   String webdavConnectionFailed(String error) {
@@ -804,7 +918,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get webdavMissingFields =>
-      'Preencha o URL, o utilizador e a palavra-passe.';
+      'Preenche a URL, o utilizador, a palavra-passe e a pasta de destino.';
 
   @override
   String get save => 'Guardar';
@@ -857,5 +971,112 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get showLastSyncHintSubtitle =>
-      'Mostra a data e hora da última sincronização quando puxa a lista para baixo.';
+      'Aparece enquanto puxas a lista e desaparece ao largar.';
+
+  @override
+  String get images => 'IMAGENS';
+
+  @override
+  String get imageMaxSize => 'Tamanho máximo das imagens';
+
+  @override
+  String get imageMaxSizeSubtitle =>
+      'As imagens maiores são reduzidas antes de serem anexadas.';
+
+  @override
+  String get imageResizeMode => 'Reduzir imagens grandes';
+
+  @override
+  String get imageResizeModeSubtitle =>
+      'Redimensionar imagens grandes antes de as adicionar às notas, reduzindo o tamanho dos ficheiros armazenados.';
+
+  @override
+  String get imageResizeAsk => 'Perguntar';
+
+  @override
+  String get imageResizeAlways => 'Reduzir';
+
+  @override
+  String get imageResizeNever => 'Nunca';
+
+  @override
+  String get imageOrphanRetention => 'Apagar imagens não usadas';
+
+  @override
+  String get imageOrphanRetentionSubtitle =>
+      'As imagens que nenhuma nota usa são apagadas do servidor depois deste prazo, no fim de uma sincronização completa.';
+
+  @override
+  String get imageOrphanRetentionNever => 'Nunca';
+
+  @override
+  String get imageOrphanRetentionDay => '24 horas';
+
+  @override
+  String get imageOrphanRetentionWeek => '7 dias';
+
+  @override
+  String get imageOrphanRetentionMonth => '30 dias';
+
+  @override
+  String get imageCleanupNow => 'Limpar imagens não usadas agora';
+
+  @override
+  String get imageCleanupNowSubtitle =>
+      'Apaga já as imagens que nenhuma nota usa, sem esperar pelo prazo.';
+
+  @override
+  String get imageCleanupConfirmTitle => 'Limpar imagens não usadas?';
+
+  @override
+  String get imageCleanupConfirmBody =>
+      'As imagens que nenhuma nota usa são apagadas do servidor e do dispositivo. Esta ação não pode ser anulada.';
+
+  @override
+  String imageCleanupDone(int count) {
+    return 'Imagens apagadas: $count.';
+  }
+
+  @override
+  String get imageCleanupNothing => 'Não há imagens para apagar.';
+
+  @override
+  String get imageCleanupBlocked =>
+      'Há notas que este dispositivo não conseguiu ler. Resolve a sincronização antes de apagar imagens.';
+
+  @override
+  String get resizeImageTitle => 'Imagem grande';
+
+  @override
+  String resizeImageBody(String width, String height, String max) {
+    return 'Está prestes a anexar uma imagem grande (${width}x$height pixels). Quer reduzi-la para $max pixels antes de anexar?';
+  }
+
+  @override
+  String get resizeImagesTitle => 'Imagens grandes';
+
+  @override
+  String resizeImagesBody(String count, String max) {
+    return 'Está prestes a anexar $count imagens grandes. Quer reduzi-las todas para $max pixels antes de anexar?';
+  }
+
+  @override
+  String imagesAttachFailed(String count) {
+    return 'Não foi possível anexar $count imagens.';
+  }
+
+  @override
+  String get resizeImageConfirm => 'Reduzir';
+
+  @override
+  String get resizeImageKeep => 'Manter original';
+
+  @override
+  String get imageAttachFailed => 'Não foi possível anexar a imagem.';
+
+  @override
+  String get imageUnsupported => 'Formato de imagem não suportado.';
+
+  @override
+  String get imageTooLarge => 'Imagem demasiado grande.';
 }
