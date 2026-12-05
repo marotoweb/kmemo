@@ -131,7 +131,11 @@ class _FakeRemote extends StorageRepository {
   Completer<void>? uploadGate;
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async {
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     final gate = uploadGate;
     if (gate != null) await gate.future;
     if (failUploadOnce == memo.uuid) {

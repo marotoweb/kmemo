@@ -61,6 +61,35 @@
   "couldNotDecrypt": "Não foi possível desencriptar",
   "ok": "OK",
   "openSource": "Open source",
+  "tags": "Etiquetas",
+  "addTag": "Adicionar etiqueta",
+  "createTag": "Criar",
+  "searchTags": "Pesquisar etiquetas…",
+  "newTag": "Nova etiqueta",
+  "editTag": "Editar etiqueta",
+  "tagName": "Nome",
+  "tagNameHint": "Nome da etiqueta",
+  "tagColor": "Cor",
+  "noColor": "Sem cor",
+  "noTags": "Ainda não há etiquetas.",
+  "deleteTag": "Apagar etiqueta",
+  "tagExists": "Já existe essa etiqueta.",
+  "tagsNoteCount": "{count, plural, =1{1 nota} other{{count} notas}}",
+  "deleteTagMessage": "{count, plural, =0{Esta etiqueta não está em nenhuma nota.} =1{Esta etiqueta será removida de 1 nota.} other{Esta etiqueta será removida de {count} notas.}}",
+  "@tagsNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@deleteTagMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "licenses": "Licenças",
   "licensesPageTitle": "Licenças de código aberto",
   "searchLicenses": "Pesquisar licenças…",

@@ -24,7 +24,11 @@ class _EncryptedStorage extends KDriveStorage {
   Future<List<RemoteMemoInfo>> listRemoteMemos() async => [];
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async {
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     uploads++;
     return '1';
   }

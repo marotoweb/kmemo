@@ -10,6 +10,7 @@ import '../../database/database.dart';
 import 'encryption_service.dart';
 import '../../models/attachment_paths.dart';
 import 'memo_serialization.dart';
+import 'tag_config.dart';
 import 'remote_http_client.dart';
 import 'secret_store.dart';
 import 'storage_repository.dart';
@@ -799,7 +800,11 @@ class KDriveStorage extends StorageRepository {
   }
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async {
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     if (!isConfigured) {
       debugPrint('[KDriveStorage] uploadMemo(${memo.uuid}): NOT CONFIGURED');
       return null;
@@ -825,7 +830,7 @@ class KDriveStorage extends StorageRepository {
         debugPrint(
           '[KDriveStorage] uploadMemo(${memo.uuid}): attempt $attempt/$maxRetries',
         );
-        return await _uploadMemoInternal(memo, blocks);
+        return await _uploadMemoInternal(memo, blocks, tags: tags);
       } catch (e) {
         debugPrint(
           '[KDriveStorage] uploadMemo(${memo.uuid}): attempt $attempt failed: $e',
@@ -850,7 +855,11 @@ class KDriveStorage extends StorageRepository {
     return null;
   }
 
-  Future<String?> _uploadMemoInternal(Memo memo, List<Block> blocks) async {
+  Future<String?> _uploadMemoInternal(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     debugPrint(
       '[KDriveStorage] uploadMemo(${memo.uuid}): starting upload to $_remoteFolder (remoteFileId=${memo.remoteFileId})',
     );
@@ -867,6 +876,7 @@ class KDriveStorage extends StorageRepository {
     final bytes = encodeRemoteMemo(
       memo,
       blocks,
+      tags: tags,
       encryptionRequired: _encryptionEnabled,
     );
 
@@ -1307,6 +1317,31 @@ class KDriveStorage extends StorageRepository {
     }
     return null;
   }
+
+  @override
+  Future<RemoteConfigInfo?> getRemoteConfig() async {
+    if (!isConfigured) return null;
+    final folderId = _folderId ?? _rootFolderId;
+    final files = await _listFolderContentsV3(folderId);
+    for (final file in files) {
+      final name = file['name'] as String? ?? '';
+      if (name != kTagConfigFileName) continue;
+      final id = file['id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      final seconds = _fileRevisionSeconds(file);
+      return RemoteConfigInfo(
+        remoteFileId: id,
+        updatedAt: seconds == null
+            ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+            : DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
+      );
+    }
+    return null;
+  }
+
+  @override
+  Future<List<int>?> downloadConfig(RemoteConfigInfo info) =>
+      _downloadFileBytes(info.remoteFileId);
 
   @override
   Future<RemoteMemo?> downloadMemo(String remoteFileId) async {

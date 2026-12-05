@@ -305,6 +305,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                     },
                     child: MemoCard(
                       memo: memo,
+                      tags: context.read<MemoProvider>().tagsFor(memo.uuid),
                       isSelected: isSelected,
                       onLongPress: () => _toggleSelection(memo.uuid),
                       onTap: () {

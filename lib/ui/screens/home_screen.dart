@@ -33,6 +33,7 @@ import 'memo_detail_screen.dart';
 import 'archive_screen.dart';
 import 'trash_screen.dart';
 import 'settings_screen.dart';
+import 'tags_screen.dart';
 import 'sync_settings_screen.dart';
 import '../sync_date_format.dart';
 import '../cloud_export.dart';
@@ -1725,6 +1726,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       },
       child: MemoCard(
         memo: memo,
+        tags: context.read<MemoProvider>().tagsFor(memo.uuid),
         isSelected: isSelected,
         searchQuery: _isSearching ? _searchQuery : '',
         // In the reorder view, long-press + drag reorders and a
@@ -2049,6 +2051,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => ArchiveScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.sell_outlined),
+                title: Text(AppLocalizations.of(context)!.tags),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const TagsScreen()),
                   );
                 },
               ),

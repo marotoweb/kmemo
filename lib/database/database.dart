@@ -197,7 +197,58 @@ class AttachmentSync extends Table {
   Set<Column> get primaryKey => {attachmentId};
 }
 
-@DriftDatabase(tables: [Memos, Blocks, SyncTombstones, AttachmentSync])
+/// One label the user can attach to several notes.
+///
+/// [id] is a uuid generated when the tag is created and never changes. The
+/// notes carry that id, not the name, so renaming or recolouring a tag does
+/// not touch a note. [key] is the normalised name (lower case, accents
+/// removed) and is unique: two tags with the same name cannot coexist locally.
+/// A deleted tag keeps its row, with [deletedAt], as a tombstone for the
+/// shared config.
+class Tags extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get key => text().unique()();
+  IntColumn get color => integer().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get changedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// The labels of a note, one row per pair.
+///
+/// Both foreign keys cascade, but the database connection does not enable
+/// foreign keys, so the delete paths remove the links explicitly.
+class MemoTags extends Table {
+  TextColumn get memoUuid => text().references(
+    Memos,
+    #uuid,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get tagId => text().references(
+    Tags,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
+  @override
+  Set<Column> get primaryKey => {memoUuid, tagId};
+}
+
+/// A tag and how many notes carry it, for the management screen.
+class TagWithCount {
+  final Tag tag;
+  final int count;
+
+  const TagWithCount(this.tag, this.count);
+}
+
+@DriftDatabase(
+  tables: [Memos, Blocks, SyncTombstones, AttachmentSync, Tags, MemoTags],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -212,8 +263,10 @@ class AppDatabase extends _$AppDatabase {
   // payload schema and the unknown parts of the remote payload, so a note
   // written by a newer kMemo keeps what this build cannot read; v10 adds the
   // removed link previews, which now travel with the note; v11 adds the moment
-  // a note entered the trash, which drives the automatic cleanup.
-  int get schemaVersion => 11;
+  // a note entered the trash, which drives the automatic cleanup; v12 adds
+  // tags and the links between tags and notes; v13 makes the tag colour
+  // optional, so a tag can exist without one.
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -260,6 +313,14 @@ class AppDatabase extends _$AppDatabase {
           [seconds],
         );
       }
+      if (from < 12) {
+        await m.createTable(tags);
+        await m.createTable(memoTags);
+      }
+      if (from < 13) {
+        // The colour column goes from NOT NULL to nullable.
+        await m.alterTable(TableMigration(tags));
+      }
       if (from < 6) {
         await m.addColumn(memos, memos.remoteUpdatedAt);
         await m.addColumn(memos, memos.remoteRevision);
@@ -274,6 +335,232 @@ class AppDatabase extends _$AppDatabase {
       }
     },
   );
+
+  // -------------------------------------------------------------------------
+  // Tags
+  // -------------------------------------------------------------------------
+
+  /// Every visible tag with the number of notes that carry it, by name.
+  Future<List<TagWithCount>> getAllTagsWithCounts() async {
+    // Count in Dart: the link table is small, and a grouped outer join on
+    // `selectOnly` returned no rows on the device.
+    final links = await select(memoTags).get();
+    final counts = <String, int>{};
+    for (final link in links) {
+      counts[link.tagId] = (counts[link.tagId] ?? 0) + 1;
+    }
+    final visible = (await allTags())
+        .where((tag) => tag.deletedAt == null)
+        .toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+    return [
+      for (final tag in visible) TagWithCount(tag, counts[tag.id] ?? 0),
+    ];
+  }
+
+  /// Every tag, including the deleted ones, for the shared config.
+  Future<List<Tag>> allTags() => select(tags).get();
+
+  /// The tag whose normalised key is [key], deleted or not.
+  Future<Tag?> tagByKey(String key) =>
+      (select(tags)..where((t) => t.key.equals(key))).getSingleOrNull();
+
+  Future<Tag?> tagById(String id) =>
+      (select(tags)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<void> insertTag({
+    required String id,
+    required String name,
+    required String key,
+    required DateTime createdAt,
+    required DateTime changedAt,
+    int? color,
+    DateTime? deletedAt,
+  }) {
+    return into(tags).insert(
+      TagsCompanion.insert(
+        id: id,
+        name: name,
+        key: key,
+        createdAt: createdAt,
+        changedAt: changedAt,
+        color: Value(color),
+        deletedAt: Value(deletedAt),
+      ),
+    );
+  }
+
+  Future<void> updateTag(
+    String id, {
+    String? name,
+    String? key,
+    int? color,
+    bool clearColor = false,
+    DateTime? changedAt,
+    DateTime? deletedAt,
+  }) {
+    return (update(tags)..where((t) => t.id.equals(id))).write(
+      TagsCompanion(
+        name: name == null ? const Value.absent() : Value(name),
+        key: key == null ? const Value.absent() : Value(key),
+        color: clearColor
+            ? const Value(null)
+            : (color == null ? const Value.absent() : Value(color)),
+        changedAt: changedAt == null ? const Value.absent() : Value(changedAt),
+        deletedAt: deletedAt == null
+            ? const Value.absent()
+            : Value(deletedAt),
+      ),
+    );
+  }
+
+  /// Brings a deleted tag back, for a create with a name that still has a
+  /// tombstone. The caller supplies the new colour and the new timestamp.
+  Future<void> reviveTag(
+    String id, {
+    required String name,
+    required String key,
+    required DateTime changedAt,
+    int? color,
+    bool clearColor = false,
+  }) {
+    return (update(tags)..where((t) => t.id.equals(id))).write(
+      TagsCompanion(
+        name: Value(name),
+        key: Value(key),
+        changedAt: Value(changedAt),
+        deletedAt: const Value(null),
+        color: clearColor
+            ? const Value(null)
+            : (color == null ? const Value.absent() : Value(color)),
+      ),
+    );
+  }
+
+  /// Deletes a tag row and its links for good, used when a duplicate is
+  /// replaced by the canonical tag from the shared config.
+  Future<void> hardDeleteTag(String id) async {
+    await transaction(() async {
+      await (delete(memoTags)..where((t) => t.tagId.equals(id))).go();
+      await (delete(tags)..where((t) => t.id.equals(id))).go();
+    });
+  }
+
+  /// Marks a tag as deleted without dropping its row: the shared config needs
+  /// the tombstone so an offline note cannot bring it back.
+  Future<void> markTagDeleted(String id, DateTime deletedAt) async {
+    await (delete(memoTags)..where((t) => t.tagId.equals(id))).go();
+    await updateTag(id, deletedAt: deletedAt, changedAt: deletedAt);
+  }
+
+  /// The tags of one note, sorted by name. Deleted tags are hidden.
+  Future<List<Tag>> tagsForMemo(String uuid) async {
+    final query = select(tags).join([
+      innerJoin(memoTags, memoTags.tagId.equalsExp(tags.id)),
+    ])..where(memoTags.memoUuid.equals(uuid) & tags.deletedAt.isNull());
+    query.orderBy([OrderingTerm.asc(tags.name)]);
+    return (await query.get()).map((row) => row.readTable(tags)).toList();
+  }
+
+  /// The tags of every note, keyed by note uuid, for the home list.
+  Future<Map<String, List<Tag>>> tagsByMemo() async {
+    final query = select(memoTags).join([
+      innerJoin(tags, tags.id.equalsExp(memoTags.tagId)),
+    ])..where(tags.deletedAt.isNull());
+    query.orderBy([OrderingTerm.asc(tags.name)]);
+    final result = <String, List<Tag>>{};
+    for (final row in await query.get()) {
+      final link = row.readTable(memoTags);
+      result.putIfAbsent(link.memoUuid, () => []).add(row.readTable(tags));
+    }
+    return result;
+  }
+
+  Future<void> setMemoTags(String uuid, Iterable<String> tagIds) async {
+    final ids = tagIds.toSet();
+    await transaction(() async {
+      await (delete(memoTags)..where((t) => t.memoUuid.equals(uuid))).go();
+      if (ids.isEmpty) return;
+      await batch(
+        (b) => b.insertAll(
+          memoTags,
+          [
+            for (final id in ids)
+              MemoTagsCompanion.insert(memoUuid: uuid, tagId: id),
+          ],
+          mode: InsertMode.insertOrIgnore,
+        ),
+      );
+    });
+  }
+
+  /// The notes that carry a tag, for the adoption and merge touches.
+  Future<List<String>> memoUuidsWithTag(String tagId) async {
+    final query = select(memoTags)..where((t) => t.tagId.equals(tagId));
+    return (await query.get()).map((row) => row.memoUuid).toList();
+  }
+
+  /// The notes that carry every tag in [tagIds] (AND), for the home filter.
+  Future<Set<String>> memoUuidsWithAllTags(List<String> tagIds) async {
+    if (tagIds.isEmpty) return {};
+    final query = select(memoTags)..where((t) => t.tagId.isIn(tagIds));
+    final byMemo = <String, Set<String>>{};
+    for (final row in await query.get()) {
+      byMemo.putIfAbsent(row.memoUuid, () => {}).add(row.tagId);
+    }
+    return {
+      for (final entry in byMemo.entries)
+        if (entry.value.containsAll(tagIds)) entry.key,
+    };
+  }
+
+  /// Copies the tag links of [fromUuid] to [toUuid], for a duplicate or a
+  /// conflict copy. Links that already exist are left alone.
+  Future<void> copyTags(String fromUuid, String toUuid) async {
+    final links = await (select(
+      memoTags,
+    )..where((t) => t.memoUuid.equals(fromUuid))).get();
+    if (links.isEmpty) return;
+    await batch(
+      (b) => b.insertAll(
+        memoTags,
+        [
+          for (final link in links)
+            MemoTagsCompanion.insert(memoUuid: toUuid, tagId: link.tagId),
+        ],
+        mode: InsertMode.insertOrIgnore,
+      ),
+    );
+  }
+
+  /// Moves every link of [fromId] to [toId], for an adopted duplicate. Returns
+  /// the notes that changed, so the caller can mark them for sync.
+  Future<List<String>> remapTagLinks(String fromId, String toId) async {
+    final uuids = await memoUuidsWithTag(fromId);
+    if (uuids.isEmpty) return const [];
+    await batch(
+      (b) => b.insertAll(
+        memoTags,
+        [
+          for (final uuid in uuids)
+            MemoTagsCompanion.insert(memoUuid: uuid, tagId: toId),
+        ],
+        mode: InsertMode.insertOrIgnore,
+      ),
+    );
+    await (delete(memoTags)..where((t) => t.tagId.equals(fromId))).go();
+    return uuids;
+  }
+
+  /// Marks every note that carries [tagId] as changed. Used when the note
+  /// payload changes because a tag id was adopted or merged, never for a
+  /// rename or a colour change.
+  Future<void> touchMemosWithTag(String tagId) async {
+    final uuids = await memoUuidsWithTag(tagId);
+    for (final uuid in uuids) {
+      await updateMemoState(uuid, const MemosCompanion());
+    }
+  }
 
   // Listing with descending order
   Stream<List<Memo>> watchAllMemos() {
@@ -442,6 +729,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteMemoCascading(String memoUuid) async {
     await transaction(() async {
+      await (delete(memoTags)..where((t) => t.memoUuid.equals(memoUuid))).go();
       await (delete(blocks)..where((t) => t.memoUuid.equals(memoUuid))).go();
       await (delete(memos)..where((t) => t.uuid.equals(memoUuid))).go();
     });
@@ -457,6 +745,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> wipeNotes() async {
     await transaction(() async {
       await delete(attachmentSync).go();
+      await delete(memoTags).go();
       await delete(blocks).go();
       await delete(memos).go();
     });
@@ -471,6 +760,8 @@ class AppDatabase extends _$AppDatabase {
     await transaction(() async {
       await delete(attachmentSync).go();
       await delete(syncTombstones).go();
+      await delete(memoTags).go();
+      await delete(tags).go();
       await delete(blocks).go();
       await delete(memos).go();
     });

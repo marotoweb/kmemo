@@ -472,6 +472,96 @@ abstract class AppLocalizations {
   /// **'Open source'**
   String get openSource;
 
+  /// No description provided for @tags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etiquetas'**
+  String get tags;
+
+  /// No description provided for @addTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar etiqueta'**
+  String get addTag;
+
+  /// No description provided for @createTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get createTag;
+
+  /// No description provided for @searchTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisar etiquetas…'**
+  String get searchTags;
+
+  /// No description provided for @newTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova etiqueta'**
+  String get newTag;
+
+  /// No description provided for @editTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar etiqueta'**
+  String get editTag;
+
+  /// No description provided for @tagName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get tagName;
+
+  /// No description provided for @tagNameHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome da etiqueta'**
+  String get tagNameHint;
+
+  /// No description provided for @tagColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor'**
+  String get tagColor;
+
+  /// No description provided for @noColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem cor'**
+  String get noColor;
+
+  /// No description provided for @noTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não há etiquetas.'**
+  String get noTags;
+
+  /// No description provided for @deleteTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar etiqueta'**
+  String get deleteTag;
+
+  /// No description provided for @tagExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe essa etiqueta.'**
+  String get tagExists;
+
+  /// No description provided for @tagsNoteCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 nota} other{{count} notas}}'**
+  String tagsNoteCount(int count);
+
+  /// No description provided for @deleteTagMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Esta etiqueta não está em nenhuma nota.} =1{Esta etiqueta será removida de 1 nota.} other{Esta etiqueta será removida de {count} notas.}}'**
+  String deleteTagMessage(int count);
+
   /// No description provided for @licenses.
   ///
   /// In pt, this message translates to:

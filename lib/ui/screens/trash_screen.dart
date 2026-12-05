@@ -229,6 +229,7 @@ class _TrashScreenState extends State<TrashScreen> {
                           },
                           child: MemoCard(
                             memo: memo,
+                            tags: context.read<MemoProvider>().tagsFor(memo.uuid),
                             isSelected: isSelected,
                             onLongPress: () => _toggleSelection(memo.uuid),
                             onTap: () {

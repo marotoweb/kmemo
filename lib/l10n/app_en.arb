@@ -61,6 +61,35 @@
   "couldNotDecrypt": "Could not decrypt",
   "ok": "OK",
   "openSource": "Open source",
+  "tags": "Tags",
+  "addTag": "Add tag",
+  "createTag": "Create",
+  "searchTags": "Search tags…",
+  "newTag": "New tag",
+  "editTag": "Edit tag",
+  "tagName": "Name",
+  "tagNameHint": "Tag name",
+  "tagColor": "Colour",
+  "noColor": "No colour",
+  "noTags": "No tags yet.",
+  "deleteTag": "Delete tag",
+  "tagExists": "That tag already exists.",
+  "tagsNoteCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "deleteTagMessage": "{count, plural, =0{This tag is not on any note.} =1{This tag will be removed from 1 note.} other{This tag will be removed from {count} notes.}}",
+  "@tagsNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@deleteTagMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "licenses": "Licenses",
   "licensesPageTitle": "Open source licenses",
   "searchLicenses": "Search licenses…",

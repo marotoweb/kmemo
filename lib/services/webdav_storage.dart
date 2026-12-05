@@ -13,6 +13,7 @@ import '../database/database.dart';
 import '../models/attachment_paths.dart';
 import 'encryption_service.dart';
 import 'memo_serialization.dart';
+import 'tag_config.dart';
 import 'remote_http_client.dart';
 import 'secret_store.dart';
 import 'storage_repository.dart';
@@ -432,7 +433,11 @@ class WebDAVStorage extends StorageRepository {
   }
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async {
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     if (!isConfigured) {
       debugPrint('[WebDAVStorage] uploadMemo(${memo.uuid}): NOT CONFIGURED');
       return null;
@@ -445,6 +450,7 @@ class WebDAVStorage extends StorageRepository {
     final bytes = encodeRemoteMemo(
       memo,
       blocks,
+      tags: tags,
       encryptionRequired: _encryptionEnabled,
     );
     final name = remoteNoteName(memo.uuid);
@@ -675,6 +681,64 @@ class WebDAVStorage extends StorageRepository {
     final segments = path.split('/').where((s) => s.isNotEmpty).toList();
     if (segments.isEmpty) return null;
     return segments.last;
+  }
+
+  @override
+  Future<RemoteConfigInfo?> getRemoteConfig() async {
+    if (!isConfigured) return null;
+    final response = await _davRequest(
+      'PROPFIND',
+      Uri.parse('$_baseWithSlash$_folderPath/'),
+      headers: {..._authHeaders(), 'Depth': '1'},
+    );
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 207 && response.statusCode != 200) {
+      throw RemoteHttpException(response.statusCode, response.body);
+    }
+    final document = XmlDocument.parse(response.body);
+    for (final element in document.findAllElements(
+      'response',
+      namespace: '*',
+    )) {
+      if (element.findAllElements('collection', namespace: '*').isNotEmpty) {
+        continue;
+      }
+      final hrefs = element.findAllElements('href', namespace: '*');
+      if (hrefs.isEmpty) continue;
+      final name = _fileNameFromHref(hrefs.first.innerText.trim());
+      if (name == null || name != kTagConfigFileName) continue;
+      final modifiedElements = element.findAllElements(
+        'getlastmodified',
+        namespace: '*',
+      );
+      final modified = modifiedElements.isEmpty
+          ? ''
+          : modifiedElements.first.innerText.trim();
+      DateTime updatedAt = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+      if (modified.isNotEmpty) {
+        try {
+          updatedAt = HttpDate.parse(modified).toUtc();
+        } catch (_) {}
+      }
+      return RemoteConfigInfo(
+        remoteFileId: _folderPath.isEmpty ? name : '$_folderPath/$name',
+        updatedAt: updatedAt,
+      );
+    }
+    return null;
+  }
+
+  @override
+  Future<List<int>?> downloadConfig(RemoteConfigInfo info) async {
+    final response = await _client.get(
+      _remoteUri(info.remoteFileId),
+      headers: _authHeaders(),
+    );
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) {
+      throw RemoteHttpException(response.statusCode, response.body);
+    }
+    return response.bodyBytes;
   }
 
   @override

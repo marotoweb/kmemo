@@ -35,7 +35,11 @@ class _CountingStorage extends StorageRepository {
   Future<void> clearConfiguration() async {}
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async => null;
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async => null;
 
   @override
   Future<String?> uploadFile({

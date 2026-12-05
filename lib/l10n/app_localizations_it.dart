@@ -195,6 +195,68 @@ class AppLocalizationsIt extends AppLocalizations {
   String get openSource => 'Open source';
 
   @override
+  String get tags => 'Tag';
+
+  @override
+  String get addTag => 'Aggiungi tag';
+
+  @override
+  String get createTag => 'Crea';
+
+  @override
+  String get searchTags => 'Cerca tag…';
+
+  @override
+  String get newTag => 'Nuovo tag';
+
+  @override
+  String get editTag => 'Modifica tag';
+
+  @override
+  String get tagName => 'Nome';
+
+  @override
+  String get tagNameHint => 'Nome del tag';
+
+  @override
+  String get tagColor => 'Colore';
+
+  @override
+  String get noColor => 'Senza colore';
+
+  @override
+  String get noTags => 'Ancora nessun tag.';
+
+  @override
+  String get deleteTag => 'Elimina tag';
+
+  @override
+  String get tagExists => 'Questo tag esiste già.';
+
+  @override
+  String tagsNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count note',
+      one: '1 nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteTagMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Questo tag verrà rimosso da $count note.',
+      one: 'Questo tag verrà rimosso da 1 nota.',
+      zero: 'Questo tag non è su nessuna nota.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get licenses => 'Licenze';
 
   @override

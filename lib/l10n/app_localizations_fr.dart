@@ -195,6 +195,68 @@ class AppLocalizationsFr extends AppLocalizations {
   String get openSource => 'Open source';
 
   @override
+  String get tags => 'Étiquettes';
+
+  @override
+  String get addTag => 'Ajouter une étiquette';
+
+  @override
+  String get createTag => 'Créer';
+
+  @override
+  String get searchTags => 'Rechercher des étiquettes…';
+
+  @override
+  String get newTag => 'Nouvelle étiquette';
+
+  @override
+  String get editTag => 'Modifier l’étiquette';
+
+  @override
+  String get tagName => 'Nom';
+
+  @override
+  String get tagNameHint => 'Nom de l’étiquette';
+
+  @override
+  String get tagColor => 'Couleur';
+
+  @override
+  String get noColor => 'Sans couleur';
+
+  @override
+  String get noTags => 'Aucune étiquette pour l’instant.';
+
+  @override
+  String get deleteTag => 'Supprimer l’étiquette';
+
+  @override
+  String get tagExists => 'Cette étiquette existe déjà.';
+
+  @override
+  String tagsNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteTagMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cette étiquette sera retirée de $count notes.',
+      one: 'Cette étiquette sera retirée de 1 note.',
+      zero: 'Cette étiquette n’est sur aucune note.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get licenses => 'Licences';
 
   @override

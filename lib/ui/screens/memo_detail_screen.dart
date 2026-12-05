@@ -15,6 +15,8 @@ import '../../database/database.dart';
 import '../../models/background_images.dart';
 import '../../models/date_time_format.dart';
 import '../../models/note_palette.dart';
+import '../../models/tag_palette.dart';
+import '../../models/tags.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/image_attachment_service.dart';
@@ -180,6 +182,9 @@ class MemoDetailScreen extends StatefulWidget {
 class _MemoDetailScreenState extends State<MemoDetailScreen> {
   late Memo _currentMemo;
   late TextEditingController _titleController;
+
+  /// The tags of this note, refreshed after the picker changes them.
+  List<Tag> _tags = [];
   bool _isChecklistMode = false;
   bool _isLoading = true;
   bool _isRestoring = false;
@@ -416,6 +421,7 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     // ignore: use_build_context_synchronously
     final provider = context.read<MemoProvider>();
     final blocks = await provider.loadBlocks(_currentMemo.uuid);
+    final tags = await provider.loadTagsFor(_currentMemo.uuid);
     // The attachment paths are relative; resolve them before the first frame.
     // Tests, and any platform without a path provider, still show the legacy
     // absolute paths.
@@ -426,6 +432,7 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     }
 
     setState(() {
+      _tags = tags;
       try {
         _imageAttachments = List<String>.from(
           jsonDecode(_currentMemo.imageAttachments),
@@ -1680,6 +1687,171 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     }
   }
 
+  Future<void> _reloadTags() async {
+    final tags = await context.read<MemoProvider>().loadTagsFor(
+      _currentMemo.uuid,
+    );
+    if (mounted) setState(() => _tags = tags);
+  }
+
+  Future<void> _openTagPicker() async {
+    final l10n = AppLocalizations.of(context)!;
+    final provider = context.read<MemoProvider>();
+    final all = await provider.allTagsWithCounts();
+    if (!mounted) return;
+    final selected = {for (final t in _tags) t.id};
+    final search = TextEditingController();
+    var query = '';
+
+    final result = await showDialog<Set<String>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final trimmed = query.trim();
+          final normalized = tagKey(trimmed);
+          final exact =
+              trimmed.isNotEmpty &&
+              all.any((entry) => entry.tag.key == normalized);
+          final entries = all
+              .where(
+                (entry) =>
+                    trimmed.isEmpty ||
+                    entry.tag.name.toLowerCase().contains(
+                      trimmed.toLowerCase(),
+                    ),
+              )
+              .toList();
+          return AlertDialog(
+            title: Text(l10n.tags),
+            content: SizedBox(
+              width: double.maxFinite,
+              height: 380,
+              child: Column(
+                children: [
+                  TextField(
+                    controller: search,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: l10n.searchTags,
+                      prefixIcon: const Icon(Icons.search),
+                    ),
+                    onChanged: (value) => setDialogState(() => query = value),
+                  ),
+                  if (trimmed.isNotEmpty && !exact)
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.add),
+                      title: Text('${l10n.createTag} "$trimmed"'),
+                      onTap: () async {
+                        final tag = await provider.createTag(trimmed);
+                        if (!context.mounted) return;
+                        setDialogState(() {
+                          selected.add(tag.id);
+                          all.add(TagWithCount(tag, 0));
+                          query = '';
+                          search.clear();
+                        });
+                      },
+                    ),
+                  Expanded(
+                    child: entries.isEmpty
+                        ? Center(child: Text(l10n.noTags))
+                        : ListView(
+                            children: [
+                              for (final entry in entries)
+                                CheckboxListTile(
+                                  value: selected.contains(entry.tag.id),
+                                  title: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.sell,
+                                        size: 16,
+                                        color:
+                                            tagColorAt(entry.tag.color) ??
+                                            Colors.grey,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: Text(entry.tag.name)),
+                                    ],
+                                  ),
+                                  subtitle: Text(
+                                    l10n.tagsNoteCount(entry.count),
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  dense: true,
+                                  onChanged: (value) => setDialogState(() {
+                                    if (value == true) {
+                                      selected.add(entry.tag.id);
+                                    } else {
+                                      selected.remove(entry.tag.id);
+                                    }
+                                  }),
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, selected),
+                child: Text(l10n.save),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    search.dispose();
+    if (result == null) return;
+    await provider.setMemoTags(_currentMemo.uuid, result);
+    await _reloadTags();
+  }
+
+  Widget _buildTagChip(Tag tag) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final fallback = isDarkMode ? Colors.white54 : Colors.black45;
+    final base = tagColorAt(tag.color);
+    final color = base ?? fallback;
+    // A translucent fill instead of an opaque surface: the chip sits over the
+    // note colour or its background image and must let it show through.
+    final fill = base != null
+        ? base.withValues(alpha: 0.14)
+        : (isDarkMode
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.04));
+    return InputChip(
+      label: Text(tag.name),
+      avatar: Icon(Icons.sell, size: 16, color: color),
+      onPressed: _readOnly ? null : _openTagPicker,
+      backgroundColor: fill,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      side: BorderSide(color: color.withValues(alpha: 0.55)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+  }
+
+  /// The tags at the end of the note body. Tapping a chip opens the picker.
+  Widget _buildTagChips() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [for (final tag in _tags) _buildTagChip(tag)],
+      ),
+    );
+  }
+
   @override
   // ignore: use_build_context_synchronously
   Widget build(BuildContext context) {
@@ -1977,6 +2149,15 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
               ),
               // ignore: use_build_context_synchronously
               onPressed: () => _showStyleMenu(context),
+            ),
+          if (!_readOnly)
+            IconButton(
+              tooltip: AppLocalizations.of(context)!.tags,
+              icon: Icon(
+                Icons.sell_outlined,
+                color: isDarkMode ? Colors.white60 : Colors.black54,
+              ),
+              onPressed: _openTagPicker,
             ),
           // TODO: implement text formatting (bold, italic, etc.)
           // IconButton(
@@ -2486,6 +2667,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
                         _linkPreviewLoading.contains(url),
                       );
                     }),
+                  if (_tags.isNotEmpty) _buildTagChips(),
                 ],
               ),
             ],
@@ -2632,6 +2814,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
       itemCount: _listControllers.length,
+      footer: _tags.isEmpty ? null : _buildTagChips(),
       onReorder: _readOnly ? (_, _) {} : _reorderChecklistItem,
       proxyDecorator: (child, index, animation) {
         return Material(color: Colors.transparent, child: child);
