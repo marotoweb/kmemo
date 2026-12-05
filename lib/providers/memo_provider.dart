@@ -20,7 +20,10 @@ import '../services/sync_debug_log.dart';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'theme_provider.dart'
-    show kImageOrphanRetentionDaysKey, kTrashRetentionDaysKey, kTrashRetentionDefaultDays;
+    show
+        kImageOrphanRetentionDaysKey,
+        kTrashRetentionDaysKey,
+        kTrashRetentionDefaultDays;
 
 class MemoProvider extends ChangeNotifier {
   final AppDatabase _db;
@@ -308,10 +311,7 @@ class MemoProvider extends ChangeNotifier {
           'SELECT 1 FROM memo_tags JOIN tags ON tags.id = memo_tags.tag_id '
           'WHERE memo_tags.memo_uuid = memos.uuid AND tags.deleted_at IS NULL '
           'AND (LOWER(tags.name) LIKE ?1 OR tags.key LIKE ?2)))',
-          variables: [
-            Variable.withString(term),
-            Variable.withString(tagTerm),
-          ],
+          variables: [Variable.withString(term), Variable.withString(tagTerm)],
           readsFrom: {_db.memos, _db.blocks, _db.tags, _db.memoTags},
         )
         .get();
@@ -378,15 +378,13 @@ class MemoProvider extends ChangeNotifier {
   List<Tag> tagsFor(String memoUuid) => _tagsByMemo[memoUuid] ?? const [];
 
   /// Reads the tags of one note from the database, for the editor.
-  Future<List<Tag>> loadTagsFor(String memoUuid) =>
-      _db.tagsForMemo(memoUuid);
+  Future<List<Tag>> loadTagsFor(String memoUuid) => _db.tagsForMemo(memoUuid);
 
   // -------------------------------------------------------------------------
   // Tags
   // -------------------------------------------------------------------------
 
-  Future<List<TagWithCount>> allTagsWithCounts() =>
-      _db.getAllTagsWithCounts();
+  Future<List<TagWithCount>> allTagsWithCounts() => _db.getAllTagsWithCounts();
 
   /// The tag with [name], creating it when the normalised key is new.
   ///
@@ -495,7 +493,10 @@ class MemoProvider extends ChangeNotifier {
   /// existing config merges by id and, for a tag with the same normalised name
   /// but another id, adopts the remote id: the links move and the notes with
   /// those links are marked for sync, because their payload carries the id.
-  Future<void> _syncTagConfig(StorageRepository storage) async {
+  Future<void> _syncTagConfig(
+    StorageRepository storage, {
+    Future<String?> Function(String)? requestPassphrase,
+  }) async {
     if (!storage.isConfigured) return;
     final prefs = await SharedPreferences.getInstance();
     try {
@@ -527,7 +528,32 @@ class MemoProvider extends ChangeNotifier {
       if (!_tagConfigDirty && stored == revision) return;
       final bytes = await storage.downloadConfig(info);
       if (bytes == null) return;
-      final config = decodeTagConfig(bytes);
+      var config = decodeTagConfig(bytes);
+      if (config == null && tagConfigRequiresPassphrase(bytes)) {
+        // The header says the tags are encrypted. Ask for the passphrase now,
+        // before the notes, so a new device does not need a note first.
+        if (requestPassphrase != null &&
+            !EncryptionService.instance.isEnabled) {
+          final pass = await requestPassphrase(kTagConfigFileName);
+          if (pass != null && pass.trim().isNotEmpty) {
+            // Try the passphrase on the config before adopting it for the
+            // backend: a wrong one would be stored and every later upload
+            // would be blocked by the encryption guard.
+            EncryptionService.instance.enable(pass);
+            config = decodeTagConfig(bytes);
+            if (config == null) {
+              EncryptionService.instance.disable();
+              _syncLog('[MemoProvider] tag config passphrase rejected');
+            } else {
+              await _adoptRemoteEncryption(storage, pass);
+            }
+          }
+        }
+        if (config == null) {
+          _syncLog('[MemoProvider] tag config needs the passphrase');
+          return;
+        }
+      }
       if (config == null) {
         _syncLog('[MemoProvider] tag config unreadable');
         return;
@@ -994,7 +1020,7 @@ class MemoProvider extends ChangeNotifier {
 
     // The tag config goes first: a device that has never seen it needs the
     // names and colours before the notes that carry the tag ids.
-    await _syncTagConfig(storage);
+    await _syncTagConfig(storage, requestPassphrase: requestPassphrase);
 
     // Reload memo list from DB to ensure we have the latest data
     // (including notes marked as not synced via UPDATE)
@@ -2319,12 +2345,13 @@ class MemoProvider extends ChangeNotifier {
     if (days <= 0) return 0;
 
     final cutoff = DateTime.now().toUtc().subtract(Duration(days: days));
-    final expired = await (_db.select(_db.memos)..where(
-          (t) =>
-              t.isDeleted.equals(true) &
-              t.deletedAt.isSmallerThanValue(cutoff),
-        ))
-        .get();
+    final expired =
+        await (_db.select(_db.memos)..where(
+              (t) =>
+                  t.isDeleted.equals(true) &
+                  t.deletedAt.isSmallerThanValue(cutoff),
+            ))
+            .get();
     if (expired.isEmpty) return 0;
 
     await deleteMultiplePermanent(expired.map((m) => m.uuid).toList());

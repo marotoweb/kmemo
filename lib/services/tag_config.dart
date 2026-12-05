@@ -81,6 +81,18 @@ List<int> encodeTagConfig(
   return utf8.encode(jsonEncode(header));
 }
 
+/// Whether the readable header of [bytes] says the body is encrypted.
+///
+/// Lets the sync ask for the passphrase before trying to decode the file.
+bool tagConfigRequiresPassphrase(List<int> bytes) {
+  try {
+    final header = jsonDecode(utf8.decode(bytes));
+    return header is Map && header['e2ee'] == true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Reads a config file, or returns null when it cannot be read (corrupted,
 /// wrong passphrase or a newer schema this build does not understand).
 TagConfig? decodeTagConfig(List<int> bytes) {

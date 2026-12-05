@@ -748,6 +748,18 @@ abstract class AppLocalizations {
   /// **'Esta nota está encriptada na nuvem. Insira a passphrase usada para a encriptar.'**
   String get thisNoteIsEncryptedInCloud;
 
+  /// No description provided for @thisTagConfigIsEncryptedInCloud.
+  ///
+  /// In pt, this message translates to:
+  /// **'A configuração partilhada das etiquetas está encriptada na nuvem. Insira a passphrase usada para a encriptar.'**
+  String get thisTagConfigIsEncryptedInCloud;
+
+  /// No description provided for @tagConfigEncryptedInCloud.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configuração encriptada na nuvem'**
+  String get tagConfigEncryptedInCloud;
+
   /// No description provided for @afterTwoAttempts.
   ///
   /// In pt, this message translates to:

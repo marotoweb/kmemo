@@ -114,6 +114,8 @@
   "passphrase": "Passphrase",
   "title": "Titre",
   "thisNoteIsEncryptedInCloud": "Cette note est chiffrée dans le cloud. Entrez la passphrase utilisée.",
+  "thisTagConfigIsEncryptedInCloud": "La configuration partagée des étiquettes est chiffrée dans le cloud. Entrez la passphrase utilisée.",
+  "tagConfigEncryptedInCloud": "Configuration chiffrée dans le cloud",
   "afterTwoAttempts": "Après deux tentatives, la note n'a pas pu être déchiffrée. Supprimer la note distante ?",
   "drive": "Drive",
   "destinationFolder": "Dossier de destination",

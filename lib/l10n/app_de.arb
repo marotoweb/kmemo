@@ -114,6 +114,8 @@
   "passphrase": "Passphrase",
   "title": "Titel",
   "thisNoteIsEncryptedInCloud": "Diese Notiz ist in der Cloud verschlüsselt. Geben Sie die verwendete Passphrase ein.",
+  "thisTagConfigIsEncryptedInCloud": "Die gemeinsame Etiketten-Konfiguration ist in der Cloud verschlüsselt. Geben Sie die verwendete Passphrase ein.",
+  "tagConfigEncryptedInCloud": "Konfiguration in der Cloud verschlüsselt",
   "afterTwoAttempts": "Nach zwei Versuchen konnte die Notiz nicht entschlüsselt werden. Remote-Notiz löschen?",
   "drive": "Laufwerk",
   "destinationFolder": "Zielordner",

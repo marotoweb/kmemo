@@ -1,5 +1,7 @@
 // test/tags_test.dart
 
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,6 +73,36 @@ void main() {
     expect(encrypted.tags.first.name, 'Casa');
   });
 
+  test('the readable header tells whether the passphrase is needed', () {
+    final now = DateTime.utc(2026, 12, 5, 10);
+    final tags = [
+      Tag(
+        id: 'tag-1',
+        name: 'Casa',
+        key: 'casa',
+        color: 3,
+        createdAt: now,
+        changedAt: now,
+        deletedAt: null,
+      ),
+    ];
+
+    expect(
+      tagConfigRequiresPassphrase(
+        encodeTagConfig(tags, encryptionRequired: false),
+      ),
+      isFalse,
+    );
+    EncryptionService.instance.enable('segredo123');
+    expect(
+      tagConfigRequiresPassphrase(
+        encodeTagConfig(tags, encryptionRequired: true),
+      ),
+      isTrue,
+    );
+    expect(tagConfigRequiresPassphrase(utf8.encode('not a config')), isFalse);
+  });
+
   test('a remote tag with the same name adopts its uuid', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
@@ -123,10 +155,9 @@ void main() {
     expect(ideas.color, isNull);
 
     await provider.setMemoTags(memo.uuid, [casa.id]);
-    expect(
-      (await provider.loadTagsFor(memo.uuid)).map((t) => t.name),
-      ['Casa'],
-    );
+    expect((await provider.loadTagsFor(memo.uuid)).map((t) => t.name), [
+      'Casa',
+    ]);
     final counts = await provider.allTagsWithCounts();
     expect(counts.firstWhere((entry) => entry.tag.id == casa.id).count, 1);
 

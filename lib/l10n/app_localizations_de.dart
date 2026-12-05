@@ -374,6 +374,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Notiz ist in der Cloud verschlüsselt. Geben Sie die verwendete Passphrase ein.';
 
   @override
+  String get thisTagConfigIsEncryptedInCloud =>
+      'Die gemeinsame Etiketten-Konfiguration ist in der Cloud verschlüsselt. Geben Sie die verwendete Passphrase ein.';
+
+  @override
+  String get tagConfigEncryptedInCloud =>
+      'Konfiguration in der Cloud verschlüsselt';
+
+  @override
   String get afterTwoAttempts =>
       'Nach zwei Versuchen konnte die Notiz nicht entschlüsselt werden. Remote-Notiz löschen?';
 

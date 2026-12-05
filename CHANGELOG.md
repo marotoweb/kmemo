@@ -11,7 +11,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 
 ### ✨ New
 - [All] **Tags on notes:** create a tag with a colour or without one, assign several to a note, and see the first four at the end of the card. The editor has a tag button next to the palette and the chips at the end of the note. The home search finds notes by tag.
-- [All] **Tags sync through a shared config:** the name and colour live in one small file, so renaming or recolouring a tag does not re-upload the notes. A tag created offline adopts the remote one by name on the first sync.
+- [All] **Tags sync through a shared config:** the name and colour live in one small file, so renaming or recolouring a tag does not re-upload the notes. A tag created offline adopts the remote one by name on the first sync, and an encrypted folder asks for the passphrase before the notes arrive.
 
 ## 0.4.0
 

@@ -1266,8 +1266,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Read the remote copies before replacing them: if they are encrypted
         // this asks for the passphrase and adopts it, so the replacement is
         // uploaded encrypted instead of in plain text.
-        requestPassphrase: (_) async =>
-            mounted ? requestSyncPassphrase(context) : Future<String?>.value(),
+        requestPassphrase: (file) async => mounted
+            ? requestSyncPassphrase(context, remoteFileId: file)
+            : Future<String?>.value(),
         confirmDeleteRemote: (_) async =>
             mounted ? confirmDeleteRemoteNote(context) : false,
       );
@@ -1572,8 +1573,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onProgress: showProgress ? _updateSyncProgress : null,
         // An encrypted folder has to be readable from here too: asking for
         // the passphrase is how the app adopts the encryption of the folder.
-        requestPassphrase: (_) async =>
-            mounted ? requestSyncPassphrase(context) : Future<String?>.value(),
+        requestPassphrase: (file) async => mounted
+            ? requestSyncPassphrase(context, remoteFileId: file)
+            : Future<String?>.value(),
         confirmDeleteRemote: (_) async =>
             mounted ? confirmDeleteRemoteNote(context) : false,
       );

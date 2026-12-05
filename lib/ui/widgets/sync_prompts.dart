@@ -2,16 +2,25 @@
 
 import 'package:flutter/material.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
+import 'package:kmemo/services/tag_config.dart';
 
-/// Asks for the passphrase of a note that is encrypted in the cloud.
+/// Asks for the passphrase of a remote file that is encrypted in the cloud.
 ///
 /// Returns the passphrase typed by the user, or null when they choose to
-/// ignore the note. The cycle uses it to read the note and, when it works,
-/// adopts it for the backend, so the replacement is uploaded encrypted.
-Future<String?> requestSyncPassphrase(BuildContext context) {
+/// ignore it. The cycle uses it to read the file and, when it works, adopts it
+/// for the backend, so the replacement is uploaded encrypted.
+///
+/// The shared tag config gets its own wording: the same dialog also serves the
+/// notes, and calling `config.kmcfg` a note is wrong.
+Future<String?> requestSyncPassphrase(
+  BuildContext context, {
+  String? remoteFileId,
+}) {
   return showDialog<String?>(
     context: context,
-    builder: (_) => const _RequestPassphraseDialog(),
+    builder: (_) => _RequestPassphraseDialog(
+      forTagConfig: remoteFileId == kTagConfigFileName,
+    ),
   );
 }
 
@@ -41,7 +50,10 @@ Future<bool> confirmDeleteRemoteNote(BuildContext context) async {
 /// avoiding the "_dependents.isEmpty" assertion that happened when the
 /// controller was disposed right after showDialog returned.
 class _RequestPassphraseDialog extends StatefulWidget {
-  const _RequestPassphraseDialog();
+  const _RequestPassphraseDialog({this.forTagConfig = false});
+
+  /// Whether the file is the shared tag config, not a note.
+  final bool forTagConfig;
 
   @override
   State<_RequestPassphraseDialog> createState() =>
@@ -60,15 +72,22 @@ class _RequestPassphraseDialogState extends State<_RequestPassphraseDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text(AppLocalizations.of(context)!.noteEncryptedInCloud),
+      title: Text(
+        widget.forTagConfig
+            ? l10n.tagConfigEncryptedInCloud
+            : l10n.noteEncryptedInCloud,
+      ),
       content: SizedBox(
         width: MediaQuery.of(context).size.width * 0.90,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              AppLocalizations.of(context)!.thisNoteIsEncryptedInCloud,
+              widget.forTagConfig
+                  ? l10n.thisTagConfigIsEncryptedInCloud
+                  : l10n.thisNoteIsEncryptedInCloud,
               style: TextStyle(fontSize: 13),
             ),
             SizedBox(height: 12),

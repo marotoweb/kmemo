@@ -373,6 +373,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Esta nota está encriptada na nuvem. Insira a passphrase usada para a encriptar.';
 
   @override
+  String get thisTagConfigIsEncryptedInCloud =>
+      'A configuração partilhada das etiquetas está encriptada na nuvem. Insira a passphrase usada para a encriptar.';
+
+  @override
+  String get tagConfigEncryptedInCloud => 'Configuração encriptada na nuvem';
+
+  @override
   String get afterTwoAttempts =>
       'Após duas tentativas, a nota não pôde ser desencriptada. Pretende eliminar a nota remota?';
 

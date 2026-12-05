@@ -373,6 +373,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Questa nota è cifrata nel cloud. Inserisci la passphrase usata.';
 
   @override
+  String get thisTagConfigIsEncryptedInCloud =>
+      'La configurazione condivisa delle etichette è cifrata nel cloud. Inserisci la passphrase usata.';
+
+  @override
+  String get tagConfigEncryptedInCloud => 'Configurazione cifrata nel cloud';
+
+  @override
   String get afterTwoAttempts =>
       'Dopo due tentativi la nota non è stata decifrata. Eliminare la nota remota?';
 

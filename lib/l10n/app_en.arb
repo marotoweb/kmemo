@@ -142,6 +142,8 @@
   "passphrase": "Passphrase",
   "title": "Title",
   "thisNoteIsEncryptedInCloud": "This note is encrypted in the cloud. Enter the passphrase used to encrypt it.",
+  "thisTagConfigIsEncryptedInCloud": "The shared tag config is encrypted in the cloud. Enter the passphrase used to encrypt it.",
+  "tagConfigEncryptedInCloud": "Config encrypted in cloud",
   "afterTwoAttempts": "After two attempts, the note could not be decrypted. Delete the remote note?",
   "drive": "Drive",
   "destinationFolder": "Destination folder",

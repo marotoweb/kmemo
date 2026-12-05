@@ -373,6 +373,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This note is encrypted in the cloud. Enter the passphrase used to encrypt it.';
 
   @override
+  String get thisTagConfigIsEncryptedInCloud =>
+      'The shared tag config is encrypted in the cloud. Enter the passphrase used to encrypt it.';
+
+  @override
+  String get tagConfigEncryptedInCloud => 'Config encrypted in cloud';
+
+  @override
   String get afterTwoAttempts =>
       'After two attempts, the note could not be decrypted. Delete the remote note?';
 
