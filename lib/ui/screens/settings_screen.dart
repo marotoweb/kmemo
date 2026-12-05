@@ -21,6 +21,7 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/simple_markdown.dart';
 import 'appearance_settings_screen.dart';
 import 'general_settings_screen.dart';
+import 'licenses_screen.dart';
 import 'notes_settings_screen.dart';
 import 'sync_section_screen.dart';
 import '../widgets/settings_widgets.dart';
@@ -421,6 +422,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(l10n.openSource),
                   trailing: const Icon(Icons.north_east, size: 18),
                   onTap: () => _launchUrl('https://github.com/marotoweb/kmemo'),
+                ),
+                Divider(
+                  height: 1,
+                  color: isDarkMode
+                      ? Colors.grey.shade800
+                      : Colors.grey.shade300,
+                ),
+                ListTile(
+                  title: Text(l10n.licenses),
+                  trailing: const Icon(Icons.description_outlined, size: 18),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LicensesScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),

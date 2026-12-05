@@ -61,6 +61,26 @@
   "couldNotDecrypt": "Could not decrypt",
   "ok": "OK",
   "openSource": "Open source",
+  "licenses": "Licenses",
+  "licensesPageTitle": "Open source licenses",
+  "searchLicenses": "Search licenses…",
+  "noLicensesFound": "No licenses found.",
+  "licensesCount": "{count, plural, =1{1 library} other{{count} libraries}}",
+  "licenseCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "@licensesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@licenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "encryptionPassphrase": "Encryption passphrase",
   "folderCreatedSuccessfully": "Folder created successfully",
   "removeFromArchive": "Remove from archive",

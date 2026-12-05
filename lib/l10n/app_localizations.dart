@@ -472,6 +472,42 @@ abstract class AppLocalizations {
   /// **'Open source'**
   String get openSource;
 
+  /// No description provided for @licenses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Licenças'**
+  String get licenses;
+
+  /// No description provided for @licensesPageTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Licenças de código aberto'**
+  String get licensesPageTitle;
+
+  /// No description provided for @searchLicenses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisar licenças…'**
+  String get searchLicenses;
+
+  /// No description provided for @noLicensesFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma licença encontrada.'**
+  String get noLicensesFound;
+
+  /// No description provided for @licensesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 biblioteca} other{{count} bibliotecas}}'**
+  String licensesCount(int count);
+
+  /// No description provided for @licenseCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 licença} other{{count} licenças}}'**
+  String licenseCount(int count);
+
   /// No description provided for @encryptionPassphrase.
   ///
   /// In pt, this message translates to:

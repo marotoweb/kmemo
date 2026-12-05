@@ -61,6 +61,26 @@
   "couldNotDecrypt": "Não foi possível desencriptar",
   "ok": "OK",
   "openSource": "Open source",
+  "licenses": "Licenças",
+  "licensesPageTitle": "Licenças de código aberto",
+  "searchLicenses": "Pesquisar licenças…",
+  "noLicensesFound": "Nenhuma licença encontrada.",
+  "licensesCount": "{count, plural, =1{1 biblioteca} other{{count} bibliotecas}}",
+  "licenseCount": "{count, plural, =1{1 licença} other{{count} licenças}}",
+  "@licensesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@licenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "encryptionPassphrase": "Passphrase de encriptação",
   "folderCreatedSuccessfully": "Pasta criada com sucesso",
   "removeFromArchive": "Remover do arquivo",

@@ -195,6 +195,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openSource => 'Open source';
 
   @override
+  String get licenses => 'Licenses';
+
+  @override
+  String get licensesPageTitle => 'Open source licenses';
+
+  @override
+  String get searchLicenses => 'Search licenses…';
+
+  @override
+  String get noLicensesFound => 'No licenses found.';
+
+  @override
+  String licensesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count libraries',
+      one: '1 library',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String licenseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licenses',
+      one: '1 license',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get encryptionPassphrase => 'Encryption passphrase';
 
   @override
