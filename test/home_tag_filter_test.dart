@@ -143,7 +143,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    // A coloured tag tints the filter icon.
+    // The filter icon keeps the normal app bar colour whatever the tag.
     expect(
       tester
           .widget<Icon>(
@@ -153,7 +153,7 @@ void main() {
             ),
           )
           .color,
-      isNotNull,
+      isNull,
     );
 
     // One sheet holds the order and the filter; it stays open while the

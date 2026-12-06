@@ -2025,15 +2025,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     icon: Badge(
                       isLabelVisible: activeTag != null,
                       label: const Text('1'),
-                      child: Icon(
-                        Icons.filter_list,
-                        // A tag without a colour leaves the icon in the same
-                        // colour as the other app bar actions; only a coloured
-                        // tag tints it.
-                        color: activeTag == null
-                            ? null
-                            : tagColorAt(activeTag.color),
-                      ),
+                      // The icon keeps the same colour as the other app bar
+                      // actions whatever the selected tag, so the filter
+                      // badge is what marks the active tag.
+                      child: const Icon(Icons.filter_list),
                     ),
                     onPressed: () {
                       unawaited(
