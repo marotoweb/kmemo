@@ -124,6 +124,20 @@ void main() {
     // The badge is a small circle, not a tall pill inside the ListTile.
     expect(tester.getSize(workBadge).height, 18);
     expect(tester.getSize(workBadge).width, lessThan(24));
+    // The count follows the tag name instead of the far edge, so the row
+    // does not look as wide as the drawer.
+    final workName = find.descendant(
+      of: find.byKey(const ValueKey('drawer_tag_tag-work')),
+      matching: find.text('Work'),
+    );
+    expect(
+      tester.getTopLeft(workBadge).dx - tester.getTopRight(workName).dx,
+      lessThan(20),
+    );
+    expect(
+      tester.getTopRight(workBadge).dx,
+      lessThan(tester.getTopRight(find.byType(Drawer)).dx - 80),
+    );
     // Only the tag icon carries the tag colour; the count stays neutral.
     expect(tester.widget<TagCountBadge>(workBadge).colorIndex, isNull);
     expect(

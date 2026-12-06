@@ -13,7 +13,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **Tags on notes:** create, rename, recolour and delete tags, with or without a colour, from the Tags page. Assign several to a note and see the chips at the end of the note and the card; the search finds notes by tag.
 - [All] **Tags sync through a shared config:** the name and colour live in one small file, encrypted like the notes, so renaming or recolouring a tag does not re-upload the notes. A tag created offline adopts the remote one by name.
 - [All] **Filter the home by tag:** the filter icon opens the sort order and the tag list. The title shows the active tag, counts include active notes only, and a note created while filtering gets the tag. The filter icon and the tag counts keep the same colour whatever the tag.
-- [All] **The drawer on the archive and trash:** the notes, archive and trash pages share the drawer, with the current page highlighted. "Notes" returns to the home, and a tag in the drawer opens the home filtered. The tag list stays expanded after a restart, the count keeps the same neutral colour for every tag, the list scrolls to the last entry above the system navigation bar, and a permanent scrollbar shows that it scrolls.
+- [All] **The drawer on the archive and trash:** the notes, archive and trash pages share the drawer, with the current page highlighted. "Notes" returns to the home, and a tag in the drawer opens the home filtered. The tag list stays expanded after a restart, the count sits next to the tag name in the same neutral colour for every tag, the list scrolls to the last entry above the system navigation bar, and a permanent scrollbar shows that it scrolls.
 
 ## 0.4.0
 

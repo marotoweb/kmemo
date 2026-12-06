@@ -35,8 +35,8 @@ class TagCountBadge extends StatelessWidget {
     return Semantics(
       label: AppLocalizations.of(context)!.tagsNoteCount(count),
       // The intrinsic width keeps the badge at its text width inside a
-      // ListTile trailing; without it the alignment expands the container to
-      // the whole trailing slot.
+      // ListTile trailing or a Row; without it the alignment can expand the
+      // container to the whole slot.
       child: IntrinsicWidth(
         child: Container(
           // A fixed height keeps the badge a small circle instead of a tall

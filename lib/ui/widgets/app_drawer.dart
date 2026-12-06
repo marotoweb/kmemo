@@ -319,24 +319,34 @@ class _AppDrawerState extends State<AppDrawer> {
         size: 18,
         color: tagColor ?? theme.colorScheme.onSurfaceVariant,
       ),
-      title: Text(
-        tag.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-      trailing: count > 0
-          ? TagCountBadge(
+      // The count follows the name instead of sitting at the far edge, so a
+      // tag with notes does not stretch the row across the whole drawer.
+      // The badge keeps the neutral colours of a tag without a colour; the
+      // icon and the selected row carry the tag colour.
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              tag.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+          if (count > 0) ...[
+            const SizedBox(width: 8),
+            TagCountBadge(
               key: ValueKey('drawer_tag_badge_${tag.id}'),
-              // The badge keeps the neutral colours of a tag without a
-              // colour; the icon and the selected row carry the tag colour.
               colorIndex: null,
               count: count,
-            )
-          : null,
+            ),
+          ],
+        ],
+      ),
       tileColor: isActive
           ? (tagColor ?? theme.colorScheme.primary).withValues(alpha: 0.14)
           : null,
