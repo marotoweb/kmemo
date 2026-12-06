@@ -223,17 +223,18 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(milliseconds: 200));
 
-    // The permanent thumb is the hint that the list scrolls.
-    final scrollbar = tester.widget<Scrollbar>(
-      find.descendant(
-        of: find.byType(Drawer),
-        matching: find.byType(Scrollbar),
-      ),
+    final scrollbarFinder = find.descendant(
+      of: find.byType(Drawer),
+      matching: find.byType(Scrollbar),
     );
-    expect(scrollbar.thumbVisibility, isTrue);
-    expect(scrollbar.interactive, isTrue);
+    // The hint appears when the drawer opens...
+    expect(tester.widget<Scrollbar>(scrollbarFinder).thumbVisibility, isTrue);
+    expect(tester.widget<Scrollbar>(scrollbarFinder).interactive, isTrue);
+
+    // ...and fades away when the user does not scroll.
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(tester.widget<Scrollbar>(scrollbarFinder).thumbVisibility, isFalse);
 
     final drawerScrollable = find.descendant(
       of: find.byType(Drawer),
@@ -244,6 +245,25 @@ void main() {
     await tester.drag(drawerScrollable, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(position.pixels, greaterThan(0));
+  });
+
+  testWidgets('the drawer does not flash a scrollbar when the list fits', (
+    WidgetTester tester,
+  ) async {
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final scrollbar = tester.widget<Scrollbar>(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollbar),
+      ),
+    );
+    expect(scrollbar.thumbVisibility, isFalse);
   });
 
   testWidgets('the drawer list leaves room for the navigation bar', (

@@ -45,15 +45,17 @@ class AppDrawer extends StatefulWidget {
   final AppSection currentSection;
 
   @override
-  State<AppDrawer> createState() => _AppDrawerState();
+  State<AppDrawer> createState() => AppDrawerState();
 }
 
-class _AppDrawerState extends State<AppDrawer> {
+class AppDrawerState extends State<AppDrawer> {
   bool _tagsExpanded = false;
   List<TagWithCount>? _drawerTags;
   bool _drawerTagsLoading = false;
   bool _userToggled = false;
   final ScrollController _scrollController = ScrollController();
+  Timer? _scrollHintTimer;
+  bool _showScrollHint = false;
 
   @override
   void initState() {
@@ -63,9 +65,45 @@ class _AppDrawerState extends State<AppDrawer> {
 
   @override
   void dispose() {
+    _scrollHintTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
+
+  /// Flashes the scrollbar for a moment when the drawer opens.
+  ///
+  /// The hint is skipped when the list fits the screen, so an irrelevant bar
+  /// never appears. Once the flash ends the scrollbar keeps the default
+  /// behavior: it shows while the user scrolls and fades when they stop.
+  void flashScrollbar() {
+    _scrollHintTimer?.cancel();
+    _scheduleScrollHint(0);
+  }
+
+  void _scheduleScrollHint(int attempt) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_isDrawerOpen) return;
+      final position = _scrollController.hasClients
+          ? _scrollController.position
+          : null;
+      if (position == null || position.maxScrollExtent <= 0) {
+        // The drawer opens before the tag list has been laid out, so give the
+        // next frames a chance before deciding that there is no scroll.
+        if (attempt < 3) {
+          _scheduleScrollHint(attempt + 1);
+        } else if (_showScrollHint) {
+          setState(() => _showScrollHint = false);
+        }
+        return;
+      }
+      if (!_showScrollHint) setState(() => _showScrollHint = true);
+      _scrollHintTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) setState(() => _showScrollHint = false);
+      });
+    });
+  }
+
+  bool get _isDrawerOpen => Scaffold.maybeOf(context)?.isDrawerOpen ?? false;
 
   Future<void> _restoreTagsExpanded() async {
     try {
@@ -129,6 +167,7 @@ class _AppDrawerState extends State<AppDrawer> {
       final tags = await context.read<MemoProvider>().allTagsWithCounts();
       if (!mounted) return;
       setState(() => _drawerTags = tags);
+      if (_isDrawerOpen) flashScrollbar();
     } finally {
       if (mounted) setState(() => _drawerTagsLoading = false);
     }
@@ -152,67 +191,77 @@ class _AppDrawerState extends State<AppDrawer> {
     final theme = Theme.of(context);
 
     return Drawer(
-      child: Scrollbar(
-        controller: _scrollController,
-        // The drawer content can be taller than the screen once the tags
-        // expand. A permanent thumb tells the user that the list scrolls.
-        thumbVisibility: true,
-        interactive: true,
-        child: ListView(
-          controller: _scrollController,
-          // The drawer header stays full bleed at the top. The bottom inset
-          // keeps the last entries above the system navigation bar once the
-          // list is scrolled to the end.
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewPaddingOf(context).bottom,
+      child: ScrollbarTheme(
+        data: ScrollbarThemeData(
+          // A muted thumb blends with the drawer in both themes; the default
+          // light grey stood out too much on the dark background.
+          thumbColor: WidgetStatePropertyAll(
+            theme.colorScheme.onSurface.withValues(alpha: 0.25),
           ),
-          children: [
-            DrawerHeader(
-              decoration: BoxDecoration(
-                color: isDarkMode ? const Color(0xFF3B2E1E) : Colors.amber,
-              ),
-              child: Text(
-                'kMemo',
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white70 : Colors.black87,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+        ),
+        child: Scrollbar(
+          controller: _scrollController,
+          // The bar is shown for a moment when the drawer opens, then fades.
+          // While the user scrolls, the default behavior brings it back and
+          // fades it again; a list that fits never draws one.
+          thumbVisibility: _showScrollHint,
+          interactive: true,
+          child: ListView(
+            controller: _scrollController,
+            // The drawer header stays full bleed at the top. The bottom inset
+            // keeps the last entries above the system navigation bar once the
+            // list is scrolled to the end.
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewPaddingOf(context).bottom,
+            ),
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(
+                  color: isDarkMode ? const Color(0xFF3B2E1E) : Colors.amber,
+                ),
+                child: Text(
+                  'kMemo',
+                  style: TextStyle(
+                    color: isDarkMode ? Colors.white70 : Colors.black87,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ),
-            _sectionTile(
-              theme,
-              AppSection.notes,
-              Icons.lightbulb_outline,
-              l10n.notes,
-            ),
-            _sectionTile(
-              theme,
-              AppSection.archive,
-              Icons.archive_outlined,
-              l10n.archiveScreen,
-            ),
-            _tagsTile(theme, l10n),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 180),
-              alignment: Alignment.topCenter,
-              child: _tagsExpanded
-                  ? _buildDrawerTags(provider)
-                  : const SizedBox.shrink(),
-            ),
-            _sectionTile(
-              theme,
-              AppSection.trash,
-              Icons.delete_outline,
-              l10n.trash,
-            ),
-            _sectionTile(
-              theme,
-              AppSection.settings,
-              Icons.settings_outlined,
-              l10n.settings,
-            ),
-          ],
+              _sectionTile(
+                theme,
+                AppSection.notes,
+                Icons.lightbulb_outline,
+                l10n.notes,
+              ),
+              _sectionTile(
+                theme,
+                AppSection.archive,
+                Icons.archive_outlined,
+                l10n.archiveScreen,
+              ),
+              _tagsTile(theme, l10n),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 180),
+                alignment: Alignment.topCenter,
+                child: _tagsExpanded
+                    ? _buildDrawerTags(provider)
+                    : const SizedBox.shrink(),
+              ),
+              _sectionTile(
+                theme,
+                AppSection.trash,
+                Icons.delete_outline,
+                l10n.trash,
+              ),
+              _sectionTile(
+                theme,
+                AppSection.settings,
+                Icons.settings_outlined,
+                l10n.settings,
+              ),
+            ],
+          ),
         ),
       ),
     );

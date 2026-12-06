@@ -58,6 +58,7 @@ const double _kFabBottomOffset = 156;
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final List<String> _selectedUuids = [];
+  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
   static const MethodChannel _widgetChannel = MethodChannel(
     'com.marotoweb.kmemo/widget',
   );
@@ -2042,7 +2043,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-        drawer: const AppDrawer(currentSection: AppSection.notes),
+        onDrawerChanged: (isOpened) {
+          if (isOpened) _drawerKey.currentState?.flashScrollbar();
+        },
+        drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.notes),
         body: Stack(
           children: [
             Column(
