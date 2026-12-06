@@ -9,6 +9,7 @@ import 'package:kmemo/main.dart';
 import 'package:kmemo/providers/memo_provider.dart';
 import 'package:kmemo/providers/theme_provider.dart';
 import 'package:kmemo/services/kdrive_storage.dart';
+import 'package:kmemo/ui/widgets/tag_count_badge.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -123,6 +124,19 @@ void main() {
     // The badge is a small circle, not a tall pill inside the ListTile.
     expect(tester.getSize(workBadge).height, 18);
     expect(tester.getSize(workBadge).width, lessThan(24));
+    // Only the tag icon carries the tag colour; the count stays neutral.
+    expect(tester.widget<TagCountBadge>(workBadge).colorIndex, isNull);
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(const ValueKey('drawer_tag_tag-work')),
+              matching: find.byIcon(Icons.sell),
+            ),
+          )
+          .color,
+      isNotNull,
+    );
     expect(
       find.byKey(const ValueKey('drawer_tag_badge_tag-empty')),
       findsNothing,

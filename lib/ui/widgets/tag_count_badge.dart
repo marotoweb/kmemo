@@ -7,8 +7,10 @@ import '../../models/tag_palette.dart';
 
 /// The count of active notes that carry a tag.
 ///
-/// A small pill in the tag colour, used in the drawer list and the filter
-/// sheet. The caller decides whether a zero count is worth showing.
+/// A small pill in the tag colour, or in neutral colours when [colorIndex] is
+/// null. The drawer keeps it neutral and only tints the tag icon, so the count
+/// looks the same for every tag. The caller decides whether a zero count is
+/// worth showing.
 class TagCountBadge extends StatelessWidget {
   const TagCountBadge({
     super.key,
