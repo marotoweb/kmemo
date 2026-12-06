@@ -228,6 +228,23 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noTags => 'Ancora nessun tag.';
 
   @override
+  String get allNotes => 'Tutte le note';
+
+  @override
+  String get filterByTag => 'Filtra per etichetta';
+
+  @override
+  String noNotesWithTag(String name) {
+    return 'Nessuna nota con l\'etichetta $name.';
+  }
+
+  @override
+  String get showTags => 'Mostra etichette';
+
+  @override
+  String get hideTags => 'Nascondi etichette';
+
+  @override
   String get deleteTag => 'Elimina tag';
 
   @override
@@ -910,6 +927,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sortBy => 'Ordina per';
+
+  @override
+  String get sortAndFilter => 'Ordina e filtra';
 
   @override
   String get sortByUpdated => 'Ultima modifica';

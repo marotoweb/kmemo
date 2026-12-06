@@ -538,6 +538,36 @@ abstract class AppLocalizations {
   /// **'Ainda não há etiquetas.'**
   String get noTags;
 
+  /// No description provided for @allNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as notas'**
+  String get allNotes;
+
+  /// No description provided for @filterByTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar por etiqueta'**
+  String get filterByTag;
+
+  /// No description provided for @noNotesWithTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma nota com a etiqueta {name}.'**
+  String noNotesWithTag(String name);
+
+  /// No description provided for @showTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar etiquetas'**
+  String get showTags;
+
+  /// No description provided for @hideTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar etiquetas'**
+  String get hideTags;
+
   /// No description provided for @deleteTag.
   ///
   /// In pt, this message translates to:
@@ -1653,6 +1683,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Ordenar por'**
   String get sortBy;
+
+  /// No description provided for @sortAndFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ordenar e filtrar'**
+  String get sortAndFilter;
 
   /// No description provided for @sortByUpdated.
   ///

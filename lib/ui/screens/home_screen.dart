@@ -16,6 +16,7 @@ import '../../database/database.dart';
 import '../../models/background_images.dart';
 import '../../models/home_sort.dart';
 import '../../models/note_palette.dart';
+import '../../models/tag_palette.dart';
 import '../../models/shared_text.dart';
 import '../../models/attachment_paths.dart';
 import '../../services/image_attachment_service.dart';
@@ -26,6 +27,8 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/sync_prompts.dart';
 import '../widgets/sync_progress_bar.dart';
 import '../widgets/swipe_action_card.dart';
+import '../widgets/sort_filter_sheet.dart';
+import '../widgets/tag_count_badge.dart';
 import '../../services/docx_export_service.dart';
 import '../share_actions.dart';
 import '../../services/widget_service.dart';
@@ -90,6 +93,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// list always ends up reflecting the latest memo data.
   bool _searchQueryRunning = false;
   bool _searchQueryPending = false;
+
+  // Drawer tag expansion. The list loads when the drawer opens; the counts
+  // come from the provider and update while it is open.
+  bool _tagsExpanded = false;
+  List<TagWithCount>? _drawerTags;
+  bool _drawerTagsLoading = false;
 
   MemoProvider? _memoProvider;
 
@@ -650,6 +659,131 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     unawaited(_runSearch(_searchQuery));
   }
 
+  /// Applies [tag] to the home, or clears the filter with null.
+  ///
+  /// Tapping the active tag again removes it, both in the drawer and in the
+  /// sheet. An open search is rerun so the results keep the new tag.
+  void _applyTagFilter(MemoProvider provider, Tag? tag) {
+    if (provider.activeTag?.id == tag?.id) {
+      provider.setActiveTag(null);
+    } else {
+      provider.setActiveTag(tag);
+    }
+    if (_selectedUuids.isNotEmpty) _clearSelection();
+    if (_isSearching && _searchQuery.isNotEmpty) {
+      unawaited(_runSearch(_searchQuery));
+    }
+  }
+
+  /// Loads the tag list shown under "Tags" in the drawer.
+  Future<void> _loadDrawerTags() async {
+    if (_drawerTagsLoading) return;
+    setState(() => _drawerTagsLoading = true);
+    try {
+      final tags = await context.read<MemoProvider>().allTagsWithCounts();
+      if (!mounted) return;
+      setState(() => _drawerTags = tags);
+    } finally {
+      if (mounted) setState(() => _drawerTagsLoading = false);
+    }
+  }
+
+  void _toggleTagsExpanded() {
+    setState(() => _tagsExpanded = !_tagsExpanded);
+    if (_tagsExpanded && _drawerTags == null && !_drawerTagsLoading) {
+      unawaited(_loadDrawerTags());
+    }
+  }
+
+  /// The tag list that unfolds under "Tags" in the drawer.
+  Widget _buildDrawerTags(MemoProvider provider) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    if (_drawerTagsLoading && _drawerTags == null) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(56, 8, 16, 8),
+        child: SizedBox(
+          height: 18,
+          width: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    final tags = _drawerTags;
+    if (tags == null || tags.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(56, 4, 16, 8),
+        child: Text(
+          l10n.noTags,
+          style: TextStyle(
+            fontSize: 13,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    final counts = provider.tagNoteCounts;
+    final active = provider.activeTag;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final entry in tags)
+          _buildDrawerTagRow(
+            provider,
+            entry.tag,
+            counts[entry.tag.id] ?? 0,
+            active,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDrawerTagRow(
+    MemoProvider provider,
+    Tag tag,
+    int count,
+    Tag? active,
+  ) {
+    final theme = Theme.of(context);
+    final tagColor = tagColorAt(tag.color);
+    final isActive = active?.id == tag.id;
+    return ListTile(
+      key: ValueKey('drawer_tag_${tag.id}'),
+      dense: true,
+      contentPadding: const EdgeInsets.only(left: 56, right: 16),
+      leading: Icon(
+        tag.color == null ? Icons.sell_outlined : Icons.sell,
+        size: 18,
+        color: tagColor ?? theme.colorScheme.onSurfaceVariant,
+      ),
+      title: Text(
+        tag.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
+      // The trailing slot centres the count vertically, like the tag list in
+      // the filter sheet. A tag with no active notes has no badge.
+      trailing: count > 0
+          ? TagCountBadge(
+              key: ValueKey('drawer_tag_badge_${tag.id}'),
+              colorIndex: tag.color,
+              count: count,
+            )
+          : null,
+      tileColor: isActive
+          ? (tagColor ?? theme.colorScheme.primary).withValues(alpha: 0.14)
+          : null,
+      onTap: () {
+        Navigator.pop(context);
+        _applyTagFilter(provider, tag);
+      },
+    );
+  }
+
   /// Runs [MemoProvider.searchMemos] for [query], one query at a time. Results
   /// for a query the user already replaced are dropped, and a change that
   /// arrives mid-query repeats the query once it finishes.
@@ -662,9 +796,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     _searchQueryRunning = true;
+    final tagId = provider.activeTagId;
     try {
-      final results = await provider.searchMemos(query);
+      final results = await provider.searchMemos(query, tagId: tagId);
       if (!mounted || _searchQuery != query) return;
+      if (provider.activeTagId != tagId) {
+        // The filter changed while the query ran. Run it again with the new
+        // tag instead of showing the results of the old one.
+        _searchQueryPending = true;
+        return;
+      }
       setState(() => _searchResults = results);
     } finally {
       _searchQueryRunning = false;
@@ -723,89 +864,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Notes currently displayed: search results or the provider's sorted list.
+  /// Notes currently displayed: search results or the provider's sorted list,
+  /// narrowed by the active tag.
   List<Memo> _visibleMemos(MemoProvider provider) =>
-      _searchQuery.isEmpty ? provider.activeMemos : _searchResults;
-
-  // ---------------------------------------------------------------------------
-  // Sort options (bottom sheet)
-  // ---------------------------------------------------------------------------
-
-  void _showSortMenu() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) {
-        final l10n = AppLocalizations.of(sheetContext)!;
-        return SafeArea(
-          child: StatefulBuilder(
-            builder: (context, setSheetState) {
-              final provider = context.watch<MemoProvider>();
-
-              Widget option(HomeSortMode mode, String label) {
-                final selected = provider.sortMode == mode;
-                return ListTile(
-                  leading: Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
-                  ),
-                  title: Text(label),
-                  onTap: () async {
-                    await provider.setSortMode(mode);
-                    setSheetState(() {});
-                  },
-                );
-              }
-
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                    child: Row(
-                      children: [
-                        Text(
-                          l10n.sortBy,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  option(HomeSortMode.updated, l10n.sortByUpdated),
-                  option(HomeSortMode.created, l10n.sortByCreated),
-                  option(HomeSortMode.custom, l10n.sortByCustom),
-                  if (provider.sortMode != HomeSortMode.custom)
-                    SwitchListTile(
-                      secondary: Icon(
-                        provider.sortAscending
-                            ? Icons.arrow_upward
-                            : Icons.arrow_downward,
-                      ),
-                      title: Text(
-                        provider.sortAscending
-                            ? l10n.ascending
-                            : l10n.descending,
-                      ),
-                      value: provider.sortAscending,
-                      onChanged: (value) async {
-                        await provider.setSortAscending(value);
-                        setSheetState(() {});
-                      },
-                    ),
-                ],
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
+      _searchQuery.isEmpty ? provider.homeMemos : _searchResults;
 
   // ---------------------------------------------------------------------------
   // Custom order (drag only the single selected card)
@@ -1388,6 +1450,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (items.isEmpty) {
       final l10n = AppLocalizations.of(context)!;
+      final activeTag = provider.activeTag;
+      final filtering = activeTag != null && _searchQuery.isEmpty;
+      final String emptyMessage;
+      if (_searchQuery.isNotEmpty) {
+        emptyMessage = l10n.noResults;
+      } else if (activeTag != null) {
+        emptyMessage = l10n.noNotesWithTag(activeTag.name);
+      } else {
+        emptyMessage = l10n.noActiveNotes;
+      }
       // The pull gesture needs a scrollable, and an empty list has none: a
       // full-height scroll view keeps "pull to sync" working while there are
       // no notes, which is exactly when the user wants to fetch them.
@@ -1399,11 +1471,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: Center(
-                child: Text(
-                  _searchQuery.isNotEmpty ? l10n.noResults : l10n.noActiveNotes,
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white38 : Colors.black45,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      emptyMessage,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isDarkMode ? Colors.white38 : Colors.black45,
+                      ),
+                    ),
+                    if (filtering) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => _applyTagFilter(provider, null),
+                        child: Text(l10n.allNotes),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -1493,7 +1578,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               index,
               isDarkMode,
               isSelectionMode,
-              reorderableView: true,
+              // Hidden notes make a drop position ambiguous: reordering is
+              // only offered on the full list.
+              reorderableView: provider.activeTag == null,
             ),
           ),
         ),
@@ -1768,6 +1855,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final provider = Provider.of<MemoProvider>(context);
     final l10n = AppLocalizations.of(context)!;
+    final activeTag = provider.activeTag;
     final isSelectionMode = _selectedUuids.isNotEmpty;
     final activeMemos = _visibleMemos(provider);
     final selectedMemos = _selectedMemos(provider);
@@ -1792,12 +1880,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
 
     return PopScope(
-      // The system back button closes the search instead of leaving the app.
-      canPop: !_isSearching,
+      // The system back button closes the search or clears the tag filter
+      // before leaving the app.
+      canPop: !_isSearching && provider.activeTag == null,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _isSearching) _closeSearch();
+        if (didPop) return;
+        if (_isSearching) {
+          _closeSearch();
+        } else if (provider.activeTag != null) {
+          _applyTagFilter(provider, null);
+        }
       },
       child: Scaffold(
+        onDrawerChanged: (isOpened) {
+          if (isOpened) {
+            unawaited(_loadDrawerTags());
+          } else if (_tagsExpanded) {
+            setState(() => _tagsExpanded = false);
+          }
+        },
         appBar: isSelectionMode
             ? AppBar(
                 backgroundColor: isDarkMode
@@ -1975,9 +2076,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             : AppBar(
                 title: _isSearching
                     ? _buildSearchField(isDarkMode)
-                    : Text(
+                    : activeTag == null
+                    ? Text(
                         'kMemo',
                         style: TextStyle(fontWeight: FontWeight.bold),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.sell,
+                            size: 18,
+                            color:
+                                tagColorAt(activeTag.color) ??
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              activeTag.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                 elevation: 0,
                 backgroundColor: Colors.transparent,
@@ -1988,9 +2112,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       icon: const Icon(Icons.search),
                       onPressed: _toggleSearch,
                     ),
-                  // The search field replaces the title, so the actions keep
-                  // the same width in both states: the sort icon is always the
-                  // last one (rightmost) and never shifts when the search opens.
+                  // The search field replaces the title. The close button
+                  // takes the place of the search icon, so the sync and
+                  // sort/filter icons keep their positions; the tune icon
+                  // stays the last action in both states.
                   if (_isSearching)
                     IconButton(
                       tooltip: l10n.cancel,
@@ -2000,9 +2125,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   // Manual sync. Pulling the list follows a drag: a finger on
                   // a touchscreen or a two-finger trackpad scroll drives it, a
                   // mouse cannot. Without either this is the only manual path,
-                  // and it also works on Android. It sits before the sort
-                  // icon, which must stay the last action in both search
-                  // states.
+                  // and it also works on Android. It sits before the filter
+                  // and the sort icon, which must stay the last action in both
+                  // search states.
                   IconButton(
                     tooltip: l10n.syncNowButton,
                     icon: _isSyncing
@@ -2016,10 +2141,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ? null
                         : () => _syncFromButton(provider),
                   ),
+                  // One action for the order and the tag filter. The sheet
+                  // opens both and stays open while the user adjusts them. It
+                  // replaces the old sort icon and keeps the last position in
+                  // both search states.
                   IconButton(
-                    tooltip: l10n.sortBy,
-                    icon: const Icon(Icons.sort),
-                    onPressed: _showSortMenu,
+                    key: const Key('home-sort-filter-button'),
+                    tooltip: l10n.sortAndFilter,
+                    icon: Badge(
+                      isLabelVisible: activeTag != null,
+                      label: const Text('1'),
+                      child: Icon(
+                        Icons.filter_list,
+                        // A tag without a colour leaves the icon in the same
+                        // colour as the other app bar actions; only a coloured
+                        // tag tints it.
+                        color: activeTag == null
+                            ? null
+                            : tagColorAt(activeTag.color),
+                      ),
+                    ),
+                    onPressed: () {
+                      unawaited(
+                        showSortFilterSheet(
+                          context,
+                          onTagSelected: (tag) =>
+                              _applyTagFilter(provider, tag),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -2059,6 +2209,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ListTile(
                 leading: Icon(Icons.sell_outlined),
                 title: Text(AppLocalizations.of(context)!.tags),
+                trailing: IconButton(
+                  tooltip: _tagsExpanded
+                      ? AppLocalizations.of(context)!.hideTags
+                      : AppLocalizations.of(context)!.showTags,
+                  icon: Icon(
+                    _tagsExpanded ? Icons.expand_less : Icons.expand_more,
+                  ),
+                  onPressed: _toggleTagsExpanded,
+                ),
+                onLongPress: _toggleTagsExpanded,
                 onTap: () {
                   Navigator.pop(context);
                   Navigator.push(
@@ -2066,6 +2226,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     MaterialPageRoute(builder: (context) => const TagsScreen()),
                   );
                 },
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 180),
+                alignment: Alignment.topCenter,
+                child: _tagsExpanded
+                    ? _buildDrawerTags(provider)
+                    : const SizedBox.shrink(),
               ),
               ListTile(
                 leading: Icon(Icons.delete_outline),
@@ -2168,6 +2335,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       : Colors.amber,
                   onPressed: () async {
                     final newMemo = await provider.createNewMemo();
+                    // A note created while the home is filtered belongs to
+                    // the tag being viewed; it would vanish otherwise.
+                    final activeTag = provider.activeTag;
+                    if (activeTag != null) {
+                      await provider.setMemoTags(newMemo.uuid, [activeTag.id]);
+                    }
                     if (context.mounted) {
                       Navigator.push(
                         context,

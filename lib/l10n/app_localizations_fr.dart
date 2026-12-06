@@ -228,6 +228,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noTags => 'Aucune étiquette pour l’instant.';
 
   @override
+  String get allNotes => 'Toutes les notes';
+
+  @override
+  String get filterByTag => 'Filtrer par étiquette';
+
+  @override
+  String noNotesWithTag(String name) {
+    return 'Aucune note avec l\'étiquette $name.';
+  }
+
+  @override
+  String get showTags => 'Afficher les étiquettes';
+
+  @override
+  String get hideTags => 'Masquer les étiquettes';
+
+  @override
   String get deleteTag => 'Supprimer l’étiquette';
 
   @override
@@ -912,6 +929,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sortBy => 'Trier par';
+
+  @override
+  String get sortAndFilter => 'Trier et filtrer';
 
   @override
   String get sortByUpdated => 'Dernière modification';

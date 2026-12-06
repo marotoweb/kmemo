@@ -72,6 +72,18 @@
   "tagColor": "Cor",
   "noColor": "Sem cor",
   "noTags": "Ainda não há etiquetas.",
+  "allNotes": "Todas as notas",
+  "filterByTag": "Filtrar por etiqueta",
+  "noNotesWithTag": "Nenhuma nota com a etiqueta {name}.",
+  "@noNotesWithTag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showTags": "Mostrar etiquetas",
+  "hideTags": "Ocultar etiquetas",
   "deleteTag": "Apagar etiqueta",
   "tagExists": "Já existe essa etiqueta.",
   "tagsNoteCount": "{count, plural, =1{1 nota} other{{count} notas}}",
@@ -546,6 +558,7 @@
   "searchNotes": "Pesquisar notas…",
   "noResults": "Sem resultados",
   "sortBy": "Ordenar por",
+  "sortAndFilter": "Ordenar e filtrar",
   "sortByUpdated": "Última alteração",
   "sortByCreated": "Data de criação",
   "sortByCustom": "Ordem personalizada",

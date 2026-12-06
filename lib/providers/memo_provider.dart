@@ -65,6 +65,17 @@ class MemoProvider extends ChangeNotifier {
   // card build or the home filter never queries SQLite while scrolling.
   final Map<String, List<Tag>> _tagsByMemo = {};
 
+  /// Tag currently filtering the home. Null means every active note.
+  ///
+  /// This is a view, not a saved setting: a restart clears it. The notes keep
+  /// their tags; only the list on the home is narrowed.
+  Tag? _activeTag;
+
+  /// Number of active notes that carry each tag, used by the filter badges.
+  /// Archived and trashed notes are left out, so the number matches the list
+  /// the filter produces.
+  final Map<String, int> _tagNoteCounts = {};
+
   /// A local tag name or colour changed, so the shared config has to be
   /// written on the next cycle. The notes themselves do not change.
   bool _tagConfigDirty = false;
@@ -181,6 +192,31 @@ class MemoProvider extends ChangeNotifier {
   List<Memo> get archivedMemos =>
       _memos.where((m) => m.isArchived && !m.isDeleted).toList();
   List<Memo> get deletedMemos => _memos.where((m) => m.isDeleted).toList();
+
+  /// The tag filtering the home, or null when every active note is shown.
+  Tag? get activeTag => _activeTag;
+  String? get activeTagId => _activeTag?.id;
+
+  /// Active notes that carry each tag. Archived and trashed notes are not
+  /// counted: the badge must match the list the filter shows.
+  Map<String, int> get tagNoteCounts => _tagNoteCounts;
+
+  /// Narrows the home to [tag], or clears the filter when it is null.
+  void setActiveTag(Tag? tag) {
+    if (_activeTag == tag) return;
+    _activeTag = tag;
+    notifyListeners();
+  }
+
+  /// Active notes in the home order, narrowed by [activeTag] when set.
+  List<Memo> get homeMemos {
+    final sorted = _sortedActive(_memos);
+    final id = _activeTag?.id;
+    if (id == null) return sorted;
+    return sorted
+        .where((m) => _tagsByMemo[m.uuid]?.any((t) => t.id == id) ?? false)
+        .toList(growable: false);
+  }
 
   bool get isLoading => _isLoading;
 
@@ -299,9 +335,16 @@ class MemoProvider extends ChangeNotifier {
   }
 
   /// Searches active notes by title and block content (case-insensitive).
-  Future<List<Memo>> searchMemos(String query) async {
+  ///
+  /// When [tagId] is set, the results are narrowed to the notes that carry
+  /// that tag, so the home search respects the active tag filter.
+  Future<List<Memo>> searchMemos(String query, {String? tagId}) async {
     final term = '%${query.toLowerCase()}%';
     final tagTerm = '%${tagKey(query)}%';
+    final tagFilter = tagId == null
+        ? ''
+        : ' AND EXISTS (SELECT 1 FROM memo_tags WHERE '
+              'memo_tags.memo_uuid = memos.uuid AND memo_tags.tag_id = ?3)';
     final rows = await _db
         .customSelect(
           'SELECT * FROM memos WHERE is_archived = 0 AND is_deleted = 0 AND '
@@ -310,8 +353,13 @@ class MemoProvider extends ChangeNotifier {
           'AND blocks.is_deleted = 0 AND LOWER(content) LIKE ?1) OR EXISTS ('
           'SELECT 1 FROM memo_tags JOIN tags ON tags.id = memo_tags.tag_id '
           'WHERE memo_tags.memo_uuid = memos.uuid AND tags.deleted_at IS NULL '
-          'AND (LOWER(tags.name) LIKE ?1 OR tags.key LIKE ?2)))',
-          variables: [Variable.withString(term), Variable.withString(tagTerm)],
+          'AND (LOWER(tags.name) LIKE ?1 OR tags.key LIKE ?2)))'
+          '$tagFilter',
+          variables: [
+            Variable.withString(term),
+            Variable.withString(tagTerm),
+            if (tagId != null) Variable.withString(tagId),
+          ],
           readsFrom: {_db.memos, _db.blocks, _db.tags, _db.memoTags},
         )
         .get();
@@ -368,9 +416,22 @@ class MemoProvider extends ChangeNotifier {
       _tagsByMemo
         ..clear()
         ..addAll(grouped);
+      _recomputeTagNoteCounts();
       notifyListeners();
     } catch (_) {
       // Keep the previous cache if the query fails.
+    }
+  }
+
+  /// Rebuilds the per-tag counts from the memo and tag caches. No query: the
+  /// caches already hold everything the badges need.
+  void _recomputeTagNoteCounts() {
+    _tagNoteCounts.clear();
+    for (final memo in _memos) {
+      if (memo.isArchived || memo.isDeleted) continue;
+      for (final tag in _tagsByMemo[memo.uuid] ?? const <Tag>[]) {
+        _tagNoteCounts[tag.id] = (_tagNoteCounts[tag.id] ?? 0) + 1;
+      }
     }
   }
 
@@ -459,6 +520,9 @@ class MemoProvider extends ChangeNotifier {
       clearColor: clearColor,
       changedAt: changedAt,
     );
+    if (_activeTag?.id == id) {
+      _activeTag = await _db.tagById(id);
+    }
     await _refreshTagsCache();
     _tagConfigDirty = true;
     _scheduleSync();
@@ -468,6 +532,7 @@ class MemoProvider extends ChangeNotifier {
   /// links go, so the next save of a note drops the id from its payload.
   Future<void> deleteTag(String id) async {
     await _db.markTagDeleted(id, DateTime.now().toUtc());
+    if (_activeTag?.id == id) _activeTag = null;
     await _refreshTagsCache();
     _tagConfigDirty = true;
     _scheduleSync();
@@ -584,6 +649,17 @@ class MemoProvider extends ChangeNotifier {
     }
   }
 
+  /// A [Tag] carrying the fields of a config entry, for the active filter.
+  Tag _tagFromConfig(TagConfigEntry entry) => Tag(
+    id: entry.id,
+    name: entry.name,
+    key: entry.key,
+    color: entry.color,
+    createdAt: entry.createdAt,
+    changedAt: entry.changedAt,
+    deletedAt: entry.deletedAt,
+  );
+
   /// Merges the remote tags into the local table. Returns whether anything
   /// changed and therefore needs to be published.
   ///
@@ -599,6 +675,9 @@ class MemoProvider extends ChangeNotifier {
       final current = byId[entry.id];
       if (current != null) {
         if (!entry.changedAt.isAfter(current.changedAt)) continue;
+        if (entry.id == _activeTag?.id) {
+          _activeTag = entry.deletedAt != null ? null : _tagFromConfig(entry);
+        }
         if (entry.deletedAt != null) {
           await _db.markTagDeleted(entry.id, entry.deletedAt!);
         } else if (current.deletedAt != null) {
@@ -627,6 +706,9 @@ class MemoProvider extends ChangeNotifier {
         // The other device created the same tag first. The remote id wins:
         // move the links, drop the local row and mark the notes that carried
         // it, because their payload has to write the new id.
+        if (_activeTag?.id == sameName.id) {
+          _activeTag = entry.deletedAt != null ? null : _tagFromConfig(entry);
+        }
         final memoUuids = await _db.remapTagLinks(sameName.id, entry.id);
         await _db.hardDeleteTag(sameName.id);
         await _db.insertTag(
@@ -2377,6 +2459,8 @@ class MemoProvider extends ChangeNotifier {
     _syncDebounce?.cancel();
     _blocksByMemo.clear();
     _tagsByMemo.clear();
+    _tagNoteCounts.clear();
+    _activeTag = null;
     await _db.wipeNotes();
     // The stream emits the empty list right after the wipe; clearing it here
     // keeps the screen from showing the old notes for a frame.
@@ -2398,6 +2482,8 @@ class MemoProvider extends ChangeNotifier {
     _syncDebounce?.cancel();
     _blocksByMemo.clear();
     _tagsByMemo.clear();
+    _tagNoteCounts.clear();
+    _activeTag = null;
     _tagConfigDirty = false;
     await _db.wipeAllData();
     _memos = [];
