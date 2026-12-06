@@ -312,13 +312,13 @@ class _AppDrawerState extends State<AppDrawer> {
           ? TagCountBadge(
               key: ValueKey('drawer_tag_badge_${tag.id}'),
               // The badge keeps the neutral colours of a tag without a
-              // colour; only the icon reflects the tag colour.
+              // colour; the icon and the selected row carry the tag colour.
               colorIndex: null,
               count: count,
             )
           : null,
       tileColor: isActive
-          ? theme.colorScheme.primary.withValues(alpha: 0.14)
+          ? (tagColor ?? theme.colorScheme.primary).withValues(alpha: 0.14)
           : null,
       onTap: () => _selectTag(tag),
     );
