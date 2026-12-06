@@ -199,4 +199,62 @@ void main() {
     expect(find.text('Archived note'), findsNothing);
     expect(find.byType(MemoCard), findsOneWidget);
   });
+
+  testWidgets('the expanded tag list scrolls in the drawer', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({kTagsDrawerExpandedKey: true});
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final now = DateTime.now().toUtc();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 24; i++) {
+        await db.insertTag(
+          id: 'tag-$i',
+          name: 'Tag $i',
+          key: 'tag-$i',
+          createdAt: now,
+          changedAt: now,
+          color: null,
+        );
+      }
+    });
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final drawerScrollable = find.descendant(
+      of: find.byType(Drawer),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(drawerScrollable).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    await tester.drag(drawerScrollable, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(position.pixels, greaterThan(0));
+  });
+
+  testWidgets('the drawer list leaves room for the navigation bar', (
+    WidgetTester tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    final list = tester.widget<ListView>(
+      find.descendant(of: find.byType(Drawer), matching: find.byType(ListView)),
+    );
+    expect(
+      (list.padding as EdgeInsets).bottom,
+      tester.view.viewPadding.bottom / tester.view.devicePixelRatio,
+    );
+  });
 }

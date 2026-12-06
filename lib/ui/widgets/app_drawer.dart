@@ -146,7 +146,12 @@ class _AppDrawerState extends State<AppDrawer> {
 
     return Drawer(
       child: ListView(
-        padding: EdgeInsets.zero,
+        // The drawer header stays full bleed at the top. The bottom inset
+        // keeps the last entries above the system navigation bar once the
+        // list is scrolled to the end.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           DrawerHeader(
             decoration: BoxDecoration(
