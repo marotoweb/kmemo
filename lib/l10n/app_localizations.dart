@@ -583,7 +583,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagsNoteCount.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{1 nota} other{{count} notas}}'**
+  /// **'{count, plural, =0{Sem notas} =1{1 nota} other{{count} notas}}'**
   String tagsNoteCount(int count);
 
   /// No description provided for @deleteTagMessage.

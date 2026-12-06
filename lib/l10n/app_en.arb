@@ -79,7 +79,7 @@
   "hideTags": "Hide tags",
   "deleteTag": "Delete tag",
   "tagExists": "That tag already exists.",
-  "tagsNoteCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "tagsNoteCount": "{count, plural, =0{No notes} =1{1 note} other{{count} notes}}",
   "deleteTagMessage": "{count, plural, =0{This tag is not on any note.} =1{This tag will be removed from 1 note.} other{This tag will be removed from {count} notes.}}",
   "@tagsNoteCount": {
     "placeholders": {

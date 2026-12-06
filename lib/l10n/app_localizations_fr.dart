@@ -257,6 +257,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: '$count notes',
       one: '1 note',
+      zero: 'Aucune note',
     );
     return '$_temp0';
   }

@@ -6,6 +6,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kmemo/database/database.dart';
+import 'package:kmemo/l10n/app_localizations_en.dart';
+import 'package:kmemo/l10n/app_localizations_fr.dart';
+import 'package:kmemo/l10n/app_localizations_pt.dart';
 import 'package:kmemo/models/tags.dart';
 import 'package:kmemo/providers/memo_provider.dart';
 import 'package:kmemo/services/encryption_service.dart';
@@ -19,6 +22,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     EncryptionService.instance.disable();
+  });
+
+  test('a tag with no notes does not read as one note', () {
+    // Portuguese and French treat 0 as the "one" plural category, so the
+    // zero branch has to be explicit or the row says "1 nota" for no notes.
+    expect(AppLocalizationsPt().tagsNoteCount(0), 'Sem notas');
+    expect(AppLocalizationsEn().tagsNoteCount(0), 'No notes');
+    expect(AppLocalizationsFr().tagsNoteCount(0), 'Aucune note');
+    expect(AppLocalizationsPt().tagsNoteCount(1), '1 nota');
+    expect(AppLocalizationsPt().tagsNoteCount(2), '2 notas');
   });
 
   test('tagKey folds case, accents and spaces', () {

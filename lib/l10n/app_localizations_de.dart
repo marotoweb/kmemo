@@ -258,6 +258,7 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other: '$count Notizen',
       one: '1 Notiz',
+      zero: 'Keine Notizen',
     );
     return '$_temp0';
   }

@@ -79,7 +79,7 @@
   "hideTags": "Masquer les étiquettes",
   "deleteTag": "Supprimer l’étiquette",
   "tagExists": "Cette étiquette existe déjà.",
-  "tagsNoteCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "tagsNoteCount": "{count, plural, =0{Aucune note} =1{1 note} other{{count} notes}}",
   "deleteTagMessage": "{count, plural, =0{Cette étiquette n’est sur aucune note.} =1{Cette étiquette sera retirée de 1 note.} other{Cette étiquette sera retirée de {count} notes.}}",
   "licenses": "Licences",
   "licensesPageTitle": "Licences open source",

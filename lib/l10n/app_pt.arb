@@ -86,7 +86,7 @@
   "hideTags": "Ocultar etiquetas",
   "deleteTag": "Apagar etiqueta",
   "tagExists": "Já existe essa etiqueta.",
-  "tagsNoteCount": "{count, plural, =1{1 nota} other{{count} notas}}",
+  "tagsNoteCount": "{count, plural, =0{Sem notas} =1{1 nota} other{{count} notas}}",
   "deleteTagMessage": "{count, plural, =0{Esta etiqueta não está em nenhuma nota.} =1{Esta etiqueta será removida de 1 nota.} other{Esta etiqueta será removida de {count} notas.}}",
   "@tagsNoteCount": {
     "placeholders": {
