@@ -90,8 +90,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _searchQueryRunning = false;
   bool _searchQueryPending = false;
 
-  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
-
   MemoProvider? _memoProvider;
 
   // Hybrid gesture (reorder-allowed view): long-press + drag reorders;
@@ -1775,9 +1773,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        onDrawerChanged: (isOpened) {
-          if (!isOpened) _drawerKey.currentState?.collapse();
-        },
         appBar: isSelectionMode
             ? AppBar(
                 backgroundColor: isDarkMode
@@ -2052,7 +2047,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-        drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.notes),
+        drawer: const AppDrawer(currentSection: AppSection.notes),
         body: Stack(
           children: [
             Column(

@@ -20,7 +20,6 @@ class TrashScreen extends StatefulWidget {
 
 class _TrashScreenState extends State<TrashScreen> {
   final List<String> _selectedUuids = [];
-  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
 
   @override
   void initState() {
@@ -61,10 +60,7 @@ class _TrashScreenState extends State<TrashScreen> {
     ).trashRetention.days;
 
     return Scaffold(
-      onDrawerChanged: (isOpened) {
-        if (!isOpened) _drawerKey.currentState?.collapse();
-      },
-      drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.trash),
+      drawer: const AppDrawer(currentSection: AppSection.trash),
       appBar: isSelectionMode
           ? AppBar(
               backgroundColor: isDarkMode

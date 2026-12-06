@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../database/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -16,6 +17,10 @@ import 'tag_count_badge.dart';
 /// Tags and Settings are reached from the drawer but keep their back button;
 /// their pages do not show the drawer, so they are not a "current section"
 /// there.
+/// Whether the tag list under "Tags" is expanded. The value survives a
+/// restart; the chevron remains the way to collapse it.
+const String kTagsDrawerExpandedKey = 'tags_drawer_expanded';
+
 enum AppSection {
   notes('/'),
   archive('/archive'),
@@ -40,18 +45,40 @@ class AppDrawer extends StatefulWidget {
   final AppSection currentSection;
 
   @override
-  AppDrawerState createState() => AppDrawerState();
+  State<AppDrawer> createState() => _AppDrawerState();
 }
 
-class AppDrawerState extends State<AppDrawer> {
+class _AppDrawerState extends State<AppDrawer> {
   bool _tagsExpanded = false;
   List<TagWithCount>? _drawerTags;
   bool _drawerTagsLoading = false;
+  bool _userToggled = false;
 
-  /// Collapses the tag list when the drawer closes, matching the old home
-  /// drawer behaviour.
-  void collapse() {
-    if (_tagsExpanded) setState(() => _tagsExpanded = false);
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreTagsExpanded());
+  }
+
+  Future<void> _restoreTagsExpanded() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final expanded = prefs.getBool(kTagsDrawerExpandedKey) ?? false;
+      if (!mounted || _userToggled || !expanded) return;
+      setState(() => _tagsExpanded = true);
+      unawaited(_loadDrawerTags());
+    } catch (_) {
+      // A read failure leaves the drawer collapsed.
+    }
+  }
+
+  Future<void> _saveTagsExpanded(bool expanded) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(kTagsDrawerExpandedKey, expanded);
+    } catch (_) {
+      // The drawer still works for this session.
+    }
   }
 
   void _selectSection(AppSection section) {
@@ -101,8 +128,11 @@ class AppDrawerState extends State<AppDrawer> {
   }
 
   void _toggleTagsExpanded() {
-    setState(() => _tagsExpanded = !_tagsExpanded);
-    if (_tagsExpanded && _drawerTags == null && !_drawerTagsLoading) {
+    _userToggled = true;
+    final expanded = !_tagsExpanded;
+    setState(() => _tagsExpanded = expanded);
+    unawaited(_saveTagsExpanded(expanded));
+    if (expanded && _drawerTags == null && !_drawerTagsLoading) {
       unawaited(_loadDrawerTags());
     }
   }

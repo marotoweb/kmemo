@@ -12,6 +12,7 @@ import 'package:kmemo/services/kdrive_storage.dart';
 import 'package:kmemo/ui/screens/archive_screen.dart';
 import 'package:kmemo/ui/screens/home_screen.dart';
 import 'package:kmemo/ui/screens/trash_screen.dart';
+import 'package:kmemo/ui/widgets/app_drawer.dart';
 import 'package:kmemo/ui/widgets/memo_card.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -130,6 +131,44 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('the tag list stays expanded after a restart', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({kTagsDrawerExpandedKey: true});
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byKey(const ValueKey('drawer_tag_tag-work')), findsOneWidget);
+    expect(find.byKey(const ValueKey('drawer_tag_tag-home')), findsOneWidget);
+  });
+
+  testWidgets('expanding and collapsing the tags is saved', (
+    WidgetTester tester,
+  ) async {
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.widgetWithText(ListTile, 'Tags'));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance()).getBool(kTagsDrawerExpandedKey),
+      isTrue,
+    );
+
+    await tester.longPress(find.widgetWithText(ListTile, 'Tags'));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance()).getBool(kTagsDrawerExpandedKey),
+      isFalse,
+    );
   });
 
   testWidgets('a tag in the archive drawer returns to the filtered home', (

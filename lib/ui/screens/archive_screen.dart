@@ -21,7 +21,6 @@ class ArchiveScreen extends StatefulWidget {
 
 class _ArchiveScreenState extends State<ArchiveScreen> {
   final List<String> _selectedUuids = [];
-  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
 
   void _toggleSelection(String uuid) {
     setState(() {
@@ -47,10 +46,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      onDrawerChanged: (isOpened) {
-        if (!isOpened) _drawerKey.currentState?.collapse();
-      },
-      drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.archive),
+      drawer: const AppDrawer(currentSection: AppSection.archive),
       appBar: isSelectionMode
           ? AppBar(
               backgroundColor: isDarkMode
