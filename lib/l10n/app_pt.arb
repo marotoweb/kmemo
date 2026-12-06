@@ -106,8 +106,8 @@
   "licensesPageTitle": "Licenças de código aberto",
   "searchLicenses": "Pesquisar licenças…",
   "noLicensesFound": "Nenhuma licença encontrada.",
-  "licensesCount": "{count, plural, =1{1 biblioteca} other{{count} bibliotecas}}",
-  "licenseCount": "{count, plural, =1{1 licença} other{{count} licenças}}",
+  "licensesCount": "{count, plural, =0{Sem bibliotecas} =1{1 biblioteca} other{{count} bibliotecas}}",
+  "licenseCount": "{count, plural, =0{Sem licenças} =1{1 licença} other{{count} licenças}}",
   "@licensesCount": {
     "placeholders": {
       "count": {

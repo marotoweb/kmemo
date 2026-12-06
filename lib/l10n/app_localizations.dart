@@ -619,13 +619,13 @@ abstract class AppLocalizations {
   /// No description provided for @licensesCount.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{1 biblioteca} other{{count} bibliotecas}}'**
+  /// **'{count, plural, =0{Sem bibliotecas} =1{1 biblioteca} other{{count} bibliotecas}}'**
   String licensesCount(int count);
 
   /// No description provided for @licenseCount.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{1 licença} other{{count} licenças}}'**
+  /// **'{count, plural, =0{Sem licenças} =1{1 licença} other{{count} licenças}}'**
   String licenseCount(int count);
 
   /// No description provided for @encryptionPassphrase.

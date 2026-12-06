@@ -99,8 +99,8 @@
   "licensesPageTitle": "Open source licenses",
   "searchLicenses": "Search licenses…",
   "noLicensesFound": "No licenses found.",
-  "licensesCount": "{count, plural, =1{1 library} other{{count} libraries}}",
-  "licenseCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "licensesCount": "{count, plural, =0{No libraries} =1{1 library} other{{count} libraries}}",
+  "licenseCount": "{count, plural, =0{No licenses} =1{1 license} other{{count} licenses}}",
   "@licensesCount": {
     "placeholders": {
       "count": {

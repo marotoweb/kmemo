@@ -293,6 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count libraries',
       one: '1 library',
+      zero: 'No libraries',
     );
     return '$_temp0';
   }
@@ -304,6 +305,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count licenses',
       one: '1 license',
+      zero: 'No licenses',
     );
     return '$_temp0';
   }
