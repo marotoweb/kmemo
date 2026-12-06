@@ -190,6 +190,20 @@ void main() {
       tester.getTopRight(selectedBadge).dx,
       tester.getTopRight(unselectedBadge).dx,
     );
+    // The sheet keeps the counts neutral as well; the icon carries the colour.
+    expect(tester.widget<TagCountBadge>(selectedBadge).colorIndex, isNull);
+    expect(tester.widget<TagCountBadge>(unselectedBadge).colorIndex, isNull);
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(const ValueKey('filter_sheet_tag_tag-work')),
+              matching: find.byIcon(Icons.sell),
+            ),
+          )
+          .color,
+      isNotNull,
+    );
 
     await tester.tap(find.byKey(const Key('filter_sheet_all')));
     await tester.pumpAndSettle();

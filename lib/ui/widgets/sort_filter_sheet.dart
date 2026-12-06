@@ -219,7 +219,9 @@ class _SortFilterSheetState extends State<_SortFilterSheet> {
           if (count > 0)
             TagCountBadge(
               key: ValueKey('filter_sheet_badge_${tag.id}'),
-              colorIndex: tag.color,
+              // The badge keeps the neutral colours of a tag without a
+              // colour; the icon and the selected row carry the tag colour.
+              colorIndex: null,
               count: count,
             ),
           // The check slot is reserved on every row, so the count keeps the
