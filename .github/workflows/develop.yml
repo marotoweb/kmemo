@@ -19,6 +19,8 @@ on:
       - 'lib/**'
       - 'linux/**'
       - 'assets/**'
+      - 'android/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/develop.yml'
@@ -48,6 +50,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Check the release source identity
+        run: flutter test test/release_identity_test.dart
 
       - name: Build the AppImage
         run: bash linux/package-appimage.sh
@@ -107,6 +112,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Check the release source identity
+        run: flutter test test/release_identity_test.dart
+
       - name: Decode Keystore and Create Properties
         # Same key as the release build: the artifact installs over the
         # published APK, so a tester keeps the notes and the sync settings.
@@ -119,6 +127,18 @@ jobs:
 
       - name: Build APK
         run: flutter build apk --release --target-platform android-arm64 --split-per-abi
+
+      - name: Verify the release package
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          package="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          if [ "$package" != "com.marotoweb.kmemo" ]; then
+            echo "ERROR: $APK has package '$package', expected 'com.marotoweb.kmemo'" >&2
+            exit 1
+          fi
 
       - name: Upload the APK
         uses: actions/upload-artifact@v6

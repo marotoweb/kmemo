@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Check the release source identity
+        run: flutter test test/release_identity_test.dart
+
       - name: Decode Keystore and Create Properties
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > upload-keystore.jks
@@ -47,6 +50,19 @@ jobs:
         run: |
           export SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)
           flutter build apk --release --split-per-abi --no-tree-shake-icons
+
+      - name: Verify the release package
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            package="$("$AAPT" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            if [ "$package" != "com.marotoweb.kmemo" ]; then
+              echo "ERROR: $apk has package '$package', expected 'com.marotoweb.kmemo'" >&2
+              exit 1
+            fi
+          done
 
       - name: Rename APKs
         run: |
