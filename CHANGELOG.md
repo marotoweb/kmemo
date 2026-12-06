@@ -10,9 +10,9 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.5.0
 
 ### ✨ New
-- [All] **Tags on notes:** create, rename, recolour and delete tags, with or without a colour, from the Tags page in the drawer. Assign several to a note from the tag button next to the palette and see the chips at the end of the note and the card; the home search finds notes by tag.
-- [All] **Tags sync through a shared config:** the name and colour live in one small file, encrypted like the notes, so renaming or recolouring a tag does not re-upload the notes. A tag created offline adopts the remote one by name, and an encrypted folder asks for the passphrase before the notes arrive.
-- [All] **Filter the home by tag:** the sort and filter icon in the app bar opens one sheet with the order and the tag list, and the Tags item in the drawer opens the same list. The app title shows the active tag, and each tag shows how many active notes it has, with no badge on an empty tag. The filter can be cleared from the sheet or with the back button, works with the search, and a note created while filtering receives the tag.
+- [All] **Tags on notes:** create, rename, recolour and delete tags, with or without a colour, from the Tags page. Assign several to a note and see the chips at the end of the note and the card; the search finds notes by tag.
+- [All] **Tags sync through a shared config:** the name and colour live in one small file, encrypted like the notes, so renaming or recolouring a tag does not re-upload the notes. A tag created offline adopts the remote one by name.
+- [All] **Filter the home by tag:** the filter icon opens the sort order and the tag list. The title shows the active tag, counts include active notes only, and a note created while filtering gets the tag.
 
 ## 0.4.0
 
