@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.marotoweb.kmemo.test"
+        applicationId = "com.marotoweb.kmemo"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

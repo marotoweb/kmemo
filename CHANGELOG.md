@@ -18,6 +18,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 
 ### 🐛 Fixes
 - [All] **Zero counts:** the tag page and the licenses page no longer read "1" when they have no notes or libraries. Portuguese and French count zero as one, so the zero branch is now explicit.
+- [All] **Release package name:** the release build uses `com.marotoweb.kmemo` again, not the test package, and the launcher label and icon return to the release values.
 
 ## 0.4.0
 
