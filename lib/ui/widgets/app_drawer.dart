@@ -10,6 +10,7 @@ import '../../database/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/tag_palette.dart';
 import '../../providers/memo_provider.dart';
+import 'hint_scrollbar.dart';
 import 'tag_count_badge.dart';
 
 /// Top-level destinations that own the drawer.
@@ -192,13 +193,7 @@ class AppDrawerState extends State<AppDrawer> {
 
     return Drawer(
       child: ScrollbarTheme(
-        data: ScrollbarThemeData(
-          // A muted thumb blends with the drawer in both themes; the default
-          // light grey stood out too much on the dark background.
-          thumbColor: WidgetStatePropertyAll(
-            theme.colorScheme.onSurface.withValues(alpha: 0.25),
-          ),
-        ),
+        data: appScrollbarTheme(theme),
         child: Scrollbar(
           controller: _scrollController,
           // The bar is shown for a moment when the drawer opens, then fades.
