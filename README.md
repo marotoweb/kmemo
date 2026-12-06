@@ -39,6 +39,7 @@
 - **Images travel with the note:** the files are encrypted when a passphrase is set and show at the top of the home card and in the Android widget. Settings → Editor and notes decides how long an unused image stays on the server, and "Delete unused images now" runs the cleanup at once. Both devices need a version that syncs images.
 - **List reordering:** drag checklist items to reorder, with automatic persistence.
 - **Home sorting and search:** sort notes by last modification, creation date or a custom order (ascending/descending for dates), and search by title, content and tag from the app bar.
+- **Drawer on the main lists:** the notes, archive and trash pages share the drawer, with the current page highlighted. "Notes" returns to the home, and a tag in the drawer opens the home filtered.
 - **Find in note:** the editor has its own search. Every match is highlighted while you type (the one in focus in a stronger colour), the caret stays in the field, and Enter or the arrows move between matches and scroll them into view. It also works with keyboards that need conversion, such as Japanese.
 - **Pinned notes:** pin notes to keep them at the top of the home list and the widget; pinning is synced across devices.
 - **Custom home order:** in custom-order mode, select a single note and drag it vertically to reorder the list.

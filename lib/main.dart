@@ -14,7 +14,12 @@ import 'services/storage_repository.dart';
 import 'services/webdav_storage.dart';
 import 'services/image_attachment_service.dart';
 import 'services/link_preview_service.dart';
+import 'ui/screens/archive_screen.dart';
 import 'ui/screens/home_screen.dart';
+import 'ui/screens/settings_screen.dart';
+import 'ui/screens/tags_screen.dart';
+import 'ui/screens/trash_screen.dart';
+import 'ui/widgets/app_drawer.dart';
 import 'l10n/app_localizations.dart';
 
 /// Vivid amber shared by both themes so accent controls (switches, buttons,
@@ -161,6 +166,12 @@ class KMemoApp extends StatelessWidget {
       ),
       themeMode: themeProvider.themeMode,
       locale: themeProvider.locale,
+      routes: {
+        AppSection.archive.route: (_) => const ArchiveScreen(),
+        AppSection.tags.route: (_) => const TagsScreen(),
+        AppSection.trash.route: (_) => const TrashScreen(),
+        AppSection.settings.route: (_) => const SettingsScreen(),
+      },
       home: HomeScreen(),
     );
   }

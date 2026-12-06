@@ -27,16 +27,12 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/sync_prompts.dart';
 import '../widgets/sync_progress_bar.dart';
 import '../widgets/swipe_action_card.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/sort_filter_sheet.dart';
-import '../widgets/tag_count_badge.dart';
 import '../../services/docx_export_service.dart';
 import '../share_actions.dart';
 import '../../services/widget_service.dart';
 import 'memo_detail_screen.dart';
-import 'archive_screen.dart';
-import 'trash_screen.dart';
-import 'settings_screen.dart';
-import 'tags_screen.dart';
 import 'sync_settings_screen.dart';
 import '../sync_date_format.dart';
 import '../cloud_export.dart';
@@ -94,11 +90,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _searchQueryRunning = false;
   bool _searchQueryPending = false;
 
-  // Drawer tag expansion. The list loads when the drawer opens; the counts
-  // come from the provider and update while it is open.
-  bool _tagsExpanded = false;
-  List<TagWithCount>? _drawerTags;
-  bool _drawerTagsLoading = false;
+  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
 
   MemoProvider? _memoProvider;
 
@@ -673,115 +665,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_isSearching && _searchQuery.isNotEmpty) {
       unawaited(_runSearch(_searchQuery));
     }
-  }
-
-  /// Loads the tag list shown under "Tags" in the drawer.
-  Future<void> _loadDrawerTags() async {
-    if (_drawerTagsLoading) return;
-    setState(() => _drawerTagsLoading = true);
-    try {
-      final tags = await context.read<MemoProvider>().allTagsWithCounts();
-      if (!mounted) return;
-      setState(() => _drawerTags = tags);
-    } finally {
-      if (mounted) setState(() => _drawerTagsLoading = false);
-    }
-  }
-
-  void _toggleTagsExpanded() {
-    setState(() => _tagsExpanded = !_tagsExpanded);
-    if (_tagsExpanded && _drawerTags == null && !_drawerTagsLoading) {
-      unawaited(_loadDrawerTags());
-    }
-  }
-
-  /// The tag list that unfolds under "Tags" in the drawer.
-  Widget _buildDrawerTags(MemoProvider provider) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    if (_drawerTagsLoading && _drawerTags == null) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(56, 8, 16, 8),
-        child: SizedBox(
-          height: 18,
-          width: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-    final tags = _drawerTags;
-    if (tags == null || tags.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(56, 4, 16, 8),
-        child: Text(
-          l10n.noTags,
-          style: TextStyle(
-            fontSize: 13,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
-    }
-    final counts = provider.tagNoteCounts;
-    final active = provider.activeTag;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final entry in tags)
-          _buildDrawerTagRow(
-            provider,
-            entry.tag,
-            counts[entry.tag.id] ?? 0,
-            active,
-          ),
-      ],
-    );
-  }
-
-  Widget _buildDrawerTagRow(
-    MemoProvider provider,
-    Tag tag,
-    int count,
-    Tag? active,
-  ) {
-    final theme = Theme.of(context);
-    final tagColor = tagColorAt(tag.color);
-    final isActive = active?.id == tag.id;
-    return ListTile(
-      key: ValueKey('drawer_tag_${tag.id}'),
-      dense: true,
-      contentPadding: const EdgeInsets.only(left: 56, right: 16),
-      leading: Icon(
-        tag.color == null ? Icons.sell_outlined : Icons.sell,
-        size: 18,
-        color: tagColor ?? theme.colorScheme.onSurfaceVariant,
-      ),
-      title: Text(
-        tag.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-      // The trailing slot centres the count vertically, like the tag list in
-      // the filter sheet. A tag with no active notes has no badge.
-      trailing: count > 0
-          ? TagCountBadge(
-              key: ValueKey('drawer_tag_badge_${tag.id}'),
-              colorIndex: tag.color,
-              count: count,
-            )
-          : null,
-      tileColor: isActive
-          ? (tagColor ?? theme.colorScheme.primary).withValues(alpha: 0.14)
-          : null,
-      onTap: () {
-        Navigator.pop(context);
-        _applyTagFilter(provider, tag);
-      },
-    );
   }
 
   /// Runs [MemoProvider.searchMemos] for [query], one query at a time. Results
@@ -1893,11 +1776,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
         onDrawerChanged: (isOpened) {
-          if (isOpened) {
-            unawaited(_loadDrawerTags());
-          } else if (_tagsExpanded) {
-            setState(() => _tagsExpanded = false);
-          }
+          if (!isOpened) _drawerKey.currentState?.collapse();
         },
         appBar: isSelectionMode
             ? AppBar(
@@ -2173,93 +2052,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-        drawer: Drawer(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              DrawerHeader(
-                decoration: BoxDecoration(
-                  color: isDarkMode ? Color(0xFF3B2E1E) : Colors.amber,
-                ),
-                child: Text(
-                  'kMemo',
-                  style: TextStyle(
-                    color: isDarkMode ? Colors.white70 : Colors.black87,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: Icon(Icons.lightbulb_outline),
-                title: Text(AppLocalizations.of(context)!.notes),
-                onTap: () => Navigator.pop(context),
-              ),
-              ListTile(
-                leading: Icon(Icons.archive_outlined),
-                title: Text(AppLocalizations.of(context)!.archiveScreen),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => ArchiveScreen()),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.sell_outlined),
-                title: Text(AppLocalizations.of(context)!.tags),
-                trailing: IconButton(
-                  tooltip: _tagsExpanded
-                      ? AppLocalizations.of(context)!.hideTags
-                      : AppLocalizations.of(context)!.showTags,
-                  icon: Icon(
-                    _tagsExpanded ? Icons.expand_less : Icons.expand_more,
-                  ),
-                  onPressed: _toggleTagsExpanded,
-                ),
-                onLongPress: _toggleTagsExpanded,
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const TagsScreen()),
-                  );
-                },
-              ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 180),
-                alignment: Alignment.topCenter,
-                child: _tagsExpanded
-                    ? _buildDrawerTags(provider)
-                    : const SizedBox.shrink(),
-              ),
-              ListTile(
-                leading: Icon(Icons.delete_outline),
-                title: Text(AppLocalizations.of(context)!.trash),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => TrashScreen()),
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.settings_outlined),
-                title: Text(AppLocalizations.of(context)!.settings),
-                // SettingsScreen
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => SettingsScreen()),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
+        drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.notes),
         body: Stack(
           children: [
             Column(

@@ -7,6 +7,7 @@ import '../../providers/theme_provider.dart';
 import '../trash_messages.dart';
 import '../widgets/memo_card.dart';
 import '../widgets/app_snackbar.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/swipe_action_card.dart';
 import 'memo_detail_screen.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -20,6 +21,7 @@ class ArchiveScreen extends StatefulWidget {
 
 class _ArchiveScreenState extends State<ArchiveScreen> {
   final List<String> _selectedUuids = [];
+  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
 
   void _toggleSelection(String uuid) {
     setState(() {
@@ -45,6 +47,10 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      onDrawerChanged: (isOpened) {
+        if (!isOpened) _drawerKey.currentState?.collapse();
+      },
+      drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.archive),
       appBar: isSelectionMode
           ? AppBar(
               backgroundColor: isDarkMode
@@ -278,11 +284,10 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                               ? l10n.noteRemovedFromArchive
                               : trashMessage(
                                   l10n,
-                                  retentionDays:
-                                      Provider.of<ThemeProvider>(
-                                        context,
-                                        listen: false,
-                                      ).trashRetention.days,
+                                  retentionDays: Provider.of<ThemeProvider>(
+                                    context,
+                                    listen: false,
+                                  ).trashRetention.days,
                                 ),
                           duration: Duration(seconds: 8),
                           actionLabel: l10n.undo,

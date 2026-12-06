@@ -1,0 +1,163 @@
+// test/app_drawer_test.dart
+
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kmemo/database/database.dart';
+import 'package:kmemo/main.dart';
+import 'package:kmemo/providers/memo_provider.dart';
+import 'package:kmemo/providers/theme_provider.dart';
+import 'package:kmemo/services/kdrive_storage.dart';
+import 'package:kmemo/ui/screens/archive_screen.dart';
+import 'package:kmemo/ui/screens/home_screen.dart';
+import 'package:kmemo/ui/screens/trash_screen.dart';
+import 'package:kmemo/ui/widgets/memo_card.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+
+  Future<AppDatabase> seed(WidgetTester tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final now = DateTime.now().toUtc();
+    await tester.runAsync(() async {
+      for (final tag in [
+        ('tag-work', 'Work', 'work', 1),
+        ('tag-home', 'Home', 'home', 2),
+      ]) {
+        await db.insertTag(
+          id: tag.$1,
+          name: tag.$2,
+          key: tag.$3,
+          createdAt: now,
+          changedAt: now,
+          color: tag.$4,
+        );
+      }
+      for (final memo in [
+        ('memo-alpha', 'Alpha', false, false),
+        ('memo-beta', 'Beta', false, false),
+        ('memo-archived', 'Archived note', true, false),
+        ('memo-trash', 'Trash note', false, true),
+      ]) {
+        await db
+            .into(db.memos)
+            .insert(
+              Memo(
+                uuid: memo.$1,
+                title: memo.$2,
+                createdAt: now,
+                updatedAt: now,
+                isSynced: false,
+                colorIndex: 0,
+                bgImageIndex: -1,
+                imageAttachments: '[]',
+                audioAttachments: '[]',
+                linkAttachments: '[]',
+                isArchived: memo.$3,
+                isDeleted: memo.$4,
+                isPinned: false,
+                sortIndex: 0,
+              ),
+            );
+      }
+      await db.setMemoTags('memo-alpha', ['tag-work']);
+      await db.setMemoTags('memo-beta', ['tag-home']);
+      await db.setMemoTags('memo-archived', ['tag-work']);
+    });
+    return db;
+  }
+
+  Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
+    final storage = KDriveStorage();
+    final provider = MemoProvider(db, storage: storage);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<AppDatabase>.value(value: db),
+          ChangeNotifierProvider<MemoProvider>.value(value: provider),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          Provider<KDriveStorage>.value(value: storage),
+        ],
+        child: const KMemoApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('the drawer navigates and highlights the current section', (
+    WidgetTester tester,
+  ) async {
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    // Notes is selected on the home.
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Notes')).selected,
+      isTrue,
+    );
+
+    await tester.tap(find.widgetWithText(ListTile, 'Archive'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchiveScreen), findsOneWidget);
+
+    // Archive is selected, and the trash replaces it instead of stacking.
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ListTile>(find.widgetWithText(ListTile, 'Archive'))
+          .selected,
+      isTrue,
+    );
+    await tester.tap(find.widgetWithText(ListTile, 'Trash'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrashScreen), findsOneWidget);
+
+    // The system back returns to the home, not to the archive.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('a tag in the archive drawer returns to the filtered home', (
+    WidgetTester tester,
+  ) async {
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Archive'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchiveScreen), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.widgetWithText(ListTile, 'Tags'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final work = find.byKey(const ValueKey('drawer_tag_tag-work'));
+    await tester.ensureVisible(work);
+    await tester.tap(work);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Beta'), findsNothing);
+    expect(find.text('Archived note'), findsNothing);
+    expect(find.byType(MemoCard), findsOneWidget);
+  });
+}
