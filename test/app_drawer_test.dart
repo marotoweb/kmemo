@@ -225,6 +225,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 200));
 
+    // The permanent thumb is the hint that the list scrolls.
+    final scrollbar = tester.widget<Scrollbar>(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollbar),
+      ),
+    );
+    expect(scrollbar.thumbVisibility, isTrue);
+    expect(scrollbar.interactive, isTrue);
+
     final drawerScrollable = find.descendant(
       of: find.byType(Drawer),
       matching: find.byType(Scrollable),

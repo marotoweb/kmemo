@@ -53,11 +53,18 @@ class _AppDrawerState extends State<AppDrawer> {
   List<TagWithCount>? _drawerTags;
   bool _drawerTagsLoading = false;
   bool _userToggled = false;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     unawaited(_restoreTagsExpanded());
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _restoreTagsExpanded() async {
@@ -145,60 +152,68 @@ class _AppDrawerState extends State<AppDrawer> {
     final theme = Theme.of(context);
 
     return Drawer(
-      child: ListView(
-        // The drawer header stays full bleed at the top. The bottom inset
-        // keeps the last entries above the system navigation bar once the
-        // list is scrolled to the end.
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewPaddingOf(context).bottom,
-        ),
-        children: [
-          DrawerHeader(
-            decoration: BoxDecoration(
-              color: isDarkMode ? const Color(0xFF3B2E1E) : Colors.amber,
-            ),
-            child: Text(
-              'kMemo',
-              style: TextStyle(
-                color: isDarkMode ? Colors.white70 : Colors.black87,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+      child: Scrollbar(
+        controller: _scrollController,
+        // The drawer content can be taller than the screen once the tags
+        // expand. A permanent thumb tells the user that the list scrolls.
+        thumbVisibility: true,
+        interactive: true,
+        child: ListView(
+          controller: _scrollController,
+          // The drawer header stays full bleed at the top. The bottom inset
+          // keeps the last entries above the system navigation bar once the
+          // list is scrolled to the end.
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          children: [
+            DrawerHeader(
+              decoration: BoxDecoration(
+                color: isDarkMode ? const Color(0xFF3B2E1E) : Colors.amber,
+              ),
+              child: Text(
+                'kMemo',
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white70 : Colors.black87,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
-          _sectionTile(
-            theme,
-            AppSection.notes,
-            Icons.lightbulb_outline,
-            l10n.notes,
-          ),
-          _sectionTile(
-            theme,
-            AppSection.archive,
-            Icons.archive_outlined,
-            l10n.archiveScreen,
-          ),
-          _tagsTile(theme, l10n),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            alignment: Alignment.topCenter,
-            child: _tagsExpanded
-                ? _buildDrawerTags(provider)
-                : const SizedBox.shrink(),
-          ),
-          _sectionTile(
-            theme,
-            AppSection.trash,
-            Icons.delete_outline,
-            l10n.trash,
-          ),
-          _sectionTile(
-            theme,
-            AppSection.settings,
-            Icons.settings_outlined,
-            l10n.settings,
-          ),
-        ],
+            _sectionTile(
+              theme,
+              AppSection.notes,
+              Icons.lightbulb_outline,
+              l10n.notes,
+            ),
+            _sectionTile(
+              theme,
+              AppSection.archive,
+              Icons.archive_outlined,
+              l10n.archiveScreen,
+            ),
+            _tagsTile(theme, l10n),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.topCenter,
+              child: _tagsExpanded
+                  ? _buildDrawerTags(provider)
+                  : const SizedBox.shrink(),
+            ),
+            _sectionTile(
+              theme,
+              AppSection.trash,
+              Icons.delete_outline,
+              l10n.trash,
+            ),
+            _sectionTile(
+              theme,
+              AppSection.settings,
+              Icons.settings_outlined,
+              l10n.settings,
+            ),
+          ],
+        ),
       ),
     );
   }
