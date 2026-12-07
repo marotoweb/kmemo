@@ -184,11 +184,11 @@ abstract class AppLocalizations {
   /// **'Confirmar'**
   String get confirm;
 
-  /// No description provided for @copyToKdrive.
+  /// No description provided for @exportDocxToKdrive.
   ///
   /// In pt, this message translates to:
-  /// **'Copiar para o kDrive'**
-  String get copyToKdrive;
+  /// **'Exportar .docx para o kDrive'**
+  String get exportDocxToKdrive;
 
   /// No description provided for @create.
   ///
@@ -976,6 +976,12 @@ abstract class AppLocalizations {
   /// **'Sincronize as suas notas com kDrive ou WebDAV'**
   String get syncSubtitle;
 
+  /// No description provided for @syncAutomaticHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas são sincronizadas automaticamente após cada alteração. O botão de sincronizar no ecrã principal força um ciclo completo.'**
+  String get syncAutomaticHint;
+
   /// No description provided for @remoteOverwritePending.
   ///
   /// In pt, this message translates to:
@@ -1510,53 +1516,53 @@ abstract class AppLocalizations {
   /// **'Editar'**
   String get editLink;
 
-  /// No description provided for @copiedToKdrive.
+  /// No description provided for @exportedToKdrive.
   ///
   /// In pt, this message translates to:
-  /// **'Copiado para o kDrive'**
-  String get copiedToKdrive;
+  /// **'Exportado para o kDrive'**
+  String get exportedToKdrive;
 
-  /// No description provided for @copyToKdriveFailed.
+  /// No description provided for @exportDocxToKdriveFailed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao copiar para o kDrive'**
-  String get copyToKdriveFailed;
+  /// **'Falha ao exportar para o kDrive'**
+  String get exportDocxToKdriveFailed;
 
-  /// No description provided for @copyToCloud.
+  /// No description provided for @exportDocxToCloud.
   ///
   /// In pt, this message translates to:
-  /// **'Copiar para a nuvem'**
-  String get copyToCloud;
+  /// **'Exportar .docx para a nuvem'**
+  String get exportDocxToCloud;
 
-  /// No description provided for @copyToWebdav.
+  /// No description provided for @exportDocxToWebdav.
   ///
   /// In pt, this message translates to:
-  /// **'Copiar para o WebDAV'**
-  String get copyToWebdav;
+  /// **'Exportar .docx para o WebDAV'**
+  String get exportDocxToWebdav;
 
-  /// No description provided for @copiedToCloud.
+  /// No description provided for @exportedToCloud.
   ///
   /// In pt, this message translates to:
-  /// **'Copiado para a nuvem'**
-  String get copiedToCloud;
+  /// **'Exportado para a nuvem'**
+  String get exportedToCloud;
 
-  /// No description provided for @copiedToWebdav.
+  /// No description provided for @exportedToWebdav.
   ///
   /// In pt, this message translates to:
-  /// **'Copiado para o WebDAV'**
-  String get copiedToWebdav;
+  /// **'Exportado para o WebDAV'**
+  String get exportedToWebdav;
 
-  /// No description provided for @copyToCloudFailed.
+  /// No description provided for @exportDocxToCloudFailed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao copiar para a nuvem'**
-  String get copyToCloudFailed;
+  /// **'Falha ao exportar para a nuvem'**
+  String get exportDocxToCloudFailed;
 
-  /// No description provided for @copyToWebdavFailed.
+  /// No description provided for @exportDocxToWebdavFailed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao copiar para o WebDAV'**
-  String get copyToWebdavFailed;
+  /// **'Falha ao exportar para o WebDAV'**
+  String get exportDocxToWebdavFailed;
 
   /// No description provided for @cloudNotConfigured.
   ///

@@ -48,7 +48,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirm => 'Confirm';
 
   @override
-  String get copyToKdrive => 'Copy to kDrive';
+  String get exportDocxToKdrive => 'Export .docx to kDrive';
 
   @override
   String get create => 'Create';
@@ -501,6 +501,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSubtitle => 'Sync your notes with kDrive or WebDAV';
 
   @override
+  String get syncAutomaticHint =>
+      'Notes sync automatically after each change. The sync button on the home screen forces a full pass.';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count note(s) in the destination folder were never read by this device.';
   }
@@ -835,28 +839,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editLink => 'Edit';
 
   @override
-  String get copiedToKdrive => 'Copied to kDrive';
+  String get exportedToKdrive => 'Exported to kDrive';
 
   @override
-  String get copyToKdriveFailed => 'Failed to copy to kDrive';
+  String get exportDocxToKdriveFailed => 'Failed to export to kDrive';
 
   @override
-  String get copyToCloud => 'Copy to the cloud';
+  String get exportDocxToCloud => 'Export .docx to the cloud';
 
   @override
-  String get copyToWebdav => 'Copy to WebDAV';
+  String get exportDocxToWebdav => 'Export .docx to WebDAV';
 
   @override
-  String get copiedToCloud => 'Copied to the cloud';
+  String get exportedToCloud => 'Exported to the cloud';
 
   @override
-  String get copiedToWebdav => 'Copied to WebDAV';
+  String get exportedToWebdav => 'Exported to WebDAV';
 
   @override
-  String get copyToCloudFailed => 'Failed to copy to the cloud';
+  String get exportDocxToCloudFailed => 'Failed to export to the cloud';
 
   @override
-  String get copyToWebdavFailed => 'Failed to copy to WebDAV';
+  String get exportDocxToWebdavFailed => 'Failed to export to WebDAV';
 
   @override
   String get cloudNotConfigured => 'No remote storage is configured';

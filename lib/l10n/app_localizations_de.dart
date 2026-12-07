@@ -48,7 +48,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get confirm => 'Bestätigen';
 
   @override
-  String get copyToKdrive => 'Zu kDrive kopieren';
+  String get exportDocxToKdrive => '.docx nach kDrive exportieren';
 
   @override
   String get create => 'Erstellen';
@@ -504,6 +504,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Synchronisieren Sie Ihre Notizen mit kDrive oder WebDAV';
 
   @override
+  String get syncAutomaticHint =>
+      'Notizen werden nach jeder Änderung automatisch synchronisiert. Die Schaltfläche zum Synchronisieren auf dem Startbildschirm erzwingt einen vollständigen Durchlauf.';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count Notiz(en) im Zielordner wurden von diesem Gerät nie gelesen.';
   }
@@ -839,28 +843,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editLink => 'Bearbeiten';
 
   @override
-  String get copiedToKdrive => 'In kDrive kopiert';
+  String get exportedToKdrive => 'Nach kDrive exportiert';
 
   @override
-  String get copyToKdriveFailed => 'Kopie nach kDrive fehlgeschlagen';
+  String get exportDocxToKdriveFailed => 'Export nach kDrive fehlgeschlagen';
 
   @override
-  String get copyToCloud => 'In die Cloud kopieren';
+  String get exportDocxToCloud => '.docx in die Cloud exportieren';
 
   @override
-  String get copyToWebdav => 'Zu WebDAV kopieren';
+  String get exportDocxToWebdav => '.docx nach WebDAV exportieren';
 
   @override
-  String get copiedToCloud => 'In die Cloud kopiert';
+  String get exportedToCloud => 'In die Cloud exportiert';
 
   @override
-  String get copiedToWebdav => 'In WebDAV kopiert';
+  String get exportedToWebdav => 'Nach WebDAV exportiert';
 
   @override
-  String get copyToCloudFailed => 'Kopie in die Cloud fehlgeschlagen';
+  String get exportDocxToCloudFailed => 'Export in die Cloud fehlgeschlagen';
 
   @override
-  String get copyToWebdavFailed => 'Kopie nach WebDAV fehlgeschlagen';
+  String get exportDocxToWebdavFailed => 'Export nach WebDAV fehlgeschlagen';
 
   @override
   String get cloudNotConfigured => 'Kein Remote-Speicher konfiguriert';

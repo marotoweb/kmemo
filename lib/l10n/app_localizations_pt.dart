@@ -48,7 +48,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get confirm => 'Confirmar';
 
   @override
-  String get copyToKdrive => 'Copiar para o kDrive';
+  String get exportDocxToKdrive => 'Exportar .docx para o kDrive';
 
   @override
   String get create => 'Criar';
@@ -501,6 +501,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get syncSubtitle => 'Sincronize as suas notas com kDrive ou WebDAV';
 
   @override
+  String get syncAutomaticHint =>
+      'As notas são sincronizadas automaticamente após cada alteração. O botão de sincronizar no ecrã principal força um ciclo completo.';
+
+  @override
   String remoteOverwritePending(int count) {
     return 'Há $count nota(s) na pasta de destino que este dispositivo nunca leu.';
   }
@@ -836,28 +840,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editLink => 'Editar';
 
   @override
-  String get copiedToKdrive => 'Copiado para o kDrive';
+  String get exportedToKdrive => 'Exportado para o kDrive';
 
   @override
-  String get copyToKdriveFailed => 'Falha ao copiar para o kDrive';
+  String get exportDocxToKdriveFailed => 'Falha ao exportar para o kDrive';
 
   @override
-  String get copyToCloud => 'Copiar para a nuvem';
+  String get exportDocxToCloud => 'Exportar .docx para a nuvem';
 
   @override
-  String get copyToWebdav => 'Copiar para o WebDAV';
+  String get exportDocxToWebdav => 'Exportar .docx para o WebDAV';
 
   @override
-  String get copiedToCloud => 'Copiado para a nuvem';
+  String get exportedToCloud => 'Exportado para a nuvem';
 
   @override
-  String get copiedToWebdav => 'Copiado para o WebDAV';
+  String get exportedToWebdav => 'Exportado para o WebDAV';
 
   @override
-  String get copyToCloudFailed => 'Falha ao copiar para a nuvem';
+  String get exportDocxToCloudFailed => 'Falha ao exportar para a nuvem';
 
   @override
-  String get copyToWebdavFailed => 'Falha ao copiar para o WebDAV';
+  String get exportDocxToWebdavFailed => 'Falha ao exportar para o WebDAV';
 
   @override
   String get cloudNotConfigured =>

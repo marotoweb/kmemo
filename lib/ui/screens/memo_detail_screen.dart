@@ -1999,6 +1999,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
               // ),
               if (!_readOnly)
                 IconButton(
+                  tooltip: AppLocalizations.of(context)!.archive,
                   icon: Icon(Icons.archive_outlined, color: iconColor),
                   onPressed: () async {
                     // ignore: use_build_context_synchronously

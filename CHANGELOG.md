@@ -15,8 +15,10 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **Filter the home by tag:** the filter icon opens the sort order and the tag list. The title shows the active tag, counts include active notes only, and a note created while filtering gets the tag. The filter icon and the tag counts keep the same colour whatever the tag.
 - [All] **The drawer on the archive and trash:** the notes, archive and trash pages share the drawer, with the current page highlighted. "Notes" returns to the home, and a tag in the drawer opens the home filtered. The tag list stays expanded after a restart, the count keeps the same neutral colour for every tag, the list scrolls to the last entry above the system navigation bar.
 - [All] **Scrollbars on every page:** a subtle bar appears for a moment when a scrollable page opens, only when there is something to scroll, then fades. The thumb is muted so it blends with the dark theme.
+- [All] **The .docx export is labelled as an export:** the menu entry says "Export .docx", so it is no longer mistaken for the save action, and the sync settings explain that edits are sent automatically.
 
 ### 🐛 Fixes
+- [All] **The side menu closes on back:** with the menu open on the home screen, the system back left the app and kept the menu open. It now closes the menu first, then the search or the tag filter.
 - [All] **Zero counts:** the tag page and the licenses page no longer read "1" when they have no notes or libraries. Portuguese and French count zero as one, so the zero branch is now explicit.
 - [All] **Release package name:** the release build uses `com.marotoweb.kmemo` again, not the test package, and the launcher label and icon return to the release values.
 - [CI] **Release identity guards:** the test suite, the Android workflows, the public-sync and the F-Droid CI reject the test package identity, so a killed test build cannot reach a release.

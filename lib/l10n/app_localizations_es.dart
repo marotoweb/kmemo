@@ -48,7 +48,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get confirm => 'Confirmar';
 
   @override
-  String get copyToKdrive => 'Copiar a kDrive';
+  String get exportDocxToKdrive => 'Exportar .docx a kDrive';
 
   @override
   String get create => 'Crear';
@@ -501,6 +501,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get syncSubtitle => 'Sincroniza tus notas con kDrive o WebDAV';
 
   @override
+  String get syncAutomaticHint =>
+      'Las notas se sincronizan automáticamente después de cada cambio. El botón de sincronización de la pantalla principal fuerza un ciclo completo.';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count nota(s) en la carpeta de destino nunca fueron leídas por este dispositivo.';
   }
@@ -836,28 +840,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get editLink => 'Editar';
 
   @override
-  String get copiedToKdrive => 'Copiado en kDrive';
+  String get exportedToKdrive => 'Exportado a kDrive';
 
   @override
-  String get copyToKdriveFailed => 'Error al copiar en kDrive';
+  String get exportDocxToKdriveFailed => 'Error al exportar a kDrive';
 
   @override
-  String get copyToCloud => 'Copiar a la nube';
+  String get exportDocxToCloud => 'Exportar .docx a la nube';
 
   @override
-  String get copyToWebdav => 'Copiar a WebDAV';
+  String get exportDocxToWebdav => 'Exportar .docx a WebDAV';
 
   @override
-  String get copiedToCloud => 'Copiado en la nube';
+  String get exportedToCloud => 'Exportado a la nube';
 
   @override
-  String get copiedToWebdav => 'Copiado en WebDAV';
+  String get exportedToWebdav => 'Exportado a WebDAV';
 
   @override
-  String get copyToCloudFailed => 'Error al copiar en la nube';
+  String get exportDocxToCloudFailed => 'Error al exportar a la nube';
 
   @override
-  String get copyToWebdavFailed => 'Error al copiar en WebDAV';
+  String get exportDocxToWebdavFailed => 'Error al exportar a WebDAV';
 
   @override
   String get cloudNotConfigured =>

@@ -36,6 +36,7 @@ import 'memo_detail_screen.dart';
 import 'sync_settings_screen.dart';
 import '../sync_date_format.dart';
 import '../cloud_export.dart';
+import '../manual_sync.dart';
 import '../sync_message.dart';
 import '../trash_messages.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -59,6 +60,12 @@ const double _kFabBottomOffset = 156;
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final List<String> _selectedUuids = [];
   final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Whether the side menu is open. The system back must close it before it
+  /// can leave the home: without this the root route finished the activity
+  /// while the drawer stayed open.
+  bool _isDrawerOpen = false;
   static const MethodChannel _widgetChannel = MethodChannel(
     'com.marotoweb.kmemo/widget',
   );
@@ -1518,52 +1525,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // A cycle is already running: starting another one would queue a second,
     // redundant pass on top of it.
     if (_isSyncing) return;
-    final l10n = AppLocalizations.of(context)!;
-    final storage = provider.storage;
-    if (storage == null || !storage.isConfigured) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        buildAppSnackBar(
-          context,
-          message: l10n.cloudNotConfigured,
-          actionLabel: l10n.settings,
-          onAction: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => SyncSettingsScreen())),
-        ),
-      );
-      return;
-    }
 
     if (showProgress) _startSyncProgress();
     try {
-      final undecryptable = await provider.performSync(
-        force: true,
-        onProgress: showProgress ? _updateSyncProgress : null,
-        // An encrypted folder has to be readable from here too: asking for
-        // the passphrase is how the app adopts the encryption of the folder.
-        requestPassphrase: (file) async => mounted
-            ? requestSyncPassphrase(context, remoteFileId: file)
-            : Future<String?>.value(),
-        confirmDeleteRemote: (_) async =>
-            mounted ? confirmDeleteRemoteNote(context) : false,
-      );
-      if (!mounted) return;
-      final message = undecryptable > 0
-          // The string declares `count` as text, unlike the others.
-          ? l10n.syncPartialFailure('$undecryptable')
-          : syncResultMessage(
-              l10n,
-              synced: provider.lastSyncNoteCount,
-              deleted: provider.lastSyncDeletedCount,
-            );
-      ScaffoldMessenger.of(
+      await runManualSync(
         context,
-      ).showSnackBar(buildAppSnackBar(context, message: message));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        buildAppSnackBar(context, message: l10n.syncErrorWithDetail('$e')),
+        provider,
+        onProgress: showProgress ? _updateSyncProgress : null,
       );
     } finally {
       if (showProgress) _stopSyncProgress();
@@ -1762,11 +1730,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
 
     return PopScope(
-      // The system back button closes the search or clears the tag filter
-      // before leaving the app.
-      canPop: !_isSearching && provider.activeTag == null,
+      // The system back button closes the drawer, the search or the tag filter
+      // before leaving the app. The root route is the one that can finish the
+      // activity, so the drawer has to be part of this decision.
+      canPop: !_isDrawerOpen && !_isSearching && provider.activeTag == null,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (_isDrawerOpen) {
+          _scaffoldKey.currentState?.closeDrawer();
+          return;
+        }
         if (_isSearching) {
           _closeSearch();
         } else if (provider.activeTag != null) {
@@ -1774,6 +1747,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
+        key: _scaffoldKey,
         appBar: isSelectionMode
             ? AppBar(
                 backgroundColor: isDarkMode
@@ -2045,6 +2019,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
         onDrawerChanged: (isOpened) {
           if (isOpened) _drawerKey.currentState?.flashScrollbar();
+          if (_isDrawerOpen != isOpened) {
+            setState(() => _isDrawerOpen = isOpened);
+          }
         },
         drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.notes),
         body: Stack(

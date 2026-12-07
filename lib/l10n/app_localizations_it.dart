@@ -48,7 +48,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get confirm => 'Conferma';
 
   @override
-  String get copyToKdrive => 'Copia su kDrive';
+  String get exportDocxToKdrive => 'Esporta .docx su kDrive';
 
   @override
   String get create => 'Crea';
@@ -501,6 +501,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get syncSubtitle => 'Sincronizza le tue note con kDrive o WebDAV';
 
   @override
+  String get syncAutomaticHint =>
+      'Le note vengono sincronizzate automaticamente dopo ogni modifica. Il pulsante di sincronizzazione nella schermata principale forza un ciclo completo.';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count nota/e nella cartella di destinazione non è mai stata letta da questo dispositivo.';
   }
@@ -836,28 +840,31 @@ class AppLocalizationsIt extends AppLocalizations {
   String get editLink => 'Modifica';
 
   @override
-  String get copiedToKdrive => 'Copiato su kDrive';
+  String get exportedToKdrive => 'Esportato su kDrive';
 
   @override
-  String get copyToKdriveFailed => 'Errore durante la copia su kDrive';
+  String get exportDocxToKdriveFailed =>
+      'Errore durante l\'esportazione su kDrive';
 
   @override
-  String get copyToCloud => 'Copia sul cloud';
+  String get exportDocxToCloud => 'Esporta .docx sul cloud';
 
   @override
-  String get copyToWebdav => 'Copia su WebDAV';
+  String get exportDocxToWebdav => 'Esporta .docx su WebDAV';
 
   @override
-  String get copiedToCloud => 'Copiato sul cloud';
+  String get exportedToCloud => 'Esportato sul cloud';
 
   @override
-  String get copiedToWebdav => 'Copiato su WebDAV';
+  String get exportedToWebdav => 'Esportato su WebDAV';
 
   @override
-  String get copyToCloudFailed => 'Errore durante la copia sul cloud';
+  String get exportDocxToCloudFailed =>
+      'Errore durante l\'esportazione sul cloud';
 
   @override
-  String get copyToWebdavFailed => 'Errore durante la copia su WebDAV';
+  String get exportDocxToWebdavFailed =>
+      'Errore durante l\'esportazione su WebDAV';
 
   @override
   String get cloudNotConfigured => 'Nessun archivio remoto configurato';

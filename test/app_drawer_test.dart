@@ -133,6 +133,25 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
+  testWidgets('back closes the drawer instead of leaving the home', (
+    WidgetTester tester,
+  ) async {
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Notes'), findsOneWidget);
+
+    // At the root the drawer used to be skipped: the activity finished with
+    // the menu still open.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ListTile, 'Notes'), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
   testWidgets('the tag list stays expanded after a restart', (
     WidgetTester tester,
   ) async {
