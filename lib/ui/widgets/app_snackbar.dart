@@ -9,6 +9,10 @@ import 'package:flutter/material.dart';
 /// dark theme uses for snackbars. Custom backgrounds (error/success) also get
 /// a foreground computed from their brightness instead of relying on the
 /// default snackbar text color.
+///
+/// A bar with an action closes after [duration]. Flutter makes such a bar
+/// persist by default, which left the Undo bars on screen until they were
+/// tapped, so every bar built here opts out.
 SnackBar buildAppSnackBar(
   BuildContext context, {
   required String message,
@@ -33,6 +37,7 @@ SnackBar buildAppSnackBar(
     content: Text(message, style: TextStyle(color: foreground)),
     backgroundColor: background,
     duration: duration,
+    persist: false,
     action: (actionLabel != null && onAction != null)
         ? SnackBarAction(
             label: actionLabel,

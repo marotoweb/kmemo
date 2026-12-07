@@ -306,4 +306,29 @@ void main() {
       tester.view.viewPadding.bottom / tester.view.devicePixelRatio,
     );
   });
+
+  testWidgets('a bar left on the list does not follow to another section', (
+    WidgetTester tester,
+  ) async {
+    final db = await seed(tester);
+    await pumpApp(tester, db);
+
+    // A bar with Undo, as the list shows after an archive.
+    ScaffoldMessenger.of(tester.element(find.text('Alpha'))).showSnackBar(
+      const SnackBar(
+        content: Text('Barra da lista'),
+        duration: Duration(minutes: 5),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Barra da lista'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Archive'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ArchiveScreen), findsOneWidget);
+    expect(find.text('Barra da lista'), findsNothing);
+  });
 }

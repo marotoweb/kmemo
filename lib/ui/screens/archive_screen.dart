@@ -93,7 +93,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                       final scaffoldMessenger = ScaffoldMessenger.of(context);
                       scaffoldMessenger.hideCurrentSnackBar();
 
-                      final snackBarController = scaffoldMessenger.showSnackBar(
+                      scaffoldMessenger.showSnackBar(
                         buildAppSnackBar(
                           context,
                           message: uuidsToUnarchive.length > 1
@@ -115,12 +115,6 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                           },
                         ),
                       );
-
-                      Future.delayed(Duration(seconds: 8), () {
-                        try {
-                          snackBarController.close();
-                        } catch (_) {}
-                      });
                     } else if (value == 'delete') {
                       await memoProvider.deleteMultiple(_selectedUuids);
                       _clearSelection();
@@ -171,7 +165,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                       final scaffoldMessenger = ScaffoldMessenger.of(context);
                       scaffoldMessenger.hideCurrentSnackBar();
 
-                      final snackBarController = scaffoldMessenger.showSnackBar(
+                      scaffoldMessenger.showSnackBar(
                         buildAppSnackBar(
                           context,
                           message: uuidsToUnarchive.length > 1
@@ -193,12 +187,6 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                           },
                         ),
                       );
-
-                      Future.delayed(Duration(seconds: 8), () {
-                        try {
-                          snackBarController.close();
-                        } catch (_) {}
-                      });
                     },
                   ),
               ],
@@ -277,7 +265,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                       final scaffoldMessenger = ScaffoldMessenger.of(context);
                       scaffoldMessenger.hideCurrentSnackBar();
 
-                      final snackBarController = scaffoldMessenger.showSnackBar(
+                      scaffoldMessenger.showSnackBar(
                         buildAppSnackBar(
                           context,
                           message: isUnarchive
@@ -301,12 +289,6 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                           },
                         ),
                       );
-
-                      Future.delayed(Duration(seconds: 8), () {
-                        try {
-                          snackBarController.close();
-                        } catch (_) {}
-                      });
                     },
                     child: MemoCard(
                       memo: memo,

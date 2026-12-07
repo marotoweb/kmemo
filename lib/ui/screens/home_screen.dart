@@ -1632,7 +1632,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         scaffoldMessenger.hideCurrentSnackBar();
 
-        final snackBarController = scaffoldMessenger.showSnackBar(
+        scaffoldMessenger.showSnackBar(
           buildAppSnackBar(
             context,
             message: isArchive
@@ -1656,12 +1656,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             },
           ),
         );
-
-        Future.delayed(const Duration(seconds: 8), () {
-          try {
-            snackBarController.close();
-          } catch (_) {}
-        });
       },
       child: MemoCard(
         memo: memo,
@@ -1810,7 +1804,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         final scaffoldMessenger = ScaffoldMessenger.of(context);
                         scaffoldMessenger.hideCurrentSnackBar();
 
-                        final snackBarController = scaffoldMessenger
+                        scaffoldMessenger
                             .showSnackBar(
                               buildAppSnackBar(
                                 context,
@@ -1836,12 +1830,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 },
                               ),
                             );
-
-                        Future.delayed(Duration(seconds: 8), () {
-                          try {
-                            snackBarController.close();
-                          } catch (_) {}
-                        });
                       } else if (value == 'delete') {
                         final uuidsToDelete = List<String>.from(_selectedUuids);
                         _clearSelection();
@@ -1853,7 +1841,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         final scaffoldMessenger = ScaffoldMessenger.of(context);
                         scaffoldMessenger.hideCurrentSnackBar();
 
-                        final snackBarController = scaffoldMessenger
+                        scaffoldMessenger
                             .showSnackBar(
                               buildAppSnackBar(
                                 context,
@@ -1875,12 +1863,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 },
                               ),
                             );
-
-                        Future.delayed(Duration(seconds: 8), () {
-                          try {
-                            snackBarController.close();
-                          } catch (_) {}
-                        });
                       } else if (value == 'copy') {
                         await memoProvider.duplicateMultiple(_selectedUuids);
                         _clearSelection();

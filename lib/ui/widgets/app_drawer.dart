@@ -128,9 +128,13 @@ class AppDrawerState extends State<AppDrawer> {
   }
 
   void _selectSection(AppSection section) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final nav = Navigator.of(context);
     nav.pop();
     if (section == widget.currentSection) return;
+    // A bar with Undo belongs to the page that showed it, so switching
+    // sections does not carry it along.
+    messenger?.hideCurrentSnackBar();
     if (section == AppSection.notes) {
       nav.popUntil((route) => route.isFirst);
       return;

@@ -375,6 +375,15 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     // Fixed id for the text block when the note stays in running text mode
     _textBlockUuid = '${_currentMemo.uuid}_text_fixed';
     _loadMemoData();
+
+    // A bar with Undo belongs to the list that showed it. The messenger lives
+    // above the routes, so a bar left by archiving or unarchiving used to
+    // follow the user into the next note they opened. Dismiss it once the
+    // editor is on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    });
   }
 
   @override
@@ -1997,20 +2006,50 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
               //   icon: Icon(Icons.notification_add_outlined, color: iconColor),
               //   onPressed: () {},
               // ),
+              // An archived note shows the opposite action in the same slot:
+              // the icon that took it out of the list is the one that puts it
+              // back, and the bar undoes either direction.
               if (!_readOnly)
                 IconButton(
-                  tooltip: AppLocalizations.of(context)!.archive,
-                  icon: Icon(Icons.archive_outlined, color: iconColor),
+                  tooltip: _currentMemo.isArchived
+                      ? AppLocalizations.of(context)!.removeFromArchive
+                      : AppLocalizations.of(context)!.archive,
+                  icon: Icon(
+                    _currentMemo.isArchived
+                        ? Icons.unarchive
+                        : Icons.archive_outlined,
+                    color: iconColor,
+                  ),
                   onPressed: () async {
-                    // ignore: use_build_context_synchronously
-                    await context.read<MemoProvider>().archiveMemoStatus(
-                      widget.memo.uuid,
-                      true,
-                    );
-                    // ignore: use_build_context_synchronously
+                    final l10n = AppLocalizations.of(context)!;
+                    final provider = context.read<MemoProvider>();
                     final navigator = Navigator.of(context);
+                    final messenger = ScaffoldMessenger.of(context);
+                    final uuid = widget.memo.uuid;
+                    final archived = _currentMemo.isArchived;
+                    // Built before the screen closes: the bar is shown by the
+                    // app's messenger, so Undo still works on the list after
+                    // the editor is gone. Archiving by mistake from here used
+                    // to leave no way back except the Archive page.
+                    final snackBar = buildAppSnackBar(
+                      context,
+                      message: archived
+                          ? l10n.noteRemovedFromArchive
+                          : l10n.noteArchived,
+                      duration: const Duration(seconds: 8),
+                      actionLabel: l10n.undo,
+                      onAction: () async {
+                        messenger.hideCurrentSnackBar();
+                        await provider.archiveMemoStatus(uuid, archived);
+                      },
+                    );
+                    await provider.archiveMemoStatus(uuid, !archived);
                     await _persistData();
-                    if (mounted) navigator.pop();
+                    if (!mounted) return;
+                    navigator.pop();
+                    messenger
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(snackBar);
                   },
                 ),
             ],
@@ -2334,7 +2373,7 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
     final messenger = ScaffoldMessenger.of(context);
     await _persistRemovedPreviews();
     if (!mounted) return;
-    final controller = messenger.showSnackBar(
+    messenger.showSnackBar(
       buildAppSnackBar(
         context,
         message: l10n.linkPreviewRemoved,
@@ -2347,11 +2386,6 @@ ${_isChecklistMode ? _listControllers.map((c) => '${_listCheckStates[_listContro
         },
       ),
     );
-    Future.delayed(Duration(seconds: 8), () {
-      try {
-        controller.close();
-      } catch (_) {}
-    });
   }
 
   Future<void> _openLink(String url) async {
