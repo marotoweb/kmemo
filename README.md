@@ -3,7 +3,7 @@
 <a href="https://www.buymeacoffee.com/marotoweb" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="72" height="20"></a>
 
 <h1 align="center">
-  <img src="assets/icon/icon.png" width="60" alt="kMemo Icon">
+  <img src="assets/icon/icon_orangebg.png" width="60" alt="kMemo Icon">
   kMemo
 </h1>
 
@@ -354,7 +354,10 @@ Two platform notes:
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/MainActivity.kt` | Intent handling (widget, shared text and shared images) |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/KMemoWidgetService.kt` | Native widget view factory |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/KMemoWidgetProvider.kt` | AppWidget lifecycle |
-| `assets/icon/icon.png` | App icon |
+| `assets/icon/icon.png` | App icon (transparent, used for generation) |
+| `assets/icon/icon_foreground.png` | Adaptive icon foreground layer |
+| `assets/icon/icon-672.png` | Full-colour master artwork, source for the generated icons |
+| `assets/icon/icon_orangebg.png` | Icon with background, used in this README |
 | `assets/backgrounds/` | Folder for note background images |
 
 ---
