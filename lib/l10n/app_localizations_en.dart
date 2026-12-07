@@ -502,7 +502,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncAutomaticHint =>
-      'Notes sync automatically after each change. The sync button on the home screen forces a full pass.';
+      'Notes are uploaded automatically after each change. Changes made on other devices are not downloaded automatically: pull the note list down or use the sync button on the home screen to get them.';
 
   @override
   String remoteOverwritePending(int count) {

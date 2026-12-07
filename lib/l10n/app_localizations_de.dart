@@ -505,7 +505,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncAutomaticHint =>
-      'Notizen werden nach jeder Änderung automatisch synchronisiert. Die Schaltfläche zum Synchronisieren auf dem Startbildschirm erzwingt einen vollständigen Durchlauf.';
+      'Notizen werden nach jeder Änderung automatisch hochgeladen. Änderungen von anderen Geräten werden nicht automatisch heruntergeladen: Ziehen Sie die Notizliste nach unten oder verwenden Sie die Schaltfläche zum Synchronisieren auf dem Startbildschirm, um sie zu erhalten.';
 
   @override
   String remoteOverwritePending(int count) {

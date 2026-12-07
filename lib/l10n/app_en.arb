@@ -180,7 +180,7 @@
   "dark": "Dark",
   "auto": "Auto",
   "syncSubtitle": "Sync your notes with kDrive or WebDAV",
-  "syncAutomaticHint": "Notes sync automatically after each change. The sync button on the home screen forces a full pass.",
+  "syncAutomaticHint": "Notes are uploaded automatically after each change. Changes made on other devices are not downloaded automatically: pull the note list down or use the sync button on the home screen to get them.",
   "remoteOverwritePending": "{count} note(s) in the destination folder were never read by this device.",
   "remoteOverwriteTitle": "Replace the notes in the destination folder?",
   "remoteOverwriteBody": "This device has never read {count} note(s) in the destination folder. Replacing them uploads this device's version over those copies; on kDrive the previous ones stay in the file history. If the remote copies are encrypted, kMemo asks for the passphrase first and keeps uploading encrypted.",

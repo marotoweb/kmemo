@@ -94,8 +94,8 @@ class SyncSectionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // The automatic sync runs after every edit; the hint explains that
-          // the home button is only the manual path.
+          // Uploads run after every edit, and the changes made on another
+          // device arrive on the next pull or manual sync; the hint says so.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(

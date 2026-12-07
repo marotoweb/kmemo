@@ -979,7 +979,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncAutomaticHint.
   ///
   /// In pt, this message translates to:
-  /// **'As notas são sincronizadas automaticamente após cada alteração. O botão de sincronizar no ecrã principal força um ciclo completo.'**
+  /// **'As notas são enviadas automaticamente após cada alteração. As alterações feitas noutros dispositivos não são recebidas automaticamente: puxe a lista de notas para baixo ou use o botão de sincronizar no ecrã principal para as receber.'**
   String get syncAutomaticHint;
 
   /// No description provided for @remoteOverwritePending.

@@ -152,7 +152,7 @@
   "dark": "Dunkel",
   "auto": "Auto",
   "syncSubtitle": "Synchronisieren Sie Ihre Notizen mit kDrive oder WebDAV",
-  "syncAutomaticHint": "Notizen werden nach jeder Änderung automatisch synchronisiert. Die Schaltfläche zum Synchronisieren auf dem Startbildschirm erzwingt einen vollständigen Durchlauf.",
+  "syncAutomaticHint": "Notizen werden nach jeder Änderung automatisch hochgeladen. Änderungen von anderen Geräten werden nicht automatisch heruntergeladen: Ziehen Sie die Notizliste nach unten oder verwenden Sie die Schaltfläche zum Synchronisieren auf dem Startbildschirm, um sie zu erhalten.",
   "remoteOverwritePending": "{count} Notiz(en) im Zielordner wurden von diesem Gerät nie gelesen.",
   "remoteOverwriteTitle": "Notizen im Zielordner ersetzen?",
   "remoteOverwriteBody": "Dieses Gerät hat {count} Notiz(en) im Zielordner nie gelesen. Beim Ersetzen wird die Version dieses Geräts über diese Kopien hochgeladen; bei kDrive bleiben die vorherigen im Dateiverlauf. Sind die entfernten Kopien verschlüsselt, fragt kMemo zuerst nach der Passphrase und lädt weiter verschlüsselt hoch.",

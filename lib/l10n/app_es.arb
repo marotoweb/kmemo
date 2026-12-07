@@ -152,7 +152,7 @@
   "dark": "Oscuro",
   "auto": "Auto",
   "syncSubtitle": "Sincroniza tus notas con kDrive o WebDAV",
-  "syncAutomaticHint": "Las notas se sincronizan automáticamente después de cada cambio. El botón de sincronización de la pantalla principal fuerza un ciclo completo.",
+  "syncAutomaticHint": "Las notas se envían automáticamente después de cada cambio. Los cambios hechos en otros dispositivos no se descargan automáticamente: desliza la lista de notas hacia abajo o usa el botón de sincronización de la pantalla principal para recibirlos.",
   "remoteOverwritePending": "{count} nota(s) en la carpeta de destino nunca fueron leídas por este dispositivo.",
   "remoteOverwriteTitle": "¿Sustituir las notas de la carpeta de destino?",
   "remoteOverwriteBody": "Este dispositivo nunca ha leído {count} nota(s) de la carpeta de destino. Sustituirlas sube la versión de este dispositivo sobre esas copias; en kDrive las anteriores quedan en el historial del archivo. Si las copias remotas están cifradas, kMemo pide primero la frase de paso y sigue subiendo cifrado.",

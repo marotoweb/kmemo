@@ -503,7 +503,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncAutomaticHint =>
-      'Les notes sont synchronisées automatiquement après chaque modification. Le bouton de synchronisation de l’écran principal force un cycle complet.';
+      'Les notes sont envoyées automatiquement après chaque modification. Les modifications faites sur d\'autres appareils ne sont pas téléchargées automatiquement : pour les recevoir, tirez la liste des notes vers le bas ou utilisez le bouton de synchronisation de l’écran principal.';
 
   @override
   String remoteOverwritePending(int count) {

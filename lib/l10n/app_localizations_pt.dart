@@ -502,7 +502,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncAutomaticHint =>
-      'As notas são sincronizadas automaticamente após cada alteração. O botão de sincronizar no ecrã principal força um ciclo completo.';
+      'As notas são enviadas automaticamente após cada alteração. As alterações feitas noutros dispositivos não são recebidas automaticamente: puxe a lista de notas para baixo ou use o botão de sincronizar no ecrã principal para as receber.';
 
   @override
   String remoteOverwritePending(int count) {
