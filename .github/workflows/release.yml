@@ -96,9 +96,15 @@ jobs:
         run: |
           TAG="${{ github.ref_name }}"
           VERSION=$(echo "$TAG" | sed 's/^v//')
-          echo "A extrair notas para a versão: $VERSION"
+          # A pre-release tag (v0.5.0-beta1) uses the notes of its base version
+          # (## 0.5.0) unless the changelog has a section for the pre-release.
+          SECTION="$VERSION"
+          if ! grep -q "^## $VERSION$" CHANGELOG.md; then
+            SECTION="${VERSION%%-*}"
+          fi
+          echo "A extrair notas para a versão: $SECTION"
           echo "RELEASE_BODY<<EOF_MARKER" >> $GITHUB_ENV
-          sed -n "/^## $VERSION/,/^## /p" CHANGELOG.md | sed '1d;$d' >> $GITHUB_ENV
+          sed -n "/^## $SECTION/,/^## /p" CHANGELOG.md | sed '1d;$d' >> $GITHUB_ENV
           echo "EOF_MARKER" >> $GITHUB_ENV
 
       - name: Upload APK to Release
@@ -112,3 +118,7 @@ jobs:
           name: "kMemo ${{ github.ref_name }}"
           tag_name: ${{ github.ref_name }}
           body: ${{ env.RELEASE_BODY }}
+          # A tag with a suffix (v0.5.0-beta1) is a pre-release: it must not
+          # become releases/latest, or the in-app update check would offer a
+          # test build to every stable user.
+          prerelease: ${{ contains(github.ref_name, '-') }}

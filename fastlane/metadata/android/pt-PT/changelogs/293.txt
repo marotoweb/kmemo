@@ -1,0 +1,7 @@
+kMemo 0.5.0 beta 1
+
+- Etiquetas nas notas: criar, renomear, mudar a cor e eliminar, e filtrar o ecrã principal por etiqueta.
+- As etiquetas aparecem na nota e no cartão, e a pesquisa encontra notas por etiqueta.
+- O menu lateral passa a existir no arquivo e no lixo, e "Notas" volta ao início.
+- Arquivar a partir do editor já permite anular, e uma nota arquivada pode ser reposta.
+- O botão voltar fecha o menu lateral em vez de sair da app.
