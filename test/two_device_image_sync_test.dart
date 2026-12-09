@@ -77,7 +77,11 @@ class _Server extends StorageRepository {
   }
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async {
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     write(memo, blocks);
     return _path(memo.uuid);
   }

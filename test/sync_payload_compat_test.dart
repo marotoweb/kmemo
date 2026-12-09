@@ -50,7 +50,11 @@ class _FakeRemote extends StorageRepository {
   }
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async {
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async {
     uploads++;
     files[memo.uuid] = encodeRemoteMemo(
       memo,

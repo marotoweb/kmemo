@@ -35,7 +35,11 @@ class _CountingStorage extends StorageRepository {
   Future<void> clearConfiguration() async {}
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async => null;
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async => null;
 
   @override
   Future<String?> uploadFile({
@@ -95,20 +99,20 @@ void main() {
     expect(storage.listCalls, 1);
   });
 
-  testWidgets('the sync button sits before the sort icon', (
+  testWidgets('the sync button sits before the sort and filter icon', (
     WidgetTester tester,
   ) async {
     await _pumpHome(tester);
 
     final sync = tester.getCenter(find.byIcon(Icons.cloud_sync_outlined));
-    final sort = tester.getCenter(find.byIcon(Icons.sort));
+    final sort = tester.getCenter(find.byIcon(Icons.filter_list));
     expect(sync.dx, lessThan(sort.dx));
 
     await tester.tap(find.byIcon(Icons.search));
     await tester.pump();
 
-    // Opening the search must not move the sort icon, which stays last.
-    expect(tester.getCenter(find.byIcon(Icons.sort)).dx, sort.dx);
+    // The tune icon stays last, so the sync button keeps its position too.
+    expect(tester.getCenter(find.byIcon(Icons.filter_list)).dx, sort.dx);
     expect(
       tester.getCenter(find.byIcon(Icons.cloud_sync_outlined)).dx,
       sync.dx,

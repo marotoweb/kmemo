@@ -333,10 +333,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
             ),
           );
         } else {
-          final provider = Provider.of<MemoProvider>(
-            context,
-            listen: false,
-          );
+          final provider = Provider.of<MemoProvider>(context, listen: false);
           ScaffoldMessenger.of(context).showSnackBar(
             buildAppSnackBar(
               context,
@@ -443,7 +440,8 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       },
       // Shared with the home screen, which can also run a cycle (pull to
       // sync, or the confirmation to replace remote copies).
-      requestPassphrase: (_) async => requestSyncPassphrase(context),
+      requestPassphrase: (file) async =>
+          requestSyncPassphrase(context, remoteFileId: file),
       confirmDeleteRemote: (_) async => confirmDeleteRemoteNote(context),
     );
   }
@@ -741,10 +739,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
           ),
         );
       } else {
-        final provider = Provider.of<MemoProvider>(
-          context,
-          listen: false,
-        );
+        final provider = Provider.of<MemoProvider>(context, listen: false);
         ScaffoldMessenger.of(context).showSnackBar(
           buildAppSnackBar(
             context,

@@ -8,8 +8,10 @@ import 'package:uuid/uuid.dart';
 import '../database/database.dart';
 import '../models/attachment_paths.dart';
 import '../models/home_sort.dart';
+import '../models/tags.dart';
 import '../services/image_attachment_service.dart';
 import '../services/memo_serialization.dart';
+import '../services/tag_config.dart';
 import '../services/storage_repository.dart';
 import '../services/sync_merge.dart';
 import '../services/encryption_service.dart';
@@ -18,7 +20,10 @@ import '../services/sync_debug_log.dart';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'theme_provider.dart'
-    show kImageOrphanRetentionDaysKey, kTrashRetentionDaysKey, kTrashRetentionDefaultDays;
+    show
+        kImageOrphanRetentionDaysKey,
+        kTrashRetentionDaysKey,
+        kTrashRetentionDefaultDays;
 
 class MemoProvider extends ChangeNotifier {
   final AppDatabase _db;
@@ -55,6 +60,26 @@ class MemoProvider extends ChangeNotifier {
   // change so cards can render synchronously instead of querying SQLite on
   // each build (which caused jank and height jumps while scrolling).
   final Map<String, List<Block>> _blocksByMemo = {};
+
+  // Tag cache: the tags of every note, refreshed with the block cache so a
+  // card build or the home filter never queries SQLite while scrolling.
+  final Map<String, List<Tag>> _tagsByMemo = {};
+
+  /// Tag currently filtering the home. Null means every active note.
+  ///
+  /// This is a view, not a saved setting: a restart clears it. The notes keep
+  /// their tags; only the list on the home is narrowed.
+  Tag? _activeTag;
+
+  /// Number of active notes that carry each tag, used by the filter badges.
+  /// Archived and trashed notes are left out, so the number matches the list
+  /// the filter produces.
+  final Map<String, int> _tagNoteCounts = {};
+
+  /// A local tag name or colour changed, so the shared config has to be
+  /// written on the next cycle. The notes themselves do not change.
+  bool _tagConfigDirty = false;
+  static const _tagConfigRevisionKey = 'tag_config_revision';
 
   // Home ordering preferences (persisted in SharedPreferences).
   HomeSortMode _sortMode = HomeSortMode.updated;
@@ -167,6 +192,31 @@ class MemoProvider extends ChangeNotifier {
   List<Memo> get archivedMemos =>
       _memos.where((m) => m.isArchived && !m.isDeleted).toList();
   List<Memo> get deletedMemos => _memos.where((m) => m.isDeleted).toList();
+
+  /// The tag filtering the home, or null when every active note is shown.
+  Tag? get activeTag => _activeTag;
+  String? get activeTagId => _activeTag?.id;
+
+  /// Active notes that carry each tag. Archived and trashed notes are not
+  /// counted: the badge must match the list the filter shows.
+  Map<String, int> get tagNoteCounts => _tagNoteCounts;
+
+  /// Narrows the home to [tag], or clears the filter when it is null.
+  void setActiveTag(Tag? tag) {
+    if (_activeTag == tag) return;
+    _activeTag = tag;
+    notifyListeners();
+  }
+
+  /// Active notes in the home order, narrowed by [activeTag] when set.
+  List<Memo> get homeMemos {
+    final sorted = _sortedActive(_memos);
+    final id = _activeTag?.id;
+    if (id == null) return sorted;
+    return sorted
+        .where((m) => _tagsByMemo[m.uuid]?.any((t) => t.id == id) ?? false)
+        .toList(growable: false);
+  }
 
   bool get isLoading => _isLoading;
 
@@ -285,16 +335,32 @@ class MemoProvider extends ChangeNotifier {
   }
 
   /// Searches active notes by title and block content (case-insensitive).
-  Future<List<Memo>> searchMemos(String query) async {
+  ///
+  /// When [tagId] is set, the results are narrowed to the notes that carry
+  /// that tag, so the home search respects the active tag filter.
+  Future<List<Memo>> searchMemos(String query, {String? tagId}) async {
     final term = '%${query.toLowerCase()}%';
+    final tagTerm = '%${tagKey(query)}%';
+    final tagFilter = tagId == null
+        ? ''
+        : ' AND EXISTS (SELECT 1 FROM memo_tags WHERE '
+              'memo_tags.memo_uuid = memos.uuid AND memo_tags.tag_id = ?3)';
     final rows = await _db
         .customSelect(
           'SELECT * FROM memos WHERE is_archived = 0 AND is_deleted = 0 AND '
           '(LOWER(title) LIKE ?1 OR EXISTS ('
           'SELECT 1 FROM blocks WHERE blocks.memo_uuid = memos.uuid '
-          'AND blocks.is_deleted = 0 AND LOWER(content) LIKE ?1))',
-          variables: [Variable.withString(term)],
-          readsFrom: {_db.memos, _db.blocks},
+          'AND blocks.is_deleted = 0 AND LOWER(content) LIKE ?1) OR EXISTS ('
+          'SELECT 1 FROM memo_tags JOIN tags ON tags.id = memo_tags.tag_id '
+          'WHERE memo_tags.memo_uuid = memos.uuid AND tags.deleted_at IS NULL '
+          'AND (LOWER(tags.name) LIKE ?1 OR tags.key LIKE ?2)))'
+          '$tagFilter',
+          variables: [
+            Variable.withString(term),
+            Variable.withString(tagTerm),
+            if (tagId != null) Variable.withString(tagId),
+          ],
+          readsFrom: {_db.memos, _db.blocks, _db.tags, _db.memoTags},
         )
         .get();
     final results = rows.map((row) => _db.memos.map(row.data)).toList();
@@ -312,6 +378,7 @@ class MemoProvider extends ChangeNotifier {
         notifyListeners();
         _updateWidgetData();
         _refreshBlocksCache();
+        _refreshTagsCache();
       },
       onError: (_) {
         _isLoading = false;
@@ -341,6 +408,339 @@ class MemoProvider extends ChangeNotifier {
 
   /// Blocks for [memoUuid] if already cached, or null when not loaded yet.
   List<Block>? cachedBlocksFor(String memoUuid) => _blocksByMemo[memoUuid];
+
+  /// Rebuilds the tag cache in one query, next to the block cache.
+  Future<void> _refreshTagsCache() async {
+    try {
+      final grouped = await _db.tagsByMemo();
+      _tagsByMemo
+        ..clear()
+        ..addAll(grouped);
+      _recomputeTagNoteCounts();
+      notifyListeners();
+    } catch (_) {
+      // Keep the previous cache if the query fails.
+    }
+  }
+
+  /// Rebuilds the per-tag counts from the memo and tag caches. No query: the
+  /// caches already hold everything the badges need.
+  void _recomputeTagNoteCounts() {
+    _tagNoteCounts.clear();
+    for (final memo in _memos) {
+      if (memo.isArchived || memo.isDeleted) continue;
+      for (final tag in _tagsByMemo[memo.uuid] ?? const <Tag>[]) {
+        _tagNoteCounts[tag.id] = (_tagNoteCounts[tag.id] ?? 0) + 1;
+      }
+    }
+  }
+
+  /// The tags of [memoUuid], from the cache. Empty until the first load.
+  List<Tag> tagsFor(String memoUuid) => _tagsByMemo[memoUuid] ?? const [];
+
+  /// Reads the tags of one note from the database, for the editor.
+  Future<List<Tag>> loadTagsFor(String memoUuid) => _db.tagsForMemo(memoUuid);
+
+  // -------------------------------------------------------------------------
+  // Tags
+  // -------------------------------------------------------------------------
+
+  Future<List<TagWithCount>> allTagsWithCounts() => _db.getAllTagsWithCounts();
+
+  /// The tag with [name], creating it when the normalised key is new.
+  ///
+  /// A deleted tag with the same key is revived instead of leaving a second
+  /// row: the unique key would reject it, and the tombstone has to keep one
+  /// identity for the notes that still reference it.
+  Future<Tag> createTag(String name, {int? color}) async {
+    final display = name.trim();
+    final key = tagKey(display);
+    final existing = await _db.tagByKey(key);
+    final now = DateTime.now().toUtc();
+    if (existing != null) {
+      if (existing.deletedAt == null) return existing;
+      await _db.reviveTag(
+        existing.id,
+        name: display,
+        key: key,
+        color: color,
+        clearColor: color == null,
+        changedAt: now,
+      );
+      await _refreshTagsCache();
+      _tagConfigDirty = true;
+      _scheduleSync();
+      return (await _db.tagById(existing.id))!;
+    }
+    final id = _uuid.v4();
+    await _db.insertTag(
+      id: id,
+      name: display,
+      key: key,
+      createdAt: now,
+      changedAt: now,
+      color: color,
+    );
+    await _refreshTagsCache();
+    _tagConfigDirty = true;
+    _scheduleSync();
+    return (await _db.tagById(id))!;
+  }
+
+  /// Renames or recolours a tag.
+  ///
+  /// The name and the colour are metadata in the shared config; the notes
+  /// carry only the uuid, so nothing is marked for sync here. A rename that
+  /// collides with another tag is refused.
+  Future<void> updateTag(
+    String id, {
+    String? name,
+    int? color,
+    bool clearColor = false,
+  }) async {
+    final display = name?.trim();
+    String? key;
+    if (display != null) {
+      key = tagKey(display);
+      final existing = await _db.tagByKey(key);
+      if (existing != null && existing.id != id) {
+        throw StateError('tag key already exists');
+      }
+    }
+    final current = await _db.tagById(id);
+    final now = DateTime.now().toUtc();
+    final changedAt = current != null && !now.isAfter(current.changedAt)
+        ? current.changedAt.add(const Duration(seconds: 1))
+        : now;
+    await _db.updateTag(
+      id,
+      name: display,
+      key: key,
+      color: color,
+      clearColor: clearColor,
+      changedAt: changedAt,
+    );
+    if (_activeTag?.id == id) {
+      _activeTag = await _db.tagById(id);
+    }
+    await _refreshTagsCache();
+    _tagConfigDirty = true;
+    _scheduleSync();
+  }
+
+  /// Deletes a tag. The row stays as a tombstone for the shared config; the
+  /// links go, so the next save of a note drops the id from its payload.
+  Future<void> deleteTag(String id) async {
+    await _db.markTagDeleted(id, DateTime.now().toUtc());
+    if (_activeTag?.id == id) _activeTag = null;
+    await _refreshTagsCache();
+    _tagConfigDirty = true;
+    _scheduleSync();
+  }
+
+  Future<void> setMemoTags(String memoUuid, Iterable<String> tagIds) async {
+    await _db.setMemoTags(memoUuid, tagIds);
+    await _db.updateMemoState(memoUuid, const MemosCompanion());
+    await _refreshTagsCache();
+  }
+
+  /// Applies the tag ids of a downloaded payload. The names and colours come
+  /// from the shared config, not from the note.
+  Future<void> applyRemoteTags(String memoUuid, List<String> tagIds) async {
+    final ids = tagIds.where((id) => id.isNotEmpty).toSet();
+    await _db.setMemoTags(memoUuid, ids);
+    await _refreshTagsCache();
+  }
+
+  /// Reads and writes `config.kmcfg`, the shared tag list.
+  ///
+  /// A device with no config and local tags creates it. A device that meets an
+  /// existing config merges by id and, for a tag with the same normalised name
+  /// but another id, adopts the remote id: the links move and the notes with
+  /// those links are marked for sync, because their payload carries the id.
+  Future<void> _syncTagConfig(
+    StorageRepository storage, {
+    Future<String?> Function(String)? requestPassphrase,
+  }) async {
+    if (!storage.isConfigured) return;
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final info = await storage.getRemoteConfig();
+      final localTags = await _db.allTags();
+      if (info == null) {
+        if (localTags.isEmpty) return;
+        await storage.uploadConfig(
+          encodeTagConfig(
+            localTags,
+            encryptionRequired: storage.encryptionEnabled,
+          ),
+        );
+        final after = await storage.getRemoteConfig();
+        if (after != null) {
+          await prefs.setInt(
+            _tagConfigRevisionKey,
+            after.updatedAt.millisecondsSinceEpoch,
+          );
+        }
+        _tagConfigDirty = false;
+        _syncLog(
+          '[MemoProvider] tag config created (${localTags.length} tags)',
+        );
+        return;
+      }
+      final revision = info.updatedAt.millisecondsSinceEpoch;
+      final stored = prefs.getInt(_tagConfigRevisionKey);
+      if (!_tagConfigDirty && stored == revision) return;
+      final bytes = await storage.downloadConfig(info);
+      if (bytes == null) return;
+      var config = decodeTagConfig(bytes);
+      if (config == null && tagConfigRequiresPassphrase(bytes)) {
+        // The header says the tags are encrypted. Ask for the passphrase now,
+        // before the notes, so a new device does not need a note first.
+        if (requestPassphrase != null &&
+            !EncryptionService.instance.isEnabled) {
+          final pass = await requestPassphrase(kTagConfigFileName);
+          if (pass != null && pass.trim().isNotEmpty) {
+            // Try the passphrase on the config before adopting it for the
+            // backend: a wrong one would be stored and every later upload
+            // would be blocked by the encryption guard.
+            EncryptionService.instance.enable(pass);
+            config = decodeTagConfig(bytes);
+            if (config == null) {
+              EncryptionService.instance.disable();
+              _syncLog('[MemoProvider] tag config passphrase rejected');
+            } else {
+              await _adoptRemoteEncryption(storage, pass);
+            }
+          }
+        }
+        if (config == null) {
+          _syncLog('[MemoProvider] tag config needs the passphrase');
+          return;
+        }
+      }
+      if (config == null) {
+        _syncLog('[MemoProvider] tag config unreadable');
+        return;
+      }
+      final changed = await mergeTagConfig(config.tags);
+      final merged = await _db.allTags();
+      if (changed || _tagConfigDirty) {
+        await storage.uploadConfig(
+          encodeTagConfig(
+            merged,
+            encryptionRequired: storage.encryptionEnabled,
+          ),
+        );
+        final after = await storage.getRemoteConfig();
+        if (after != null) {
+          await prefs.setInt(
+            _tagConfigRevisionKey,
+            after.updatedAt.millisecondsSinceEpoch,
+          );
+        }
+        _tagConfigDirty = false;
+        _syncLog('[MemoProvider] tag config merged and published');
+      } else {
+        await prefs.setInt(_tagConfigRevisionKey, revision);
+      }
+    } catch (e) {
+      _syncLog('[MemoProvider] tag config error: $e');
+    }
+  }
+
+  /// A [Tag] carrying the fields of a config entry, for the active filter.
+  Tag _tagFromConfig(TagConfigEntry entry) => Tag(
+    id: entry.id,
+    name: entry.name,
+    key: entry.key,
+    color: entry.color,
+    createdAt: entry.createdAt,
+    changedAt: entry.changedAt,
+    deletedAt: entry.deletedAt,
+  );
+
+  /// Merges the remote tags into the local table. Returns whether anything
+  /// changed and therefore needs to be published.
+  ///
+  /// Public so the adoption test can drive it without a backend; the sync is
+  /// the only production caller.
+  Future<bool> mergeTagConfig(List<TagConfigEntry> remote) async {
+    var changed = false;
+    final local = await _db.allTags();
+    final byId = {for (final tag in local) tag.id: tag};
+    final byKey = {for (final tag in local) tag.key: tag};
+
+    for (final entry in remote) {
+      final current = byId[entry.id];
+      if (current != null) {
+        if (!entry.changedAt.isAfter(current.changedAt)) continue;
+        if (entry.id == _activeTag?.id) {
+          _activeTag = entry.deletedAt != null ? null : _tagFromConfig(entry);
+        }
+        if (entry.deletedAt != null) {
+          await _db.markTagDeleted(entry.id, entry.deletedAt!);
+        } else if (current.deletedAt != null) {
+          await _db.reviveTag(
+            entry.id,
+            name: entry.name,
+            key: entry.key,
+            changedAt: entry.changedAt,
+            color: entry.color,
+          );
+        } else {
+          await _db.updateTag(
+            entry.id,
+            name: entry.name,
+            key: entry.key,
+            color: entry.color,
+            changedAt: entry.changedAt,
+          );
+        }
+        changed = true;
+        continue;
+      }
+
+      final sameName = byKey[entry.key];
+      if (sameName != null) {
+        // The other device created the same tag first. The remote id wins:
+        // move the links, drop the local row and mark the notes that carried
+        // it, because their payload has to write the new id.
+        if (_activeTag?.id == sameName.id) {
+          _activeTag = entry.deletedAt != null ? null : _tagFromConfig(entry);
+        }
+        final memoUuids = await _db.remapTagLinks(sameName.id, entry.id);
+        await _db.hardDeleteTag(sameName.id);
+        await _db.insertTag(
+          id: entry.id,
+          name: entry.name,
+          key: entry.key,
+          createdAt: entry.createdAt,
+          changedAt: entry.changedAt,
+          color: entry.color,
+          deletedAt: entry.deletedAt,
+        );
+        for (final uuid in memoUuids) {
+          await _db.updateMemoState(uuid, const MemosCompanion());
+        }
+        byKey.remove(sameName.key);
+        changed = true;
+      } else {
+        await _db.insertTag(
+          id: entry.id,
+          name: entry.name,
+          key: entry.key,
+          createdAt: entry.createdAt,
+          changedAt: entry.changedAt,
+          color: entry.color,
+          deletedAt: entry.deletedAt,
+        );
+        changed = true;
+      }
+    }
+    await _refreshTagsCache();
+    return changed;
+  }
 
   Future<Memo> createNewMemo() async {
     final now = DateTime.now().toUtc();
@@ -699,6 +1099,10 @@ class MemoProvider extends ChangeNotifier {
     // Images imported before the attachment rows existed are adopted once,
     // before the plan, so the cycle can upload them and the sweep can see them.
     await _adoptStoredAttachments();
+
+    // The tag config goes first: a device that has never seen it needs the
+    // names and colours before the notes that carry the tag ids.
+    await _syncTagConfig(storage, requestPassphrase: requestPassphrase);
 
     // Reload memo list from DB to ensure we have the latest data
     // (including notes marked as not synced via UPDATE)
@@ -1192,7 +1596,12 @@ class MemoProvider extends ChangeNotifier {
           'encryption=${storage.encryptionEnabled})',
         );
         final blocks = await _db.getBlocksForMemo(memo.uuid);
-        final remoteId = await storage.uploadMemo(memo, blocks);
+        final tags = await _db.tagsForMemo(memo.uuid);
+        final remoteId = await storage.uploadMemo(
+          memo,
+          blocks,
+          tags: [for (final tag in tags) tag.id],
+        );
         for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
           final attachmentId = attachmentIdFromPath(path);
           if (attachmentId.isNotEmpty) publishedImageIds.add(attachmentId);
@@ -1805,6 +2214,7 @@ class MemoProvider extends ChangeNotifier {
       replaceBlocks: true,
       writeSyncBookkeeping: true,
     );
+    await applyRemoteTags(patched.uuid, payload.tags);
     return needsReencode ? patched : null;
   }
 
@@ -1885,6 +2295,7 @@ class MemoProvider extends ChangeNotifier {
         )
         .toList();
     await _db.saveMemoWithBlocks(copy, blocks);
+    await applyRemoteTags(copy.uuid, payload.tags);
     return copy;
   }
 
@@ -2016,12 +2427,13 @@ class MemoProvider extends ChangeNotifier {
     if (days <= 0) return 0;
 
     final cutoff = DateTime.now().toUtc().subtract(Duration(days: days));
-    final expired = await (_db.select(_db.memos)..where(
-          (t) =>
-              t.isDeleted.equals(true) &
-              t.deletedAt.isSmallerThanValue(cutoff),
-        ))
-        .get();
+    final expired =
+        await (_db.select(_db.memos)..where(
+              (t) =>
+                  t.isDeleted.equals(true) &
+                  t.deletedAt.isSmallerThanValue(cutoff),
+            ))
+            .get();
     if (expired.isEmpty) return 0;
 
     await deleteMultiplePermanent(expired.map((m) => m.uuid).toList());
@@ -2046,6 +2458,9 @@ class MemoProvider extends ChangeNotifier {
     if (count == 0) return 0;
     _syncDebounce?.cancel();
     _blocksByMemo.clear();
+    _tagsByMemo.clear();
+    _tagNoteCounts.clear();
+    _activeTag = null;
     await _db.wipeNotes();
     // The stream emits the empty list right after the wipe; clearing it here
     // keeps the screen from showing the old notes for a frame.
@@ -2066,6 +2481,10 @@ class MemoProvider extends ChangeNotifier {
     useStorage(null);
     _syncDebounce?.cancel();
     _blocksByMemo.clear();
+    _tagsByMemo.clear();
+    _tagNoteCounts.clear();
+    _activeTag = null;
+    _tagConfigDirty = false;
     await _db.wipeAllData();
     _memos = [];
     _sortMode = HomeSortMode.updated;
@@ -2264,6 +2683,7 @@ class MemoProvider extends ChangeNotifier {
           .toList();
 
       await _db.saveMemoWithBlocks(duplicatedMemo, duplicatedBlocks);
+      await _db.copyTags(memo.uuid, newUuid);
     }
     _scheduleSync();
   }

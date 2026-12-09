@@ -184,11 +184,11 @@ abstract class AppLocalizations {
   /// **'Confirmar'**
   String get confirm;
 
-  /// No description provided for @copyToKdrive.
+  /// No description provided for @exportDocxToKdrive.
   ///
   /// In pt, this message translates to:
-  /// **'Copiar para o kDrive'**
-  String get copyToKdrive;
+  /// **'Exportar .docx para o kDrive'**
+  String get exportDocxToKdrive;
 
   /// No description provided for @create.
   ///
@@ -472,6 +472,162 @@ abstract class AppLocalizations {
   /// **'Open source'**
   String get openSource;
 
+  /// No description provided for @tags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etiquetas'**
+  String get tags;
+
+  /// No description provided for @addTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar etiqueta'**
+  String get addTag;
+
+  /// No description provided for @createTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get createTag;
+
+  /// No description provided for @searchTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisar etiquetas…'**
+  String get searchTags;
+
+  /// No description provided for @newTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova etiqueta'**
+  String get newTag;
+
+  /// No description provided for @editTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar etiqueta'**
+  String get editTag;
+
+  /// No description provided for @tagName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get tagName;
+
+  /// No description provided for @tagNameHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome da etiqueta'**
+  String get tagNameHint;
+
+  /// No description provided for @tagColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor'**
+  String get tagColor;
+
+  /// No description provided for @noColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem cor'**
+  String get noColor;
+
+  /// No description provided for @noTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não há etiquetas.'**
+  String get noTags;
+
+  /// No description provided for @allNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as notas'**
+  String get allNotes;
+
+  /// No description provided for @filterByTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar por etiqueta'**
+  String get filterByTag;
+
+  /// No description provided for @noNotesWithTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma nota com a etiqueta {name}.'**
+  String noNotesWithTag(String name);
+
+  /// No description provided for @showTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar etiquetas'**
+  String get showTags;
+
+  /// No description provided for @hideTags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar etiquetas'**
+  String get hideTags;
+
+  /// No description provided for @deleteTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar etiqueta'**
+  String get deleteTag;
+
+  /// No description provided for @tagExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe essa etiqueta.'**
+  String get tagExists;
+
+  /// No description provided for @tagsNoteCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Sem notas} =1{1 nota} other{{count} notas}}'**
+  String tagsNoteCount(int count);
+
+  /// No description provided for @deleteTagMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Esta etiqueta não está em nenhuma nota.} =1{Esta etiqueta será removida de 1 nota.} other{Esta etiqueta será removida de {count} notas.}}'**
+  String deleteTagMessage(int count);
+
+  /// No description provided for @licenses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Licenças'**
+  String get licenses;
+
+  /// No description provided for @licensesPageTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Licenças de código aberto'**
+  String get licensesPageTitle;
+
+  /// No description provided for @searchLicenses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisar licenças…'**
+  String get searchLicenses;
+
+  /// No description provided for @noLicensesFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma licença encontrada.'**
+  String get noLicensesFound;
+
+  /// No description provided for @licensesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Sem bibliotecas} =1{1 biblioteca} other{{count} bibliotecas}}'**
+  String licensesCount(int count);
+
+  /// No description provided for @licenseCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Sem licenças} =1{1 licença} other{{count} licenças}}'**
+  String licenseCount(int count);
+
   /// No description provided for @encryptionPassphrase.
   ///
   /// In pt, this message translates to:
@@ -621,6 +777,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Esta nota está encriptada na nuvem. Insira a passphrase usada para a encriptar.'**
   String get thisNoteIsEncryptedInCloud;
+
+  /// No description provided for @thisTagConfigIsEncryptedInCloud.
+  ///
+  /// In pt, this message translates to:
+  /// **'A configuração partilhada das etiquetas está encriptada na nuvem. Insira a passphrase usada para a encriptar.'**
+  String get thisTagConfigIsEncryptedInCloud;
+
+  /// No description provided for @tagConfigEncryptedInCloud.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configuração encriptada na nuvem'**
+  String get tagConfigEncryptedInCloud;
 
   /// No description provided for @afterTwoAttempts.
   ///
@@ -807,6 +975,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Sincronize as suas notas com kDrive ou WebDAV'**
   String get syncSubtitle;
+
+  /// No description provided for @syncAutomaticHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas são enviadas automaticamente após cada alteração. As alterações feitas noutros dispositivos não são recebidas automaticamente: puxe a lista de notas para baixo ou use o botão de sincronizar no ecrã principal para as receber.'**
+  String get syncAutomaticHint;
 
   /// No description provided for @remoteOverwritePending.
   ///
@@ -1342,53 +1516,53 @@ abstract class AppLocalizations {
   /// **'Editar'**
   String get editLink;
 
-  /// No description provided for @copiedToKdrive.
+  /// No description provided for @exportedToKdrive.
   ///
   /// In pt, this message translates to:
-  /// **'Copiado para o kDrive'**
-  String get copiedToKdrive;
+  /// **'Exportado para o kDrive'**
+  String get exportedToKdrive;
 
-  /// No description provided for @copyToKdriveFailed.
+  /// No description provided for @exportDocxToKdriveFailed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao copiar para o kDrive'**
-  String get copyToKdriveFailed;
+  /// **'Falha ao exportar para o kDrive'**
+  String get exportDocxToKdriveFailed;
 
-  /// No description provided for @copyToCloud.
+  /// No description provided for @exportDocxToCloud.
   ///
   /// In pt, this message translates to:
-  /// **'Copiar para a nuvem'**
-  String get copyToCloud;
+  /// **'Exportar .docx para a nuvem'**
+  String get exportDocxToCloud;
 
-  /// No description provided for @copyToWebdav.
+  /// No description provided for @exportDocxToWebdav.
   ///
   /// In pt, this message translates to:
-  /// **'Copiar para o WebDAV'**
-  String get copyToWebdav;
+  /// **'Exportar .docx para o WebDAV'**
+  String get exportDocxToWebdav;
 
-  /// No description provided for @copiedToCloud.
+  /// No description provided for @exportedToCloud.
   ///
   /// In pt, this message translates to:
-  /// **'Copiado para a nuvem'**
-  String get copiedToCloud;
+  /// **'Exportado para a nuvem'**
+  String get exportedToCloud;
 
-  /// No description provided for @copiedToWebdav.
+  /// No description provided for @exportedToWebdav.
   ///
   /// In pt, this message translates to:
-  /// **'Copiado para o WebDAV'**
-  String get copiedToWebdav;
+  /// **'Exportado para o WebDAV'**
+  String get exportedToWebdav;
 
-  /// No description provided for @copyToCloudFailed.
+  /// No description provided for @exportDocxToCloudFailed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao copiar para a nuvem'**
-  String get copyToCloudFailed;
+  /// **'Falha ao exportar para a nuvem'**
+  String get exportDocxToCloudFailed;
 
-  /// No description provided for @copyToWebdavFailed.
+  /// No description provided for @exportDocxToWebdavFailed.
   ///
   /// In pt, this message translates to:
-  /// **'Falha ao copiar para o WebDAV'**
-  String get copyToWebdavFailed;
+  /// **'Falha ao exportar para o WebDAV'**
+  String get exportDocxToWebdavFailed;
 
   /// No description provided for @cloudNotConfigured.
   ///
@@ -1515,6 +1689,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Ordenar por'**
   String get sortBy;
+
+  /// No description provided for @sortAndFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ordenar e filtrar'**
+  String get sortAndFilter;
 
   /// No description provided for @sortByUpdated.
   ///

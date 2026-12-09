@@ -8,6 +8,7 @@ import '../../database/database.dart';
 import '../../models/background_images.dart';
 import '../../models/date_time_format.dart';
 import '../../models/note_palette.dart';
+import '../../models/tag_palette.dart';
 import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/image_attachment_service.dart';
@@ -21,6 +22,7 @@ class MemoCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final String searchQuery;
+  final List<Tag> tags;
 
   const MemoCard({
     super.key,
@@ -29,6 +31,7 @@ class MemoCard extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     this.searchQuery = '',
+    this.tags = const [],
   });
 
   @override
@@ -337,6 +340,10 @@ class MemoCard extends StatelessWidget {
                                 textColor: textColor,
                                 subtitleColor: subtitleColor,
                               ),
+                            if (tags.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              _CardTags(tags: tags, textColor: textColor),
+                            ],
                             Text(
                               AppLocalizations.of(context)!.updatedOn(
                                 _formatDate(context, memo.updatedAt),
@@ -603,6 +610,53 @@ class _CardLinkPreview extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CardTags extends StatelessWidget {
+  const _CardTags({required this.tags, required this.textColor});
+
+  final List<Tag> tags;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = tags.take(4).toList();
+    final muted = textColor.withValues(alpha: 0.75);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final tag in visible)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: (tagColorAt(tag.color) ?? muted).withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: (tagColorAt(tag.color) ?? muted).withValues(alpha: 0.6),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.sell,
+                  size: 11,
+                  color: tagColorAt(tag.color) ?? muted,
+                ),
+                const SizedBox(width: 3),
+                Text(tag.name, style: TextStyle(fontSize: 11, color: muted)),
+              ],
+            ),
+          ),
+        if (tags.length > visible.length)
+          Text(
+            '+${tags.length - visible.length}',
+            style: TextStyle(fontSize: 11, color: muted),
+          ),
+      ],
     );
   }
 }

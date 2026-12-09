@@ -5,12 +5,14 @@ import '../services/storage_repository.dart';
 
 /// Texts for the "export a note to the configured remote storage" action.
 ///
-/// The action is backend-agnostic: it always uses the storage that sync is
-/// currently configured with, so the label follows the backend ("kDrive" or
-/// "WebDAV"). When no backend is configured the wording falls back to a
-/// generic "cloud" and the caller sends the user to the sync settings.
+/// The action writes a `.docx` copy; it is not the note sync. The label says
+/// so, because "Copy to WebDAV" was mistaken for the save/sync action.
+/// It is backend-agnostic: it always uses the storage that sync is currently
+/// configured with, so the label follows the backend ("kDrive" or "WebDAV").
+/// When no backend is configured the wording falls back to a generic "cloud"
+/// and the caller sends the user to the sync settings.
 class CloudExportLabels {
-  /// Menu entry, e.g. "Copy to kDrive".
+  /// Menu entry, e.g. "Export .docx to kDrive".
   final String action;
 
   /// Snackbar after a successful upload.
@@ -38,9 +40,9 @@ class CloudExportLabels {
     final notConfigured = l10n.cloudNotConfigured;
     if (storage == null || !storage.isConfigured) {
       return CloudExportLabels(
-        action: l10n.copyToCloud,
-        success: l10n.copiedToCloud,
-        failure: l10n.copyToCloudFailed,
+        action: l10n.exportDocxToCloud,
+        success: l10n.exportedToCloud,
+        failure: l10n.exportDocxToCloudFailed,
         notConfigured: notConfigured,
       );
     }
@@ -48,17 +50,17 @@ class CloudExportLabels {
     switch (storage.backendId) {
       case kSyncBackendWebDav:
         return CloudExportLabels(
-          action: l10n.copyToWebdav,
-          success: l10n.copiedToWebdav,
-          failure: l10n.copyToWebdavFailed,
+          action: l10n.exportDocxToWebdav,
+          success: l10n.exportedToWebdav,
+          failure: l10n.exportDocxToWebdavFailed,
           notConfigured: notConfigured,
         );
       case kSyncBackendKDrive:
       default:
         return CloudExportLabels(
-          action: l10n.copyToKdrive,
-          success: l10n.copiedToKdrive,
-          failure: l10n.copyToKdriveFailed,
+          action: l10n.exportDocxToKdrive,
+          success: l10n.exportedToKdrive,
+          failure: l10n.exportDocxToKdriveFailed,
           notConfigured: notConfigured,
         );
     }

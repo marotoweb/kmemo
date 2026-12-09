@@ -13,7 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Builds the app with an unconfigured backend, so the pull answers instead of
 /// reaching the network.
-Future<MemoProvider> _pumpHome(WidgetTester tester, {required bool withNote}) async {
+Future<MemoProvider> _pumpHome(
+  WidgetTester tester, {
+  required bool withNote,
+}) async {
   final database = AppDatabase.forTesting(NativeDatabase.memory());
   final storage = KDriveStorage();
   final provider = MemoProvider(database, storage: storage);
@@ -95,16 +98,16 @@ void main() {
     );
     await tester.pump();
 
-    // Closed search: the search, sync and sort actions are visible.
-    final sortBefore = tester.getCenter(find.byIcon(Icons.sort));
+    // Closed search: the search, sync and sort/filter actions are visible.
+    final sortBefore = tester.getCenter(find.byIcon(Icons.filter_list));
     expect(find.byIcon(Icons.close), findsNothing);
 
     await tester.tap(find.byIcon(Icons.search));
     await tester.pump();
 
-    // Open search: the close button sits before the sort icon, which keeps
+    // Open search: the close button sits before the tune icon, which keeps
     // the exact same position as in the closed state.
-    final sortAfter = tester.getCenter(find.byIcon(Icons.sort));
+    final sortAfter = tester.getCenter(find.byIcon(Icons.filter_list));
     final closeAfter = tester.getCenter(find.byIcon(Icons.close));
     expect(sortAfter.dx, sortBefore.dx);
     expect(closeAfter.dx, lessThan(sortAfter.dx));

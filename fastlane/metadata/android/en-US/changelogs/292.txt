@@ -1,0 +1,7 @@
+kMemo 0.5.0 beta 1
+
+- Tags on notes: create, rename, recolour and delete them, and filter the home by tag.
+- The chips appear on the note and on the card, and the search finds notes by tag.
+- The drawer is now on the archive and trash, and "Notes" returns to the home.
+- Archiving from the editor now offers Undo, and an archived note can be unarchived.
+- The system back closes the side menu instead of leaving the app.

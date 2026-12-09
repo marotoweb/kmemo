@@ -14,7 +14,13 @@ import 'services/storage_repository.dart';
 import 'services/webdav_storage.dart';
 import 'services/image_attachment_service.dart';
 import 'services/link_preview_service.dart';
+import 'ui/screens/archive_screen.dart';
 import 'ui/screens/home_screen.dart';
+import 'ui/screens/settings_screen.dart';
+import 'ui/screens/tags_screen.dart';
+import 'ui/screens/trash_screen.dart';
+import 'ui/widgets/app_drawer.dart';
+import 'ui/widgets/hint_scrollbar.dart';
 import 'l10n/app_localizations.dart';
 
 /// Vivid amber shared by both themes so accent controls (switches, buttons,
@@ -97,6 +103,10 @@ class KMemoApp extends StatelessWidget {
     return MaterialApp(
       title: 'kmemo',
       debugShowCheckedModeBanner: false,
+      // Every vertical scroll view flashes a muted scrollbar when it opens,
+      // then lets it fade; the drawer keeps its own copy because it flashes
+      // again on every open.
+      scrollBehavior: const AppScrollBehavior(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       // Vivid amber is the primary color in both themes so switches, buttons
@@ -161,6 +171,12 @@ class KMemoApp extends StatelessWidget {
       ),
       themeMode: themeProvider.themeMode,
       locale: themeProvider.locale,
+      routes: {
+        AppSection.archive.route: (_) => const ArchiveScreen(),
+        AppSection.tags.route: (_) => const TagsScreen(),
+        AppSection.trash.route: (_) => const TrashScreen(),
+        AppSection.settings.route: (_) => const SettingsScreen(),
+      },
       home: HomeScreen(),
     );
   }

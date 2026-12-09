@@ -6,6 +6,7 @@ import '../../providers/memo_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../widgets/memo_card.dart';
 import '../widgets/app_snackbar.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/swipe_action_card.dart';
 import 'memo_detail_screen.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ class TrashScreen extends StatefulWidget {
 
 class _TrashScreenState extends State<TrashScreen> {
   final List<String> _selectedUuids = [];
+  final GlobalKey<AppDrawerState> _drawerKey = GlobalKey<AppDrawerState>();
 
   @override
   void initState() {
@@ -59,6 +61,10 @@ class _TrashScreenState extends State<TrashScreen> {
     ).trashRetention.days;
 
     return Scaffold(
+      onDrawerChanged: (isOpened) {
+        if (isOpened) _drawerKey.currentState?.flashScrollbar();
+      },
+      drawer: AppDrawer(key: _drawerKey, currentSection: AppSection.trash),
       appBar: isSelectionMode
           ? AppBar(
               backgroundColor: isDarkMode
@@ -229,6 +235,9 @@ class _TrashScreenState extends State<TrashScreen> {
                           },
                           child: MemoCard(
                             memo: memo,
+                            tags: context.read<MemoProvider>().tagsFor(
+                              memo.uuid,
+                            ),
                             isSelected: isSelected,
                             onLongPress: () => _toggleSelection(memo.uuid),
                             onTap: () {

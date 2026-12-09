@@ -3,7 +3,7 @@
 <a href="https://www.buymeacoffee.com/marotoweb" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="72" height="20"></a>
 
 <h1 align="center">
-  <img src="assets/icon/icon.png" width="60" alt="kMemo Icon">
+  <img src="assets/icon/icon_orangebg.png" width="60" alt="kMemo Icon">
   kMemo
 </h1>
 
@@ -30,6 +30,7 @@
 - **Text and image sharing:** receives text shared from other apps and creates a new note. Sharing one or several photos creates a note with them attached, and any text sent with them becomes the body. Notes can also be shared with other apps.
 - **Trash cleanup:** a note sent to the trash is deleted for good after 7, 30 or 90 days, 30 by default. "Never" keeps it until you remove it by hand. The choice lives in Settings → General, and the message shown when a note goes to the trash tells you the deadline. A note opened from the trash is read-only: the menu only restores it or deletes it for good.
 - **Empty note rejection:** Notes created but left empty are automatically deleted on exit, avoiding the accumulation of empty notes.
+- **Tags:** create, rename, recolour and delete tags, with or without a colour, from the Tags page. Assign several to a note, filter the home by tag, and find notes by tag in the search; the chips show at the end of the note and the card. Tags sync through a small shared config, so renaming or recolouring one does not re-upload the notes.
 - **Remote sync (kDrive or WebDAV):** Upload and download notes to kDrive (Infomaniak) or to any WebDAV server, with optional client-side AES encryption.
 - **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. Both report how many notes were synced or deleted. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings → Sync.
 - **APP link:** Support for opening notes via APP link *kmemo://*
@@ -37,7 +38,9 @@
 - **Images:** attach one or several from the camera or the gallery. The gallery takes a whole selection and asks the resize question once. Large images can be reduced to 1280 or 1920 pixels, and the size and the ask/resize/never behaviour live in Settings → Editor and notes. Every import is re-encoded to remove its metadata, stored with a thumbnail, and can be viewed full screen or removed.
 - **Images travel with the note:** the files are encrypted when a passphrase is set and show at the top of the home card and in the Android widget. Settings → Editor and notes decides how long an unused image stays on the server, and "Delete unused images now" runs the cleanup at once. Both devices need a version that syncs images.
 - **List reordering:** drag checklist items to reorder, with automatic persistence.
-- **Home sorting and search:** sort notes by last modification, creation date or a custom order (ascending/descending for dates), and search by title and content from the app bar.
+- **Home sorting and search:** sort notes by last modification, creation date or a custom order (ascending/descending for dates), and search by title, content and tag from the app bar. The filter icon and the tag counts keep the same colour whatever the tag.
+- **Drawer on the main lists:** the notes, archive and trash pages share the drawer, with the current page highlighted. "Notes" returns to the home, and a tag in the drawer opens the home filtered. The tag list remembers whether it was expanded, the count keeps the same neutral colour for every tag, the list scrolls to the last entry above the system navigation bar.
+- **Scrollbars on every page:** a subtle bar appears for a moment when a scrollable page opens, only when there is something to scroll, then fades. The thumb is muted so it blends with the dark theme.
 - **Find in note:** the editor has its own search. Every match is highlighted while you type (the one in focus in a stronger colour), the caret stays in the field, and Enter or the arrows move between matches and scroll them into view. It also works with keyboards that need conversion, such as Japanese.
 - **Pinned notes:** pin notes to keep them at the top of the home list and the widget; pinning is synced across devices.
 - **Custom home order:** in custom-order mode, select a single note and drag it vertically to reorder the list.
@@ -351,7 +354,10 @@ Two platform notes:
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/MainActivity.kt` | Intent handling (widget, shared text and shared images) |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/KMemoWidgetService.kt` | Native widget view factory |
 | `android/app/src/main/kotlin/com/marotoweb/kmemo/KMemoWidgetProvider.kt` | AppWidget lifecycle |
-| `assets/icon/icon.png` | App icon |
+| `assets/icon/icon.png` | App icon (transparent, used for generation) |
+| `assets/icon/icon_foreground.png` | Adaptive icon foreground layer |
+| `assets/icon/icon-672.png` | Full-colour master artwork, source for the generated icons |
+| `assets/icon/icon_orangebg.png` | Icon with background, used in this README |
 | `assets/backgrounds/` | Folder for note background images |
 
 ---

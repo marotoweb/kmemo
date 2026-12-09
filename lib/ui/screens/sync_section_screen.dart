@@ -24,16 +24,16 @@ class SyncSectionScreen extends StatelessWidget {
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context)!;
     if (log.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        buildAppSnackBar(context, message: l10n.syncLogEmpty),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(buildAppSnackBar(context, message: l10n.syncLogEmpty));
       return;
     }
     await Clipboard.setData(ClipboardData(text: log));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      buildAppSnackBar(context, message: l10n.copiedToClipboard),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(buildAppSnackBar(context, message: l10n.copiedToClipboard));
   }
 
   @override
@@ -57,7 +57,9 @@ class SyncSectionScreen extends StatelessWidget {
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SyncSettingsScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const SyncSettingsScreen(),
+                    ),
                   ),
                 ),
                 const Divider(height: 1),
@@ -87,6 +89,25 @@ class SyncSectionScreen extends StatelessWidget {
                   value: themeProvider.showLastSyncHint,
                   onChanged: (value) =>
                       themeProvider.setShowLastSyncHint(value),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Uploads run after every edit, and the changes made on another
+          // device arrive on the next pull or manual sync; the hint says so.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, size: 16, color: Colors.grey),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.syncAutomaticHint,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
                 ),
               ],
             ),

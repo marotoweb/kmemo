@@ -64,6 +64,7 @@ const Set<String> _knownMemoKeys = {
   'audioAttachments',
   'linkAttachments',
   'removedLinkPreviews',
+  'tags',
   'isArchived',
   'isDeleted',
   'isPinned',
@@ -223,7 +224,11 @@ String? remapBlockExtras(String? extras, Map<String, String> oldToNew) {
 /// Everything this build does not know, stored in [Memo.remoteExtras], is put
 /// back into the payload: a field or a block type added by a newer kMemo must
 /// not disappear because the note passed through this one.
-Map<String, dynamic> buildRemoteMemoPayload(Memo memo, List<Block> blocks) {
+Map<String, dynamic> buildRemoteMemoPayload(
+  Memo memo,
+  List<Block> blocks, {
+  List<String> tags = const [],
+}) {
   final extras = decodePayloadExtras(memo.remoteExtras);
   final memoMap = <String, dynamic>{
     'uuid': memo.uuid,
@@ -236,6 +241,10 @@ Map<String, dynamic> buildRemoteMemoPayload(Memo memo, List<Block> blocks) {
     'audioAttachments': memo.audioAttachments,
     'linkAttachments': memo.linkAttachments,
     'removedLinkPreviews': memo.removedLinkPreviews,
+    // Always written, even when empty: a client that removes the last tag has
+    // to publish the empty list, or an older client would keep the tags it
+    // still had in its extras.
+    'tags': tags,
     'isArchived': memo.isArchived,
     'isDeleted': memo.isDeleted,
     'isPinned': memo.isPinned,
@@ -347,10 +356,11 @@ Map<String, dynamic> buildTombstonePayload(String uuid, DateTime deletedAt) {
 List<int> encodeRemoteMemo(
   Memo memo,
   List<Block> blocks, {
+  List<String> tags = const [],
   required bool encryptionRequired,
 }) {
   return _encode(
-    buildRemoteMemoPayload(memo, blocks),
+    buildRemoteMemoPayload(memo, blocks, tags: tags),
     uuid: memo.uuid,
     encryptionRequired: encryptionRequired,
   );
@@ -479,9 +489,23 @@ RemoteMemo? decodeRemoteMemo(List<int> bytes) {
       );
     }).toList();
 
+    final tags = <String>[];
+    final rawTags = memoMap['tags'];
+    if (rawTags is List) {
+      for (final raw in rawTags) {
+        if (raw is String && raw.trim().isNotEmpty) {
+          tags.add(raw.trim());
+        } else if (raw is Map && raw['id'] is String) {
+          // Tolerates an object-shaped id from an intermediate build.
+          tags.add((raw['id'] as String).trim());
+        }
+      }
+    }
+
     return RemoteMemo(
       memo: memo,
       blocks: blocks,
+      tags: tags,
       wasEncrypted: wasEncrypted,
       tombstone: payload['tombstone'] == true,
       deletedAt: payload['deletedAt'] == null

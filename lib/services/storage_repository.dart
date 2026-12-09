@@ -1,6 +1,7 @@
 // lib/services/storage_repository.dart
 
 import '../database/database.dart';
+import 'tag_config.dart';
 
 /// SharedPreferences key holding the active sync backend ("kdrive" or
 /// "webdav"). Read by main() to pick the storage injected into MemoProvider.
@@ -44,6 +45,14 @@ class RemoteTimeoutException implements Exception {
   String toString() => 'No response within ${timeout.inSeconds} seconds';
 }
 
+/// Result of the remote config file listing.
+class RemoteConfigInfo {
+  final String remoteFileId;
+  final DateTime updatedAt;
+
+  RemoteConfigInfo({required this.remoteFileId, required this.updatedAt});
+}
+
 /// Result of remote note listing.
 class RemoteMemoInfo {
   final String remoteFileId;
@@ -73,6 +82,10 @@ class RemoteMemo {
   final Memo memo;
   final List<Block> blocks;
 
+  /// Tag uuids carried by the note. The names and colours live in the shared
+  /// config (`.kmcfg`), not in the note.
+  final List<String> tags;
+
   /// Whether the remote file was encrypted when it was read.
   ///
   /// The sync compares this with the backend's current setting, so a
@@ -99,6 +112,7 @@ class RemoteMemo {
   RemoteMemo({
     required this.memo,
     required this.blocks,
+    this.tags = const [],
     this.wasEncrypted = false,
     this.tombstone = false,
     this.deletedAt,
@@ -192,7 +206,11 @@ abstract class StorageRepository {
 
   /// Uploads a note to remote storage and returns the remote id
   /// created (or null if unavailable).
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks);
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  });
 
   /// Uploads an arbitrary file (for example the .docx built by the export
   /// action) to the same remote folder the notes use.
@@ -207,6 +225,18 @@ abstract class StorageRepository {
     required String fileName,
     required List<int> bytes,
   });
+
+  /// The shared config file in the notes folder, or null when it does not
+  /// exist yet.
+  Future<RemoteConfigInfo?> getRemoteConfig() async => null;
+
+  /// Downloads the shared config file.
+  Future<List<int>?> downloadConfig(RemoteConfigInfo info) async => null;
+
+  /// Writes the shared config file. The bytes are already encoded (and
+  /// encrypted when the backend encrypts), so this is a plain file upload.
+  Future<String?> uploadConfig(List<int> bytes) =>
+      uploadFile(fileName: kTagConfigFileName, bytes: bytes);
 
   /// Removes a note from remote storage.
   Future<void> deleteMemo(String remoteFileId);

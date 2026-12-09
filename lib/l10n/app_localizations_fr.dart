@@ -48,7 +48,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get confirm => 'Confirmer';
 
   @override
-  String get copyToKdrive => 'Copier vers kDrive';
+  String get exportDocxToKdrive => 'Exporter le .docx vers kDrive';
 
   @override
   String get create => 'Créer';
@@ -195,6 +195,122 @@ class AppLocalizationsFr extends AppLocalizations {
   String get openSource => 'Open source';
 
   @override
+  String get tags => 'Étiquettes';
+
+  @override
+  String get addTag => 'Ajouter une étiquette';
+
+  @override
+  String get createTag => 'Créer';
+
+  @override
+  String get searchTags => 'Rechercher des étiquettes…';
+
+  @override
+  String get newTag => 'Nouvelle étiquette';
+
+  @override
+  String get editTag => 'Modifier l’étiquette';
+
+  @override
+  String get tagName => 'Nom';
+
+  @override
+  String get tagNameHint => 'Nom de l’étiquette';
+
+  @override
+  String get tagColor => 'Couleur';
+
+  @override
+  String get noColor => 'Sans couleur';
+
+  @override
+  String get noTags => 'Aucune étiquette pour l’instant.';
+
+  @override
+  String get allNotes => 'Toutes les notes';
+
+  @override
+  String get filterByTag => 'Filtrer par étiquette';
+
+  @override
+  String noNotesWithTag(String name) {
+    return 'Aucune note avec l\'étiquette $name.';
+  }
+
+  @override
+  String get showTags => 'Afficher les étiquettes';
+
+  @override
+  String get hideTags => 'Masquer les étiquettes';
+
+  @override
+  String get deleteTag => 'Supprimer l’étiquette';
+
+  @override
+  String get tagExists => 'Cette étiquette existe déjà.';
+
+  @override
+  String tagsNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+      zero: 'Aucune note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteTagMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cette étiquette sera retirée de $count notes.',
+      one: 'Cette étiquette sera retirée de 1 note.',
+      zero: 'Cette étiquette n’est sur aucune note.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get licenses => 'Licences';
+
+  @override
+  String get licensesPageTitle => 'Licences open source';
+
+  @override
+  String get searchLicenses => 'Rechercher des licences…';
+
+  @override
+  String get noLicensesFound => 'Aucune licence trouvée.';
+
+  @override
+  String licensesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bibliothèques',
+      one: '1 bibliothèque',
+      zero: 'Aucune bibliothèque',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String licenseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licences',
+      one: '1 licence',
+      zero: 'Aucune licence',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get encryptionPassphrase => 'Passphrase de chiffrement';
 
   @override
@@ -275,6 +391,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get thisNoteIsEncryptedInCloud =>
       'Cette note est chiffrée dans le cloud. Entrez la passphrase utilisée.';
+
+  @override
+  String get thisTagConfigIsEncryptedInCloud =>
+      'La configuration partagée des étiquettes est chiffrée dans le cloud. Entrez la passphrase utilisée.';
+
+  @override
+  String get tagConfigEncryptedInCloud =>
+      'Configuration chiffrée dans le cloud';
 
   @override
   String get afterTwoAttempts =>
@@ -376,6 +500,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncSubtitle => 'Synchronisez vos notes avec kDrive ou WebDAV';
+
+  @override
+  String get syncAutomaticHint =>
+      'Les notes sont envoyées automatiquement après chaque modification. Les modifications faites sur d\'autres appareils ne sont pas téléchargées automatiquement : pour les recevoir, tirez la liste des notes vers le bas ou utilisez le bouton de synchronisation de l’écran principal.';
 
   @override
   String remoteOverwritePending(int count) {
@@ -714,28 +842,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editLink => 'Modifier';
 
   @override
-  String get copiedToKdrive => 'Copié sur kDrive';
+  String get exportedToKdrive => 'Exporté vers kDrive';
 
   @override
-  String get copyToKdriveFailed => 'Échec de la copie sur kDrive';
+  String get exportDocxToKdriveFailed => 'Échec de l\'exportation vers kDrive';
 
   @override
-  String get copyToCloud => 'Copier vers le cloud';
+  String get exportDocxToCloud => 'Exporter le .docx vers le cloud';
 
   @override
-  String get copyToWebdav => 'Copier vers WebDAV';
+  String get exportDocxToWebdav => 'Exporter le .docx vers WebDAV';
 
   @override
-  String get copiedToCloud => 'Copié sur le cloud';
+  String get exportedToCloud => 'Exporté vers le cloud';
 
   @override
-  String get copiedToWebdav => 'Copié sur WebDAV';
+  String get exportedToWebdav => 'Exporté vers WebDAV';
 
   @override
-  String get copyToCloudFailed => 'Échec de la copie sur le cloud';
+  String get exportDocxToCloudFailed => 'Échec de l\'exportation vers le cloud';
 
   @override
-  String get copyToWebdavFailed => 'Échec de la copie sur WebDAV';
+  String get exportDocxToWebdavFailed => 'Échec de l\'exportation vers WebDAV';
 
   @override
   String get cloudNotConfigured => 'Aucun stockage distant n\'est configuré';
@@ -808,6 +936,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sortBy => 'Trier par';
+
+  @override
+  String get sortAndFilter => 'Trier et filtrer';
 
   @override
   String get sortByUpdated => 'Dernière modification';

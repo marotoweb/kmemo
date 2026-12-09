@@ -31,7 +31,11 @@ class _FakeStorage extends StorageRepository {
   Future<void> clearConfiguration() async {}
 
   @override
-  Future<String?> uploadMemo(Memo memo, List<Block> blocks) async => null;
+  Future<String?> uploadMemo(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) async => null;
 
   @override
   Future<String?> uploadFile({
@@ -52,38 +56,44 @@ class _FakeStorage extends StorageRepository {
 void main() {
   final l10n = AppLocalizationsPt();
 
-  test('falls back to the generic cloud wording when nothing is configured', () {
-    final none = CloudExportLabels.of(l10n, null);
-    expect(none.action, 'Copiar para a nuvem');
-    expect(none.success, 'Copiado para a nuvem');
-    expect(none.notConfigured, 'Nenhum armazenamento remoto está configurado');
+  test(
+    'falls back to the generic cloud wording when nothing is configured',
+    () {
+      final none = CloudExportLabels.of(l10n, null);
+      expect(none.action, 'Exportar .docx para a nuvem');
+      expect(none.success, 'Exportado para a nuvem');
+      expect(
+        none.notConfigured,
+        'Nenhum armazenamento remoto está configurado',
+      );
 
-    final unconfigured = CloudExportLabels.of(
-      l10n,
-      _FakeStorage(
-        backendId: kSyncBackendKDrive,
-        storageName: 'kDrive',
-        isConfigured: false,
-      ),
-    );
-    expect(unconfigured.action, 'Copiar para a nuvem');
-  });
+      final unconfigured = CloudExportLabels.of(
+        l10n,
+        _FakeStorage(
+          backendId: kSyncBackendKDrive,
+          storageName: 'kDrive',
+          isConfigured: false,
+        ),
+      );
+      expect(unconfigured.action, 'Exportar .docx para a nuvem');
+    },
+  );
 
   test('follows the configured backend', () {
     final kdrive = CloudExportLabels.of(
       l10n,
       _FakeStorage(backendId: kSyncBackendKDrive, storageName: 'kDrive'),
     );
-    expect(kdrive.action, 'Copiar para o kDrive');
-    expect(kdrive.success, 'Copiado para o kDrive');
+    expect(kdrive.action, 'Exportar .docx para o kDrive');
+    expect(kdrive.success, 'Exportado para o kDrive');
 
     final webdav = CloudExportLabels.of(
       l10n,
       _FakeStorage(backendId: kSyncBackendWebDav, storageName: 'WebDAV'),
     );
-    expect(webdav.action, 'Copiar para o WebDAV');
-    expect(webdav.success, 'Copiado para o WebDAV');
-    expect(webdav.failure, 'Falha ao copiar para o WebDAV');
+    expect(webdav.action, 'Exportar .docx para o WebDAV');
+    expect(webdav.success, 'Exportado para o WebDAV');
+    expect(webdav.failure, 'Falha ao exportar para o WebDAV');
   });
 
   test('mentions that the .docx is not encrypted only with encryption on', () {
@@ -93,7 +103,7 @@ void main() {
     );
     expect(
       CloudExportLabels.of(l10n, plain).successMessage(l10n, plain),
-      'Copiado para o WebDAV',
+      'Exportado para o WebDAV',
     );
 
     final encrypted = _FakeStorage(
@@ -103,7 +113,7 @@ void main() {
     );
     expect(
       CloudExportLabels.of(l10n, encrypted).successMessage(l10n, encrypted),
-      'Copiado para o WebDAV. O ficheiro .docx não é cifrado.',
+      'Exportado para o WebDAV. O ficheiro .docx não é cifrado.',
     );
   });
 }
