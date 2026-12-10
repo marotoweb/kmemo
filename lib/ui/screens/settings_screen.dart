@@ -20,6 +20,7 @@ import '../../services/widget_debug_log.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/simple_markdown.dart';
 import 'appearance_settings_screen.dart';
+import 'backup_settings_screen.dart';
 import 'general_settings_screen.dart';
 import 'licenses_screen.dart';
 import 'notes_settings_screen.dart';
@@ -346,6 +347,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: l10n.editorTitleSubtitle,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotesSettingsScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SettingsDestinationCard(
+            icon: Icons.backup_outlined,
+            title: l10n.backupTitle,
+            subtitle: l10n.backupSubtitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BackupSettingsScreen()),
             ),
           ),
           const SizedBox(height: 24),

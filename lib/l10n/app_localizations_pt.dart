@@ -505,6 +505,144 @@ class AppLocalizationsPt extends AppLocalizations {
       'As notas são enviadas automaticamente após cada alteração. As alterações feitas noutros dispositivos não são recebidas automaticamente: puxe a lista de notas para baixo ou use o botão de sincronizar no ecrã principal para as receber.';
 
   @override
+  String get backupTitle => 'Cópia de segurança';
+
+  @override
+  String get backupSubtitle =>
+      'Guardar todas as notas num ficheiro, ou restaurar uma cópia';
+
+  @override
+  String get backupIntro =>
+      'Uma cópia local das notas num só ficheiro. Não é sincronização.';
+
+  @override
+  String get backupExport => 'Exportar cópia';
+
+  @override
+  String get backupExportSubtitle => 'Escolher o que incluir e onde guardar';
+
+  @override
+  String get backupImport => 'Importar cópia';
+
+  @override
+  String get backupImportSubtitle => 'Restaurar de um ficheiro .kmbak';
+
+  @override
+  String get backupIncludeImages => 'Incluir imagens';
+
+  @override
+  String get backupProtect => 'Proteger com passphrase';
+
+  @override
+  String get backupPassphrase => 'Passphrase';
+
+  @override
+  String get backupPassphraseConfirm => 'Repetir a passphrase';
+
+  @override
+  String get backupPassphraseEmpty => 'A passphrase não pode estar vazia.';
+
+  @override
+  String get backupPassphraseMismatch => 'As passphrases não coincidem.';
+
+  @override
+  String get backupPassphraseRequired =>
+      'Esta cópia está encriptada. Introduza a passphrase.';
+
+  @override
+  String get backupWrongPassphrase =>
+      'A passphrase está errada ou o ficheiro está danificado.';
+
+  @override
+  String get backupInvalidFile => 'Este ficheiro não é uma cópia do kMemo.';
+
+  @override
+  String get backupNewerVersion =>
+      'Esta cópia foi criada por uma versão mais recente do kMemo.';
+
+  @override
+  String get backupTooLarge => 'O ficheiro é demasiado grande para ser aberto.';
+
+  @override
+  String get backupEmpty => 'A cópia não tem notas.';
+
+  @override
+  String get backupExportDone => 'Cópia criada.';
+
+  @override
+  String get backupExportFailed => 'Não foi possível criar a cópia.';
+
+  @override
+  String get backupImportTitle => 'Importar a cópia?';
+
+  @override
+  String get backupImportMerge => 'Juntar às notas atuais';
+
+  @override
+  String get backupImportMergeHint =>
+      'As notas atuais ficam. Uma nota repetida entra como cópia.';
+
+  @override
+  String get backupImportReplace => 'Substituir as notas deste dispositivo';
+
+  @override
+  String get backupImportReplaceHint =>
+      'As notas deste dispositivo são apagadas e substituídas pela cópia.';
+
+  @override
+  String get backupImportReplaceConfirm => 'Substituir todas as notas?';
+
+  @override
+  String get backupImportReplaceConfirmBody =>
+      'As notas deste dispositivo são apagadas. O arquivo, o lixo e as etiquetas da cópia passam a ser os desta instalação.';
+
+  @override
+  String get backupImportSyncWarning =>
+      'As notas importadas serão enviadas na próxima sincronização.';
+
+  @override
+  String backupCountNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas',
+      one: '1 nota',
+      zero: 'Sem notas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupCountImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count imagens',
+      one: '1 imagem',
+      zero: 'Sem imagens',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupImportDone => 'Importação concluída';
+
+  @override
+  String get backupImportFailed => 'Não foi possível importar a cópia.';
+
+  @override
+  String get backupNotesLabel => 'Notas';
+
+  @override
+  String get backupCopiesLabel => 'Cópias';
+
+  @override
+  String get backupImagesLabel => 'Imagens';
+
+  @override
+  String get backupShareTitle => 'Cópia do kMemo';
+
+  @override
   String remoteOverwritePending(int count) {
     return 'Há $count nota(s) na pasta de destino que este dispositivo nunca leu.';
   }

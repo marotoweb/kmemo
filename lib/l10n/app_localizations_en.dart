@@ -505,6 +505,144 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notes are uploaded automatically after each change. Changes made on other devices are not downloaded automatically: pull the note list down or use the sync button on the home screen to get them.';
 
   @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupSubtitle => 'Save every note to a file, or restore a copy';
+
+  @override
+  String get backupIntro =>
+      'A local copy of the notes in one file. It is not a sync.';
+
+  @override
+  String get backupExport => 'Export a copy';
+
+  @override
+  String get backupExportSubtitle =>
+      'Choose what to include and where to save it';
+
+  @override
+  String get backupImport => 'Import a copy';
+
+  @override
+  String get backupImportSubtitle => 'Restore from a .kmbak file';
+
+  @override
+  String get backupIncludeImages => 'Include images';
+
+  @override
+  String get backupProtect => 'Protect with a passphrase';
+
+  @override
+  String get backupPassphrase => 'Passphrase';
+
+  @override
+  String get backupPassphraseConfirm => 'Repeat the passphrase';
+
+  @override
+  String get backupPassphraseEmpty => 'The passphrase cannot be empty.';
+
+  @override
+  String get backupPassphraseMismatch => 'The passphrases do not match.';
+
+  @override
+  String get backupPassphraseRequired =>
+      'This copy is encrypted. Enter its passphrase.';
+
+  @override
+  String get backupWrongPassphrase =>
+      'The passphrase is wrong or the file is damaged.';
+
+  @override
+  String get backupInvalidFile => 'This file is not a kMemo backup.';
+
+  @override
+  String get backupNewerVersion =>
+      'This copy was written by a newer version of kMemo.';
+
+  @override
+  String get backupTooLarge => 'The file is too large to open.';
+
+  @override
+  String get backupEmpty => 'The copy has no notes.';
+
+  @override
+  String get backupExportDone => 'Copy created.';
+
+  @override
+  String get backupExportFailed => 'Could not create the copy.';
+
+  @override
+  String get backupImportTitle => 'Import the copy?';
+
+  @override
+  String get backupImportMerge => 'Add to the current notes';
+
+  @override
+  String get backupImportMergeHint =>
+      'The current notes stay. A repeated note is added as a copy.';
+
+  @override
+  String get backupImportReplace => 'Replace the notes on this device';
+
+  @override
+  String get backupImportReplaceHint =>
+      'The notes on this device are deleted and replaced by the copy.';
+
+  @override
+  String get backupImportReplaceConfirm => 'Replace all notes?';
+
+  @override
+  String get backupImportReplaceConfirmBody =>
+      'The notes on this device are deleted. The archive, the trash and the tags from the copy become the ones on this install.';
+
+  @override
+  String get backupImportSyncWarning =>
+      'The imported notes will be uploaded on the next sync.';
+
+  @override
+  String backupCountNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+      zero: 'No notes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupCountImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images',
+      one: '1 image',
+      zero: 'No images',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupImportDone => 'Import finished';
+
+  @override
+  String get backupImportFailed => 'Could not import the copy.';
+
+  @override
+  String get backupNotesLabel => 'Notes';
+
+  @override
+  String get backupCopiesLabel => 'Copies';
+
+  @override
+  String get backupImagesLabel => 'Images';
+
+  @override
+  String get backupShareTitle => 'kMemo copy';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count note(s) in the destination folder were never read by this device.';
   }

@@ -982,6 +982,228 @@ abstract class AppLocalizations {
   /// **'As notas são enviadas automaticamente após cada alteração. As alterações feitas noutros dispositivos não são recebidas automaticamente: puxe a lista de notas para baixo ou use o botão de sincronizar no ecrã principal para as receber.'**
   String get syncAutomaticHint;
 
+  /// No description provided for @backupTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópia de segurança'**
+  String get backupTitle;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar todas as notas num ficheiro, ou restaurar uma cópia'**
+  String get backupSubtitle;
+
+  /// No description provided for @backupIntro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma cópia local das notas num só ficheiro. Não é sincronização.'**
+  String get backupIntro;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar cópia'**
+  String get backupExport;
+
+  /// No description provided for @backupExportSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher o que incluir e onde guardar'**
+  String get backupExportSubtitle;
+
+  /// No description provided for @backupImport.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar cópia'**
+  String get backupImport;
+
+  /// No description provided for @backupImportSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar de um ficheiro .kmbak'**
+  String get backupImportSubtitle;
+
+  /// No description provided for @backupIncludeImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Incluir imagens'**
+  String get backupIncludeImages;
+
+  /// No description provided for @backupProtect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Proteger com passphrase'**
+  String get backupProtect;
+
+  /// No description provided for @backupPassphrase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Passphrase'**
+  String get backupPassphrase;
+
+  /// No description provided for @backupPassphraseConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir a passphrase'**
+  String get backupPassphraseConfirm;
+
+  /// No description provided for @backupPassphraseEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'A passphrase não pode estar vazia.'**
+  String get backupPassphraseEmpty;
+
+  /// No description provided for @backupPassphraseMismatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'As passphrases não coincidem.'**
+  String get backupPassphraseMismatch;
+
+  /// No description provided for @backupPassphraseRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta cópia está encriptada. Introduza a passphrase.'**
+  String get backupPassphraseRequired;
+
+  /// No description provided for @backupWrongPassphrase.
+  ///
+  /// In pt, this message translates to:
+  /// **'A passphrase está errada ou o ficheiro está danificado.'**
+  String get backupWrongPassphrase;
+
+  /// No description provided for @backupInvalidFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este ficheiro não é uma cópia do kMemo.'**
+  String get backupInvalidFile;
+
+  /// No description provided for @backupNewerVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta cópia foi criada por uma versão mais recente do kMemo.'**
+  String get backupNewerVersion;
+
+  /// No description provided for @backupTooLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'O ficheiro é demasiado grande para ser aberto.'**
+  String get backupTooLarge;
+
+  /// No description provided for @backupEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'A cópia não tem notas.'**
+  String get backupEmpty;
+
+  /// No description provided for @backupExportDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópia criada.'**
+  String get backupExportDone;
+
+  /// No description provided for @backupExportFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível criar a cópia.'**
+  String get backupExportFailed;
+
+  /// No description provided for @backupImportTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar a cópia?'**
+  String get backupImportTitle;
+
+  /// No description provided for @backupImportMerge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar às notas atuais'**
+  String get backupImportMerge;
+
+  /// No description provided for @backupImportMergeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas atuais ficam. Uma nota repetida entra como cópia.'**
+  String get backupImportMergeHint;
+
+  /// No description provided for @backupImportReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir as notas deste dispositivo'**
+  String get backupImportReplace;
+
+  /// No description provided for @backupImportReplaceHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas deste dispositivo são apagadas e substituídas pela cópia.'**
+  String get backupImportReplaceHint;
+
+  /// No description provided for @backupImportReplaceConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir todas as notas?'**
+  String get backupImportReplaceConfirm;
+
+  /// No description provided for @backupImportReplaceConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas deste dispositivo são apagadas. O arquivo, o lixo e as etiquetas da cópia passam a ser os desta instalação.'**
+  String get backupImportReplaceConfirmBody;
+
+  /// No description provided for @backupImportSyncWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas importadas serão enviadas na próxima sincronização.'**
+  String get backupImportSyncWarning;
+
+  /// No description provided for @backupCountNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Sem notas} =1{1 nota} other{{count} notas}}'**
+  String backupCountNotes(int count);
+
+  /// No description provided for @backupCountImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Sem imagens} =1{1 imagem} other{{count} imagens}}'**
+  String backupCountImages(int count);
+
+  /// No description provided for @backupImportDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importação concluída'**
+  String get backupImportDone;
+
+  /// No description provided for @backupImportFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível importar a cópia.'**
+  String get backupImportFailed;
+
+  /// No description provided for @backupNotesLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas'**
+  String get backupNotesLabel;
+
+  /// No description provided for @backupCopiesLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópias'**
+  String get backupCopiesLabel;
+
+  /// No description provided for @backupImagesLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens'**
+  String get backupImagesLabel;
+
+  /// No description provided for @backupShareTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópia do kMemo'**
+  String get backupShareTitle;
+
   /// No description provided for @remoteOverwritePending.
   ///
   /// In pt, this message translates to:

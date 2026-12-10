@@ -444,6 +444,21 @@ RemoteMemo? decodeRemoteMemo(List<int> bytes) {
 
   try {
     final payload = jsonDecode(decrypted) as Map<String, dynamic>;
+    return decodeRemoteMemoPayload(payload, wasEncrypted: wasEncrypted);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Parses a payload map that is already decrypted.
+///
+/// The local backup carries the same note shape inside its manifest, so it
+/// reads a note through this function instead of starting a sync session.
+RemoteMemo? decodeRemoteMemoPayload(
+  Map<String, dynamic> payload, {
+  bool wasEncrypted = false,
+}) {
+  try {
     final memoMap = payload['memo'] as Map<String, dynamic>;
     final remoteUpdatedAt = _parseUtc(memoMap['updatedAt']);
     final rawSchema = payload['schema'];

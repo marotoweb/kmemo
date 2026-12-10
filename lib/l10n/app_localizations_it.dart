@@ -505,6 +505,144 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le note vengono inviate automaticamente dopo ogni modifica. Le modifiche fatte su altri dispositivi non vengono scaricate automaticamente: trascina l\'elenco delle note verso il basso o usa il pulsante di sincronizzazione nella schermata principale per riceverle.';
 
   @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupSubtitle =>
+      'Salva tutte le note in un file, o ripristina una copia';
+
+  @override
+  String get backupIntro =>
+      'Una copia locale delle note in un solo file. Non è una sincronizzazione.';
+
+  @override
+  String get backupExport => 'Esporta una copia';
+
+  @override
+  String get backupExportSubtitle => 'Scegli cosa includere e dove salvarla';
+
+  @override
+  String get backupImport => 'Importa una copia';
+
+  @override
+  String get backupImportSubtitle => 'Ripristina da un file .kmbak';
+
+  @override
+  String get backupIncludeImages => 'Includi le immagini';
+
+  @override
+  String get backupProtect => 'Proteggi con una passphrase';
+
+  @override
+  String get backupPassphrase => 'Passphrase';
+
+  @override
+  String get backupPassphraseConfirm => 'Ripeti la passphrase';
+
+  @override
+  String get backupPassphraseEmpty => 'La passphrase non può essere vuota.';
+
+  @override
+  String get backupPassphraseMismatch => 'Le passphrase non coincidono.';
+
+  @override
+  String get backupPassphraseRequired =>
+      'Questa copia è cifrata. Inserisci la sua passphrase.';
+
+  @override
+  String get backupWrongPassphrase =>
+      'La passphrase è errata o il file è danneggiato.';
+
+  @override
+  String get backupInvalidFile => 'Questo file non è un backup di kMemo.';
+
+  @override
+  String get backupNewerVersion =>
+      'Questa copia è stata creata da una versione più recente di kMemo.';
+
+  @override
+  String get backupTooLarge => 'Il file è troppo grande per essere aperto.';
+
+  @override
+  String get backupEmpty => 'La copia non contiene note.';
+
+  @override
+  String get backupExportDone => 'Copia creata.';
+
+  @override
+  String get backupExportFailed => 'Impossibile creare la copia.';
+
+  @override
+  String get backupImportTitle => 'Importare la copia?';
+
+  @override
+  String get backupImportMerge => 'Aggiungi alle note attuali';
+
+  @override
+  String get backupImportMergeHint =>
+      'Le note attuali restano. Una nota ripetuta viene aggiunta come copia.';
+
+  @override
+  String get backupImportReplace => 'Sostituisci le note di questo dispositivo';
+
+  @override
+  String get backupImportReplaceHint =>
+      'Le note di questo dispositivo vengono eliminate e sostituite dalla copia.';
+
+  @override
+  String get backupImportReplaceConfirm => 'Sostituire tutte le note?';
+
+  @override
+  String get backupImportReplaceConfirmBody =>
+      'Le note di questo dispositivo vengono eliminate. Archivio, cestino ed etichette della copia diventano quelli di questa installazione.';
+
+  @override
+  String get backupImportSyncWarning =>
+      'Le note importate verranno caricate alla prossima sincronizzazione.';
+
+  @override
+  String backupCountNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count note',
+      one: '1 nota',
+      zero: 'Nessuna nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupCountImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count immagini',
+      one: '1 immagine',
+      zero: 'Nessuna immagine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupImportDone => 'Importazione completata';
+
+  @override
+  String get backupImportFailed => 'Impossibile importare la copia.';
+
+  @override
+  String get backupNotesLabel => 'Note';
+
+  @override
+  String get backupCopiesLabel => 'Copie';
+
+  @override
+  String get backupImagesLabel => 'Immagini';
+
+  @override
+  String get backupShareTitle => 'Copia kMemo';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count nota/e nella cartella di destinazione non è mai stata letta da questo dispositivo.';
   }
