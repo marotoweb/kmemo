@@ -247,6 +247,13 @@ void main() {
     expect(note.imageAttachments, contains('attachments/memo-3/img-1.png'));
   });
 
+  test('the suggested file name carries the date and the time', () {
+    expect(
+      BackupService.suggestedFileName(DateTime(2026, 12, 10, 9, 5)),
+      'kmemo-backup-2026-12-10_0905.kmbak',
+    );
+  });
+
   test('a file from a newer kMemo is refused', () async {
     final bytes = _zip({
       'format': 'kmbak',

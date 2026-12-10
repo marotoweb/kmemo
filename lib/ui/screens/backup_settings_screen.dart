@@ -473,8 +473,7 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
   }
 
   Future<bool> _saveFile(Uint8List bytes, AppLocalizations l10n) async {
-    final stamp = DateTime.now().toIso8601String().substring(0, 10);
-    final name = 'kmemo-backup-$stamp.kmbak';
+    final name = BackupService.suggestedFileName(DateTime.now());
 
     // Android and iOS have no save dialog: the share sheet lets the user put
     // the file in Files, Drive or send it somewhere, which covers the same

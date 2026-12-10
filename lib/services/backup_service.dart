@@ -277,6 +277,18 @@ class BackupService {
     );
   }
 
+  /// File name offered for an export: `kmemo-backup-<date>_<time>.kmbak`.
+  ///
+  /// The time is part of the name so two copies made on the same day do not
+  /// overwrite each other. No colon: not every file system accepts one.
+  static String suggestedFileName(DateTime now) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    final stamp =
+        '${now.year}-${two(now.month)}-${two(now.day)}_'
+        '${two(now.hour)}${two(now.minute)}';
+    return 'kmemo-backup-$stamp.kmbak';
+  }
+
   /// Whether [data] starts with the local ZIP header.
   static bool looksLikeZip(List<int> data) {
     return data.length >= 4 &&
