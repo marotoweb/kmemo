@@ -643,6 +643,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupShareTitle => 'kMemo copy';
 
   @override
+  String get backupExportProgress => 'Creating the copy…';
+
+  @override
+  String get backupImportProgress => 'Importing the copy…';
+
+  @override
   String remoteOverwritePending(int count) {
     return '$count note(s) in the destination folder were never read by this device.';
   }

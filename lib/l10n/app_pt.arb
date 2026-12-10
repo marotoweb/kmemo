@@ -242,6 +242,8 @@
   "backupCopiesLabel": "Cópias",
   "backupImagesLabel": "Imagens",
   "backupShareTitle": "Cópia do kMemo",
+  "backupExportProgress": "A criar a cópia…",
+  "backupImportProgress": "A importar a cópia…",
   "@backupCountNotes": {"placeholders": {"count": {"type": "int"}}},
   "@backupCountImages": {"placeholders": {"count": {"type": "int"}}},
   "remoteOverwritePending": "Há {count} nota(s) na pasta de destino que este dispositivo nunca leu.",

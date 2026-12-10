@@ -190,6 +190,8 @@
   "backupCopiesLabel": "Copies",
   "backupImagesLabel": "Images",
   "backupShareTitle": "Copie kMemo",
+  "backupExportProgress": "Création de la copie…",
+  "backupImportProgress": "Importation de la copie…",
   "remoteOverwritePending": "{count} note(s) du dossier de destination n'ont jamais été lues par cet appareil.",
   "remoteOverwriteTitle": "Remplacer les notes du dossier de destination ?",
   "remoteOverwriteBody": "Cet appareil n'a jamais lu {count} note(s) du dossier de destination. Les remplacer envoie la version de cet appareil par-dessus ces copies ; sur kDrive, les précédentes restent dans l'historique du fichier. Si les copies distantes sont chiffrées, kMemo demande d'abord la phrase secrète et continue d'envoyer chiffré.",

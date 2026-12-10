@@ -1204,6 +1204,18 @@ abstract class AppLocalizations {
   /// **'Cópia do kMemo'**
   String get backupShareTitle;
 
+  /// No description provided for @backupExportProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'A criar a cópia…'**
+  String get backupExportProgress;
+
+  /// No description provided for @backupImportProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'A importar a cópia…'**
+  String get backupImportProgress;
+
   /// No description provided for @remoteOverwritePending.
   ///
   /// In pt, this message translates to:

@@ -190,6 +190,8 @@
   "backupCopiesLabel": "Copias",
   "backupImagesLabel": "Imágenes",
   "backupShareTitle": "Copia de kMemo",
+  "backupExportProgress": "Creando la copia…",
+  "backupImportProgress": "Importando la copia…",
   "remoteOverwritePending": "{count} nota(s) en la carpeta de destino nunca fueron leídas por este dispositivo.",
   "remoteOverwriteTitle": "¿Sustituir las notas de la carpeta de destino?",
   "remoteOverwriteBody": "Este dispositivo nunca ha leído {count} nota(s) de la carpeta de destino. Sustituirlas sube la versión de este dispositivo sobre esas copias; en kDrive las anteriores quedan en el historial del archivo. Si las copias remotas están cifradas, kMemo pide primero la frase de paso y sigue subiendo cifrado.",

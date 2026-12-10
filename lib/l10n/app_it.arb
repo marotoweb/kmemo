@@ -190,6 +190,8 @@
   "backupCopiesLabel": "Copie",
   "backupImagesLabel": "Immagini",
   "backupShareTitle": "Copia kMemo",
+  "backupExportProgress": "Creazione della copia…",
+  "backupImportProgress": "Importazione della copia…",
   "remoteOverwritePending": "{count} nota/e nella cartella di destinazione non è mai stata letta da questo dispositivo.",
   "remoteOverwriteTitle": "Sostituire le note nella cartella di destinazione?",
   "remoteOverwriteBody": "Questo dispositivo non ha mai letto {count} nota/e nella cartella di destinazione. Sostituirle carica la versione di questo dispositivo sopra quelle copie; su kDrive le precedenti restano nella cronologia del file. Se le copie remote sono cifrate, kMemo chiede prima la passphrase e continua a caricare cifrato.",

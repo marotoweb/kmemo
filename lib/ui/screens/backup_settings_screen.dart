@@ -15,6 +15,7 @@ import '../../providers/memo_provider.dart';
 import '../../services/backup_service.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/settings_widgets.dart';
+import '../widgets/sync_progress_bar.dart';
 
 /// Local backups: every note in one `.kmbak` file.
 ///
@@ -31,6 +32,9 @@ class BackupSettingsScreen extends StatefulWidget {
 class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
   bool _busy = false;
 
+  /// Title of the floating progress card while a copy is written or read.
+  String? _progressTitle;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -42,39 +46,51 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Stack(
         children: [
-          Text(
-            l10n.backupIntro,
-            style: const TextStyle(fontSize: 13, color: Colors.grey),
-          ),
-          const SizedBox(height: 16),
-          SettingsCard(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.file_download_outlined),
-                  title: Text(l10n.backupExport),
-                  subtitle: Text(l10n.backupExportSubtitle),
-                  enabled: !_busy,
-                  onTap: _busy ? null : _export,
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                l10n.backupIntro,
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+              const SizedBox(height: 16),
+              SettingsCard(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.file_download_outlined),
+                      title: Text(l10n.backupExport),
+                      subtitle: Text(l10n.backupExportSubtitle),
+                      enabled: !_busy,
+                      onTap: _busy ? null : _export,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.file_upload_outlined),
+                      title: Text(l10n.backupImport),
+                      subtitle: Text(l10n.backupImportSubtitle),
+                      enabled: !_busy,
+                      onTap: _busy ? null : _import,
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.file_upload_outlined),
-                  title: Text(l10n.backupImport),
-                  subtitle: Text(l10n.backupImportSubtitle),
-                  enabled: !_busy,
-                  onTap: _busy ? null : _import,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+          // Same floating card as the sync pages: the wave is the app's
+          // progress language, and a backup has no total to count.
           if (_busy)
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: LinearProgressIndicator(),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SyncProgressBar(
+                title: _progressTitle ?? l10n.backupTitle,
+                done: 0,
+                total: 0,
+              ),
             ),
         ],
       ),
@@ -86,7 +102,10 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
     final options = await _showExportOptions(l10n);
     if (options == null || !mounted) return;
 
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _progressTitle = l10n.backupExportProgress;
+    });
     try {
       final bytes = await context.read<MemoProvider>().buildBackupFile(
         includeImages: options.images,
@@ -159,7 +178,10 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
       if (confirmed != true || !mounted) return;
     }
 
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _progressTitle = l10n.backupImportProgress;
+    });
     try {
       final summary = await context.read<MemoProvider>().importBackup(
         data,
@@ -170,7 +192,12 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
     } catch (_) {
       if (mounted) _showMessage(l10n.backupImportFailed);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progressTitle = null;
+        });
+      }
     }
   }
 
