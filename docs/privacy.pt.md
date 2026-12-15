@@ -53,9 +53,7 @@ Internet; as imagens são escolhidas através da galeria ou da câmara do sistem
 Como o autor da aplicação não recebe os teus dados, não há nada guardado do lado
 dele para consultar, corrigir ou apagar. Podes remover os dados do dispositivo a
 qualquer momento nas definições ou desinstalando a aplicação, e apagar as
-cópias sincronizadas no servidor que configuraste. Se estiveres na União
-Europeia, podes também contactar a Comissão Nacional de Proteção de Dados
-(CNPD) ou a autoridade do teu país.
+cópias sincronizadas no servidor que configuraste.
 
 ## Crianças
 

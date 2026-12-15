@@ -49,9 +49,7 @@ pictures are picked through the system's gallery or camera.
 Because the developer does not receive your data, there is nothing stored on
 the developer's side to access, correct or delete. You can remove the data on
 the device at any time in Settings or by uninstalling the app, and remove
-synchronized copies from the backend you configured. If you are in the
-European Union, you may also contact the Portuguese data protection authority
-(CNPD) or your local authority.
+synchronized copies from the backend you configured.
 
 ## Children
 
