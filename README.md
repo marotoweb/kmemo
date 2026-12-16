@@ -371,6 +371,17 @@ Two platform notes:
 
 ---
 
+## 🔒 Privacy and terms
+
+kMemo does not collect, receive or share personal data. There is no account,
+analytics, advertising or crash reporting, and local data is not encrypted at
+rest.
+
+- [Privacy policy (English)](https://marotoweb.github.io/kmemo/privacy.html) · [Política de privacidade (Português)](https://marotoweb.github.io/kmemo/privacy.pt.html)
+- [Terms and conditions (English)](https://marotoweb.github.io/kmemo/terms.html) · [Termos e condições (Português)](https://marotoweb.github.io/kmemo/terms.pt.html)
+
+---
+
 ## 📝 License
 
 This project is distributed under the **GNU General Public License v3.0 (GPLv3)**.
