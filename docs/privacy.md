@@ -1,10 +1,14 @@
 # kMemo Privacy Policy
 
-_Last updated: 15 December 2026_
+_Last updated: 16 December 2026_
 
 kMemo does not collect, receive, sell or share your personal data. There is no
 account, no analytics, no advertising and no crash reporting. Your notes,
 images, tags and settings stay on your device.
+
+There are no cookies, tracking pixels or third-party SDKs, and the app has no
+web view. The developer keeps no copy of your data, so there is nothing to
+retain, transfer or lose on the developer's side.
 
 ## Data kept on your device
 
@@ -63,4 +67,4 @@ published at this address. Material changes are noted in the release notes.
 ## Contact
 
 Questions about this policy: open an issue at
-<https://github.com/marotoweb/kmemo/issues>.
+<https://github.com/marotoweb/kmemo/issues> or write to <kmemo@ik.me>.

@@ -1,10 +1,14 @@
 # Política de Privacidade do kMemo
 
-_Última atualização: 15 de dezembro de 2026_
+_Última atualização: 16 de dezembro de 2026_
 
 O kMemo não recolhe, recebe, vende nem partilha os teus dados pessoais. Não há
 conta, análises de utilização, publicidade nem relatórios de erros. As tuas
 notas, imagens, etiquetas e definições ficam no teu dispositivo.
+
+Não há cookies, pixels de rastreio nem SDKs de terceiros, e a aplicação não tem
+web view. O autor não guarda qualquer cópia dos teus dados, por isso não há nada
+para reter, transferir ou perder do lado dele.
 
 ## Dados guardados no dispositivo
 
@@ -67,4 +71,4 @@ neste endereço. As alterações relevantes são indicadas nas notas de lançame
 ## Contacto
 
 Dúvidas sobre esta política: abre uma issue em
-<https://github.com/marotoweb/kmemo/issues>.
+<https://github.com/marotoweb/kmemo/issues> ou escreve para <kmemo@ik.me>.
