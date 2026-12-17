@@ -19,11 +19,10 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **The .docx export is labelled as an export:** the menu entry says "Export .docx", so it is no longer mistaken for the save action, and the sync settings now say that uploads are automatic while changes from other devices arrive on the next pull or manual sync.
 
 ### 🐛 Fixes
-- [All] **Assigned tags sync right away:** adding or removing a tag on a note marked it as changed but did not schedule a sync, so the note only reached the server on the next unrelated change or manual sync. It now syncs after the usual short pause.
-- [All] **Two quick edits keep their own timestamp:** saves made in the same second shared the timestamp, so the other device could miss the second edit and an upload finishing during an edit could mark it as sent. Every save now moves to the next second.
-- [All] **The sync log names each note in the cycle:** the plan lists each note uuid with the action (upload, inspect, download, tombstone or overwrite), successful pushes report their uuid, and a conflict shows the local and remote timestamps next to the copy uuid.
-- [All] **The sync log shows the app version:** every cycle records the version and build that produced it, so a log kept across an update says which app version each entry came from.
-- [Desktop] **The AppImage runs on older Linux distributions:** it was built on the newest Ubuntu runner and needed a newer glibc than the oldest still-supported LTS. It is now built on Ubuntu 22.04, so it starts on current and older systems.
+- [All] **Tags sync as soon as they are assigned:** adding or removing a tag now uploads the note after the usual pause.
+- [All] **Back-to-back edits stay in sync:** two saves in the same second no longer look identical to the other device.
+- [All] **The sync log is easier to follow:** it names the notes in each cycle, shows the app version and gives both timestamps on a conflict.
+- [Desktop] **The AppImage starts on older Linux distributions:** it is now built against an older glibc, so it runs on Ubuntu 22.04 and similar systems.
 - [All] **The side menu closes on back:** with the menu open on the home screen, the system back left the app and kept the menu open. It now closes the menu first, then the search or the tag filter.
 - [All] **Archiving from the editor can be undone:** the icon closes the note, and the bar at the bottom of the list offers Undo, so a note archived by mistake comes back with one tap. An archived note shows the unarchive icon in the same place, and that action is undone the same way.
 - [All] **Zero counts:** the tag page and the licenses page no longer read "1" when they have no notes or libraries. Portuguese and French count zero as one, so the zero branch is now explicit.
