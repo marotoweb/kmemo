@@ -1,0 +1,7 @@
+kMemo 0.5.0
+
+- Etiquetas: criar, renomear, mudar a cor e eliminar, atribuir às notas e filtrar ou pesquisar por etiqueta.
+- As etiquetas sincronizam numa configuração partilhada: mudar o nome ou a cor não volta a enviar as notas.
+- Cópia de segurança e restauro num .kmbak, com frase-passe opcional.
+- O registo de sincronização indica cada nota, a versão da app e as duas marcas de tempo num conflito.
+- Menu lateral no arquivo e no lixo, anular ao arquivar pelo editor, e voltar fecha o menu.
