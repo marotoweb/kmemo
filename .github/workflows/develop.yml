@@ -29,7 +29,9 @@ on:
 jobs:
   appimage:
     name: Build and smoke test the AppImage
-    runs-on: ubuntu-latest
+    # Oldest still-supported Ubuntu LTS: the AppImage links against this
+    # system's glibc, so a newer runner breaks older Linux distributions.
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5

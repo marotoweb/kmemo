@@ -1,0 +1,7 @@
+kMemo 0.5.0
+
+- Tags: create, rename, recolour and delete them, assign them to notes, filter the home and search by tag.
+- Tags sync through a shared config, so renaming or recolouring one does not re-upload the notes.
+- Local backup and restore to a .kmbak file, with optional passphrase protection.
+- The sync log names each note and shows the app version and both timestamps on a conflict.
+- Drawer on the archive and trash, undo for archiving from the editor, and back closes the menu.

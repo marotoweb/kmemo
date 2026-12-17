@@ -10,24 +10,24 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.5.0
 
 ### ✨ New
-- [All] **Tags on notes:** create, rename, recolour and delete tags, with or without a colour, from the Tags page. Assign several to a note and see the chips at the end of the note and the card; the search finds notes by tag.
-- [All] **Tags sync through a shared config:** the name and colour live in one small file, encrypted like the notes, so renaming or recolouring a tag does not re-upload the notes. A tag created offline adopts the remote one by name.
-- [All] **Filter the home by tag:** the filter icon opens the sort order and the tag list. The title shows the active tag, counts include active notes only, and a note created while filtering gets the tag. The filter icon and the tag counts keep the same colour whatever the tag.
-- [All] **The drawer on the archive and trash:** the notes, archive and trash pages share the drawer, with the current page highlighted. "Notes" returns to the home, and a tag in the drawer opens the home filtered. The tag list stays expanded after a restart, the count keeps the same neutral colour for every tag, the list scrolls to the last entry above the system navigation bar.
-- [All] **Scrollbars on every page:** a subtle bar appears for a moment when a scrollable page opens, only when there is something to scroll, then fades. The thumb is muted so it blends with the dark theme.
-- [All] **Local backup and restore:** Settings, Backup writes every note, the tags and optionally the images to one `.kmbak` file, protected by a passphrase if wanted. Importing adds the notes to the current ones (a repeated note becomes a copy) or replaces the notes on the device.
-- [All] **The .docx export is labelled as an export:** the menu entry says "Export .docx", so it is no longer mistaken for the save action, and the sync settings now say that uploads are automatic while changes from other devices arrive on the next pull or manual sync.
+- [All] **Tags on notes:** create, rename, recolour and delete tags from the Tags page, with or without a colour. Assign several to a note and see them on the note and card; search finds notes by tag.
+- [All] **Tags sync through a shared config:** tag names and colours live in one small encrypted file, so changing them does not re-upload the notes. A tag created offline adopts the remote one by name.
+- [All] **Filter the home by tag:** the sort and filter sheet lists tags and shows the active tag in the title. Counts include active notes only, new notes get the tag, and the icon keeps its usual colour.
+- [All] **The drawer on the archive and trash:** the notes, archive and trash pages share the drawer, with the current page highlighted. A tag opens the filtered home, and the tag list stays expanded after a restart.
+- [All] **Scrollbars on every page:** a muted scrollbar flashes when a scrollable page opens, then fades. It only appears when the page can scroll.
+- [All] **Local backup and restore:** export every note, tag and optionally image to a `.kmbak` file, protected by a passphrase if wanted. Import adds the notes or replaces the current library.
+- [All] **The .docx export is labelled as an export:** the menu now says "Export .docx" instead of looking like Save, and the sync settings explain when uploads and remote changes arrive.
 
 ### 🐛 Fixes
-- [All] **Assigned tags sync right away:** adding or removing a tag on a note marked it as changed but did not schedule a sync, so the note only reached the server on the next unrelated change or manual sync. It now syncs after the usual short pause.
-- [All] **Two quick edits keep their own timestamp:** saves made in the same second shared the timestamp, so the other device could miss the second edit and an upload finishing during an edit could mark it as sent. Every save now moves to the next second.
-- [All] **The sync log names each note in the cycle:** the plan lists each note uuid with the action (upload, inspect, download, tombstone or overwrite), successful pushes report their uuid, and a conflict shows the local and remote timestamps next to the copy uuid.
-- [All] **The sync log shows the app version:** every cycle records the version and build that produced it, so a log kept across an update says which app version each entry came from.
-- [All] **The side menu closes on back:** with the menu open on the home screen, the system back left the app and kept the menu open. It now closes the menu first, then the search or the tag filter.
-- [All] **Archiving from the editor can be undone:** the icon closes the note, and the bar at the bottom of the list offers Undo, so a note archived by mistake comes back with one tap. An archived note shows the unarchive icon in the same place, and that action is undone the same way.
-- [All] **Zero counts:** the tag page and the licenses page no longer read "1" when they have no notes or libraries. Portuguese and French count zero as one, so the zero branch is now explicit.
-- [All] **Release package name:** the release build uses `com.marotoweb.kmemo` again, not the test package, and the launcher label and icon return to the release values.
-- [CI] **Release identity guards:** the test suite, the Android workflows, the public-sync and the F-Droid CI reject the test package identity, so a killed test build cannot reach a release.
+- [All] **Tags sync as soon as they are assigned:** adding or removing a tag now uploads the note after the usual pause.
+- [All] **Back-to-back edits stay in sync:** two saves in the same second no longer look identical to the other device.
+- [All] **The sync log is easier to follow:** it names the notes in each cycle, shows the app version and gives both timestamps on a conflict.
+- [Desktop] **The AppImage starts on older Linux distributions:** it is now built against an older glibc, so it runs on Ubuntu 22.04 and similar systems.
+- [All] **The side menu closes on back:** system back now closes the drawer before the search or the tag filter instead of leaving the app.
+- [All] **Archiving from the editor can be undone:** archiving closes the note and shows Undo. An archived note can be unarchived from the editor.
+- [All] **Zero counts:** the tag page and the licenses page no longer show "1" when empty.
+- [All] **Release package name:** the release build uses `com.marotoweb.kmemo` again, with the normal label and icon.
+- [CI] **Release identity guards:** CI rejects the test package, label and red icon, so a test build cannot reach a release.
 
 ## 0.4.0
 
