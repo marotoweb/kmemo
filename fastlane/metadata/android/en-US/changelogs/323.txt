@@ -1,3 +1,7 @@
 kMemo 0.5.1
 
-- The launcher icon of final releases is orange again; beta builds stay dark and test builds red.
+- Tags: create, rename, recolour and delete them, assign them to notes, filter the home and search by tag.
+- Local backup and restore to a .kmbak file, with optional passphrase protection.
+- Tags assigned to a note sync after the usual pause, and the sync log names each note and shows the app version.
+- The drawer is on the archive and trash, archiving from the editor can be undone, and back closes the menu.
+- Final builds have an orange launcher icon again; beta builds stay dark.

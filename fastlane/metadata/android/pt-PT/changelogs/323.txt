@@ -1,3 +1,7 @@
 kMemo 0.5.1
 
-- O ícone da versão final volta a ter o fundo laranja; as betas ficam escuras e os builds de teste vermelhos.
+- Etiquetas: criar, renomear, mudar a cor e eliminar, atribuir às notas e filtrar ou pesquisar por etiqueta.
+- Cópia de segurança e restauro num .kmbak, com frase-passe opcional.
+- As etiquetas atribuídas sincronizam após a pausa habitual, e o registo indica cada nota e a versão da app.
+- Menu lateral no arquivo e no lixo, anular ao arquivar pelo editor, e voltar fecha o menu.
+- As versões finais voltam a ter o ícone laranja; as betas ficam escuras.
