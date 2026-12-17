@@ -11,6 +11,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 
 ### 🐛 Fixes
 - [Android] **Orange icon on final releases:** the launcher background is orange again on stable builds; beta builds stay dark and test builds red.
+- [All] **All 0.5.0 changes are included:** tags, local backup and restore, the new drawer and the sync fixes.
 
 ## 0.5.0
 
