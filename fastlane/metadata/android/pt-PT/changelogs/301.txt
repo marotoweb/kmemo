@@ -1,0 +1,6 @@
+kMemo 0.5.0 beta 2
+
+- Cria cópias de segurança das notas, etiquetas e imagens num ficheiro .kmbak local, e restaura-as no mesmo ou noutro dispositivo.
+- Atribuir uma etiqueta a uma nota passa a sincronizá-la após a pausa habitual.
+- Duas edições no mesmo segundo ficam com marcas de tempo distintas, para o outro dispositivo não perder a segunda.
+- O registo de sincronização indica cada nota e mostra as duas marcas de tempo num conflito.

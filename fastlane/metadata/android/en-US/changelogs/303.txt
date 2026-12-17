@@ -1,0 +1,6 @@
+kMemo 0.5.0 beta 2
+
+- Back up all notes, tags and optional images to a local .kmbak file, and restore them on the same or another device.
+- Assigning a tag to a note now syncs it after the usual pause.
+- Two edits made in the same second keep distinct timestamps, so the other device no longer misses the second one.
+- The sync log names each note and shows both timestamps on a conflict.
