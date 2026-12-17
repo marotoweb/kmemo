@@ -19,6 +19,9 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 - [All] **The .docx export is labelled as an export:** the menu entry says "Export .docx", so it is no longer mistaken for the save action, and the sync settings now say that uploads are automatic while changes from other devices arrive on the next pull or manual sync.
 
 ### 🐛 Fixes
+- [All] **Assigned tags sync right away:** adding or removing a tag on a note marked it as changed but did not schedule a sync, so the note only reached the server on the next unrelated change or manual sync. It now syncs after the usual short pause.
+- [All] **Two quick edits keep their own timestamp:** saves made in the same second shared the timestamp, so the other device could miss the second edit and an upload finishing during an edit could mark it as sent. Every save now moves to the next second.
+- [All] **The sync log names each note in the cycle:** the plan lists each note uuid with the action (upload, inspect, download, tombstone or overwrite), successful pushes report their uuid, and a conflict shows the local and remote timestamps next to the copy uuid.
 - [All] **The side menu closes on back:** with the menu open on the home screen, the system back left the app and kept the menu open. It now closes the menu first, then the search or the tag filter.
 - [All] **Archiving from the editor can be undone:** the icon closes the note, and the bar at the bottom of the list offers Undo, so a note archived by mistake comes back with one tap. An archived note shows the unarchive icon in the same place, and that action is undone the same way.
 - [All] **Zero counts:** the tag page and the licenses page no longer read "1" when they have no notes or libraries. Portuguese and French count zero as one, so the zero branch is now explicit.

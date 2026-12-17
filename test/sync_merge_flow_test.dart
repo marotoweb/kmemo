@@ -67,10 +67,11 @@ class _FakeRemote extends StorageRepository {
   DateTime _nextRevision() =>
       DateTime.utc(2026, 1, 1).add(Duration(seconds: ++_clock));
 
-  void _write(Memo memo, List<Block> blocks) {
+  void _write(Memo memo, List<Block> blocks, {List<String> tags = const []}) {
     files[memo.uuid] = encodeRemoteMemo(
       memo,
       blocks,
+      tags: tags,
       encryptionRequired: _encryptionEnabled,
     );
     infos[memo.uuid] = RemoteMemoInfo(
@@ -82,8 +83,11 @@ class _FakeRemote extends StorageRepository {
 
   /// Writes a note the way another device would: new payload timestamp and a
   /// new file modified time.
-  void writeAsOtherDevice(Memo memo, List<Block> blocks) =>
-      _write(memo, blocks);
+  void writeAsOtherDevice(
+    Memo memo,
+    List<Block> blocks, {
+    List<String> tags = const [],
+  }) => _write(memo, blocks, tags: tags);
 
   /// Replaces the remote file with bytes that cannot be decoded, the way a
   /// wrong passphrase or a damaged upload looks to the sync.
@@ -143,7 +147,7 @@ class _FakeRemote extends StorageRepository {
       throw Exception('upload failed');
     }
     uploads++;
-    _write(memo, blocks);
+    _write(memo, blocks, tags: tags);
     return _path(memo.uuid);
   }
 
@@ -339,6 +343,49 @@ void main() {
       expect(h.remote.infos.length, 2);
     },
   );
+
+  testWidgets('a conflict copy is clean after its upload and stays clean', (
+    tester,
+  ) async {
+    final h = await _start(tester);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await h.provider.createNewMemo();
+      uuid = memo.uuid;
+      await h.provider.performSync(force: true);
+    });
+
+    await tester.runAsync(() async {
+      final synced = await _stored(h.db, uuid);
+      final blocks = await h.provider.loadBlocks(uuid);
+      await h.provider.saveMemo(synced!.copyWith(title: 'Local'), blocks);
+      h.remote.writeAsOtherDevice(
+        synced.copyWith(
+          title: 'Remoto',
+          updatedAt: synced.updatedAt.add(const Duration(hours: 1)),
+        ),
+        _blocks(uuid, 'remoto'),
+      );
+      await h.provider.performSync(force: true);
+    });
+
+    final rows = await tester.runAsync(() => h.db.select(h.db.memos).get());
+    expect(rows!.length, 2);
+    final copy = rows.firstWhere((m) => m.uuid != uuid);
+    // The copy was uploaded in the cycle that created it. If it stayed dirty,
+    // the next cycle would re-upload it and a later remote edit would turn
+    // that into another conflict copy.
+    expect(copy.isSynced, isTrue);
+    expect(copy.remoteUpdatedAt, isNotNull);
+    expect(copy.remoteRevision, isNotNull);
+
+    final uploads = h.remote.uploads;
+    await tester.runAsync(() => h.provider.performSync(force: true));
+    expect(h.remote.uploads, uploads);
+    final after = await tester.runAsync(() => h.db.select(h.db.memos).get());
+    expect(after!.length, 2);
+  });
 
   testWidgets('a conflict copy follows the system language', (tester) async {
     // No language was chosen, so the app follows the system language: the
@@ -1281,6 +1328,118 @@ void main() {
     });
     final cleared = (await tester.runAsync(() => _stored(second.db, uuid)))!;
     expect(cleared.removedLinkPreviews ?? '', isNot(contains(url)));
+  });
+
+  testWidgets('two devices editing a note converge without extra conflicts', (
+    tester,
+  ) async {
+    final first = await _start(tester);
+    final second = await _start(tester, first.remote);
+    late String uuid;
+
+    await tester.runAsync(() async {
+      final memo = await first.provider.createNewMemo();
+      uuid = memo.uuid;
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+
+      // Device A edits and uploads before B syncs.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      final onA = await _stored(first.db, uuid);
+      await first.provider.saveMemo(
+        onA!.copyWith(title: 'Versão A'),
+        await first.provider.loadBlocks(uuid),
+      );
+      await first.provider.performSync(force: true);
+
+      // Device B edited without seeing A's version: one conflict is expected.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      final onB = await _stored(second.db, uuid);
+      await second.provider.saveMemo(
+        onB!.copyWith(title: 'Versão B'),
+        await second.provider.loadBlocks(uuid),
+      );
+      await second.provider.performSync(force: true);
+
+      // A pulls B's canonical note and the copy of its own version.
+      await first.provider.performSync(force: true);
+    });
+
+    final rowsA = await tester.runAsync(
+      () => first.db.select(first.db.memos).get(),
+    );
+    final rowsB = await tester.runAsync(
+      () => second.db.select(second.db.memos).get(),
+    );
+    expect(rowsA!.length, 2);
+    expect(rowsB!.length, 2);
+    expect(
+      rowsA.every((m) => m.isSynced),
+      isTrue,
+      reason: 'no conflict copy may stay dirty after the upload',
+    );
+    expect(
+      rowsB.every((m) => m.isSynced),
+      isTrue,
+      reason: 'no conflict copy may stay dirty after the upload',
+    );
+
+    // No new edits: further syncs must not upload anything or create a copy.
+    final uploadsA = first.remote.uploads;
+    final uploadsB = second.remote.uploads;
+    await tester.runAsync(() async {
+      await first.provider.performSync(force: true);
+      await second.provider.performSync(force: true);
+      await first.provider.performSync(force: true);
+    });
+    expect(first.remote.uploads, uploadsA);
+    expect(second.remote.uploads, uploadsB);
+    final afterA = await tester.runAsync(
+      () => first.db.select(first.db.memos).get(),
+    );
+    final afterB = await tester.runAsync(
+      () => second.db.select(second.db.memos).get(),
+    );
+    expect(afterA!.length, 2);
+    expect(afterB!.length, 2);
+  });
+
+  testWidgets('assigning a tag schedules a sync that uploads the note', (
+    tester,
+  ) async {
+    final h = await _start(tester);
+    late String uuid;
+    late String tagId;
+
+    await tester.runAsync(() async {
+      final memo = await h.provider.createNewMemo();
+      uuid = memo.uuid;
+      await h.provider.performSync(force: true);
+      final now = DateTime.now().toUtc();
+      tagId = 'tag-home';
+      await h.db.insertTag(
+        id: tagId,
+        name: 'Home',
+        key: 'home',
+        createdAt: now,
+        changedAt: now,
+        color: null,
+      );
+    });
+
+    final uploadsBefore = h.remote.uploads;
+    await tester.runAsync(() async {
+      await h.provider.setMemoTags(uuid, [tagId]);
+      // The debounced sync is 3 seconds; without the schedule this upload
+      // only happened on the next unrelated cycle.
+      await Future<void>.delayed(const Duration(milliseconds: 3500));
+    });
+
+    expect(h.remote.uploads, uploadsBefore + 1);
+    final payload = decodeRemoteMemo(h.remote.files[uuid]!)!;
+    expect(payload.tags, contains(tagId));
+    final stored = await tester.runAsync(() => _stored(h.db, uuid));
+    expect(stored!.isSynced, isTrue);
   });
 }
 

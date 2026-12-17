@@ -543,6 +543,7 @@ class MemoProvider extends ChangeNotifier {
     await _db.setMemoTags(memoUuid, tagIds);
     await _db.updateMemoState(memoUuid, const MemosCompanion());
     await _refreshTagsCache();
+    _scheduleSync();
   }
 
   /// Applies the tag ids of a downloaded payload. The names and colours come
@@ -868,8 +869,14 @@ class MemoProvider extends ChangeNotifier {
     final List<Block> updatedBlocksList = List.from(blocks);
 
     await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.memos,
+      )..where((t) => t.uuid.equals(memo.uuid))).getSingleOrNull();
       final updatedMemo = memo.copyWith(
-        updatedAt: DateTime.now().toUtc(),
+        updatedAt: nextMemoTimestamp(
+          existing?.updatedAt,
+          DateTime.now().toUtc(),
+        ),
         isSynced: false,
       );
 
@@ -1240,6 +1247,36 @@ class MemoProvider extends ChangeNotifier {
       toInspect.add(memo);
     }
 
+    for (final memo in toUpload) {
+      _syncLog(
+        '[MemoProvider] plan upload: ${memo.uuid} '
+        '(dirty=${!memo.isSynced}, '
+        'remote=${remoteByName.containsKey(memo.uuid)}, '
+        'updatedAt=${memo.updatedAt.toUtc().toIso8601String()})',
+      );
+    }
+    for (final memo in toInspect) {
+      final remote = remoteByName[memo.uuid]!;
+      _syncLog(
+        '[MemoProvider] plan inspect: ${memo.uuid} '
+        '(dirty=${!memo.isSynced}, '
+        'remoteUpdatedAt=${memo.remoteUpdatedAt?.toUtc().toIso8601String()}, '
+        'remoteRevision=${memo.remoteRevision?.toUtc().toIso8601String()}, '
+        'remoteTime=${remote.updatedAt.toUtc().toIso8601String()})',
+      );
+    }
+    for (final remote in remoteOnly) {
+      _syncLog(
+        '[MemoProvider] plan download: ${noteUuidFromRemoteName(remote.name)}',
+      );
+    }
+    for (final tombstone in toPublish) {
+      _syncLog('[MemoProvider] plan tombstone: ${tombstone.uuid}');
+    }
+    for (final memo in toOverwrite) {
+      _syncLog('[MemoProvider] plan overwrite: ${memo.uuid}');
+    }
+
     var total =
         toUpload.length +
         toInspect.length +
@@ -1436,8 +1473,11 @@ class MemoProvider extends ChangeNotifier {
             toUpload.add(copy);
             touched.add(memo.uuid);
             _syncLog(
-              '[MemoProvider] Conflict on ${memo.uuid}: local kept, remote '
-              'version saved as ${copy.uuid}',
+              '[MemoProvider] Conflict on ${memo.uuid}: local kept '
+              '(local updatedAt ${memo.updatedAt.toUtc().toIso8601String()}, '
+              'remote updatedAt '
+              '${payload.memo.updatedAt.toUtc().toIso8601String()}), '
+              'remote version saved as ${copy.uuid}',
             );
             break;
         }
@@ -1623,7 +1663,7 @@ class MemoProvider extends ChangeNotifier {
         );
         // Clear the dirty flag only when the note did not change while it was
         // uploading; otherwise the newer edit would never be uploaded.
-        await (_db.update(_db.memos)..where(
+        final cleared = await (_db.update(_db.memos)..where(
               (t) =>
                   t.uuid.equals(memo.uuid) &
                   t.updatedAt.equals(memo.updatedAt) &
@@ -1632,6 +1672,12 @@ class MemoProvider extends ChangeNotifier {
             .write(const MemosCompanion(isSynced: Value(true)));
         justUploaded.add(memo.uuid);
         touched.add(memo.uuid);
+        _syncLog('[MemoProvider] Push OK: ${memo.uuid}');
+        if (cleared == 0) {
+          _syncLog(
+            '[MemoProvider] Push kept dirty: ${memo.uuid} changed during upload',
+          );
+        }
       } catch (e) {
         _syncLog('[MemoProvider] Push failed for ${memo.uuid}: $e');
       }
@@ -2252,7 +2298,7 @@ class MemoProvider extends ChangeNotifier {
     RemoteMemo payload, {
     required int sortIndex,
   }) async {
-    final now = DateTime.now().toUtc();
+    final now = nextMemoTimestamp(null, DateTime.now().toUtc());
     final suffix = await _localizedConflictSuffix();
     final title = payload.memo.title.trim();
     // The copy gets new block ids; the unknown parts of the payload are

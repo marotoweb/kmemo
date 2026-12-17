@@ -11,6 +11,22 @@ import '../models/attachment_paths.dart';
 
 part 'database.g.dart';
 
+/// Returns [now] at whole-second precision, strictly later than [stored].
+///
+/// Drift stores DateTime as unix seconds, so two saves within the same second
+/// would share a timestamp and look identical to the other device. Moving to
+/// the next second keeps every change visible.
+DateTime nextMemoTimestamp(DateTime? stored, DateTime now) {
+  final nowSeconds = now.toUtc().millisecondsSinceEpoch ~/ 1000;
+  final storedSeconds = stored == null
+      ? null
+      : stored.toUtc().millisecondsSinceEpoch ~/ 1000;
+  final nextSeconds = storedSeconds == null || nowSeconds > storedSeconds
+      ? nowSeconds
+      : storedSeconds + 1;
+  return DateTime.fromMillisecondsSinceEpoch(nextSeconds * 1000, isUtc: true);
+}
+
 class Memos extends Table {
   TextColumn get uuid => text()();
   TextColumn get title => text().withDefault(const Constant(''))();
@@ -698,10 +714,7 @@ class AppDatabase extends _$AppDatabase {
         memos,
       )..where((t) => t.uuid.equals(memoUuid))).getSingleOrNull();
       if (row == null) return;
-      final now = DateTime.now().toUtc();
-      final next = now.isAfter(row.updatedAt)
-          ? now
-          : row.updatedAt.add(const Duration(seconds: 1));
+      final next = nextMemoTimestamp(row.updatedAt, DateTime.now().toUtc());
       await (update(memos)..where((t) => t.uuid.equals(memoUuid))).write(
         changes.copyWith(isSynced: const Value(false), updatedAt: Value(next)),
       );
