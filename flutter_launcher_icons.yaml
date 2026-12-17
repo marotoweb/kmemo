@@ -4,7 +4,7 @@ flutter_launcher_icons:
 
   android: "launcher_icon"
   min_sdk_android: 21 # android min sdk min:16, default 21
-  adaptive_icon_background: "#1E1E1E"
+  adaptive_icon_background: "#EB5A01"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
 
   ios: true
@@ -13,8 +13,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/icon/icon.png"
-    background_color: "#1E1E1E"
-    theme_color: "#1E1E1E"
+    background_color: "#EB5A01"
+    theme_color: "#EB5A01"
 
   windows:
     generate: true
