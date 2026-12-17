@@ -1,0 +1,3 @@
+kMemo 0.5.1
+
+- The launcher icon of final releases is orange again; beta builds stay dark and test builds red.

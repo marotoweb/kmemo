@@ -1,0 +1,3 @@
+kMemo 0.5.1
+
+- O ícone da versão final volta a ter o fundo laranja; as betas ficam escuras e os builds de teste vermelhos.

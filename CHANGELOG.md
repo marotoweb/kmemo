@@ -7,6 +7,11 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
+## 0.5.1
+
+### 🐛 Fixes
+- [Android] **Orange icon on final releases:** the launcher background is orange again on stable builds; beta builds stay dark and test builds red.
+
 ## 0.5.0
 
 ### ✨ New
