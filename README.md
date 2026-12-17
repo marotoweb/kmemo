@@ -32,6 +32,7 @@
 - **Empty note rejection:** Notes created but left empty are automatically deleted on exit, avoiding the accumulation of empty notes.
 - **Tags:** create, rename, recolour and delete tags, with or without a colour, from the Tags page. Assign several to a note, filter the home by tag, and find notes by tag in the search; the chips show at the end of the note and the card. Tags sync through a small shared config, so renaming or recolouring one does not re-upload the notes.
 - **Remote sync (kDrive or WebDAV):** Upload and download notes to kDrive (Infomaniak) or to any WebDAV server, with optional client-side AES encryption.
+- **Local backup and restore (.kmbak):** Settings → Backup writes every note, the tags and optionally the images to one file, which can be protected with a passphrase, and reads it back on the same or another device. Importing adds the notes to the current ones (a repeated note becomes a copy) or replaces the notes on the device.
 - **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. Both report how many notes were synced or deleted. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings → Sync.
 - **APP link:** Support for opening notes via APP link *kmemo://*
 - **Editor options:** automatic line wrapping in titles and list items, and optional strikethrough for checked checklist items (Settings → Editor and notes). The home screen widget respects these options in the preview.
@@ -60,7 +61,7 @@
 - **Internationalization:** `flutter_gen_l10n` with ARB files in `lib/l10n/`.
 - **Native communication:** [home_widget](https://pub.dev/packages/home_widget) to feed the Android widget data.
 - **Icons:** [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) for automatic icon generation on all platforms.
-- **Security:** Optional local encryption using `encrypt` and `flutter_secure_storage`.
+- **Security:** optional client-side AES encryption for the data sent to a remote backend and for protected `.kmbak` backups, with the passphrase kept in `flutter_secure_storage`. The local database and the image files are not encrypted (see "Local data is not encrypted at rest" below).
 
 ---
 
@@ -157,13 +158,14 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 
 ### How it works
 
-- **Offline-first:** All notes continue to be stored locally in SQLite, with a risk of losing notes if the app is accidentally uninstalled. Sync is an asynchronous layer that does not block the UI and lets you keep a copy on a server you control.
+- **Offline-first:** all notes are stored locally in SQLite. Uninstalling the app deletes them unless a sync is configured or a `.kmbak` backup exists. Sync is an asynchronous layer that does not block the UI and lets you keep a copy on a server you control.
 - **Push:** Created, edited, archived or deleted notes are sent to kDrive, and a permanent deletion is published as a tombstone so the other devices remove their copy.
 - **Images:** the files travel next to the notes, encrypted like them when a passphrase is set.
 - **Pull:** Notes that exist in kDrive but not on the device are downloaded automatically.
 - **Newer versions:** a note written by a newer kMemo is never overwritten by an older one. The older app keeps its edit local and asks for an update.
 - **Conflicts:** Merged note by note. A note edited only on this device is uploaded; a note edited only on the other device is downloaded; a note edited on both sides keeps both versions: the local note stays as it is and the remote version is saved as a separate note titled "(Conflict)" (in your language), which is uploaded like any other note. The check does not rely on which clock is ahead: it compares what changed on each side since the last sync. Sending a note to the trash is not a conflict when the other device restored it, and switching backend re-uploads the whole local library instead of merging with the previous backend's copies.
 - **Optional encryption:** You can enable client-side AES encryption with a passphrase you define. Without that passphrase, encrypted data cannot be recovered.
+- **Local data is not encrypted at rest.** The SQLite database, the images in the app folder and the widget payload are plain files protected by the app sandbox and the device's disk encryption. The passphrase protects what leaves the device, not the local files. This is deliberate: the list opens, the search works and the widget updates without a passphrase, and background sync runs unattended. A copy of the app's data folder or a system backup can read the notes.
 - **Destination folder:** Notes are stored inside a specific folder (not at the root), navigable hierarchically. The "Private" folder (id=5) is used as the effective root, since the kDrive API does not allow writing to the root (id=1).
 
 ### Configuration
@@ -366,6 +368,17 @@ Two platform notes:
 
 - **GitHub Releases:** the signed APKs and the Linux AppImage are on the [Releases page](https://github.com/marotoweb/kmemo/releases/latest).
 - **F-Droid:** kMemo is on F-Droid (app id `com.marotoweb.kmemo`). The recipe was merged on 17 November 2026 ([merge request !55141](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55141)) and the app is listed at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/). The build is reproducible and the pipeline jobs pass.
+
+---
+
+## 🔒 Privacy and terms
+
+kMemo does not collect, receive or share personal data. There is no account,
+analytics, advertising or crash reporting, and local data is not encrypted at
+rest.
+
+- [Privacy policy (English)](https://marotoweb.github.io/kmemo/privacy.html) · [Política de privacidade (Português)](https://marotoweb.github.io/kmemo/privacy.pt.html)
+- [Terms and conditions (English)](https://marotoweb.github.io/kmemo/terms.html) · [Termos e condições (Português)](https://marotoweb.github.io/kmemo/terms.pt.html)
 
 ---
 

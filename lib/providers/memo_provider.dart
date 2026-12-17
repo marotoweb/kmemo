@@ -9,6 +9,7 @@ import '../database/database.dart';
 import '../models/attachment_paths.dart';
 import '../models/home_sort.dart';
 import '../models/tags.dart';
+import '../services/backup_service.dart';
 import '../services/image_attachment_service.dart';
 import '../services/memo_serialization.dart';
 import '../services/tag_config.dart';
@@ -542,6 +543,7 @@ class MemoProvider extends ChangeNotifier {
     await _db.setMemoTags(memoUuid, tagIds);
     await _db.updateMemoState(memoUuid, const MemosCompanion());
     await _refreshTagsCache();
+    _scheduleSync();
   }
 
   /// Applies the tag ids of a downloaded payload. The names and colours come
@@ -867,8 +869,14 @@ class MemoProvider extends ChangeNotifier {
     final List<Block> updatedBlocksList = List.from(blocks);
 
     await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.memos,
+      )..where((t) => t.uuid.equals(memo.uuid))).getSingleOrNull();
       final updatedMemo = memo.copyWith(
-        updatedAt: DateTime.now().toUtc(),
+        updatedAt: nextMemoTimestamp(
+          existing?.updatedAt,
+          DateTime.now().toUtc(),
+        ),
         isSynced: false,
       );
 
@@ -1239,6 +1247,36 @@ class MemoProvider extends ChangeNotifier {
       toInspect.add(memo);
     }
 
+    for (final memo in toUpload) {
+      _syncLog(
+        '[MemoProvider] plan upload: ${memo.uuid} '
+        '(dirty=${!memo.isSynced}, '
+        'remote=${remoteByName.containsKey(memo.uuid)}, '
+        'updatedAt=${memo.updatedAt.toUtc().toIso8601String()})',
+      );
+    }
+    for (final memo in toInspect) {
+      final remote = remoteByName[memo.uuid]!;
+      _syncLog(
+        '[MemoProvider] plan inspect: ${memo.uuid} '
+        '(dirty=${!memo.isSynced}, '
+        'remoteUpdatedAt=${memo.remoteUpdatedAt?.toUtc().toIso8601String()}, '
+        'remoteRevision=${memo.remoteRevision?.toUtc().toIso8601String()}, '
+        'remoteTime=${remote.updatedAt.toUtc().toIso8601String()})',
+      );
+    }
+    for (final remote in remoteOnly) {
+      _syncLog(
+        '[MemoProvider] plan download: ${noteUuidFromRemoteName(remote.name)}',
+      );
+    }
+    for (final tombstone in toPublish) {
+      _syncLog('[MemoProvider] plan tombstone: ${tombstone.uuid}');
+    }
+    for (final memo in toOverwrite) {
+      _syncLog('[MemoProvider] plan overwrite: ${memo.uuid}');
+    }
+
     var total =
         toUpload.length +
         toInspect.length +
@@ -1435,8 +1473,11 @@ class MemoProvider extends ChangeNotifier {
             toUpload.add(copy);
             touched.add(memo.uuid);
             _syncLog(
-              '[MemoProvider] Conflict on ${memo.uuid}: local kept, remote '
-              'version saved as ${copy.uuid}',
+              '[MemoProvider] Conflict on ${memo.uuid}: local kept '
+              '(local updatedAt ${memo.updatedAt.toUtc().toIso8601String()}, '
+              'remote updatedAt '
+              '${payload.memo.updatedAt.toUtc().toIso8601String()}), '
+              'remote version saved as ${copy.uuid}',
             );
             break;
         }
@@ -1622,7 +1663,7 @@ class MemoProvider extends ChangeNotifier {
         );
         // Clear the dirty flag only when the note did not change while it was
         // uploading; otherwise the newer edit would never be uploaded.
-        await (_db.update(_db.memos)..where(
+        final cleared = await (_db.update(_db.memos)..where(
               (t) =>
                   t.uuid.equals(memo.uuid) &
                   t.updatedAt.equals(memo.updatedAt) &
@@ -1631,6 +1672,12 @@ class MemoProvider extends ChangeNotifier {
             .write(const MemosCompanion(isSynced: Value(true)));
         justUploaded.add(memo.uuid);
         touched.add(memo.uuid);
+        _syncLog('[MemoProvider] Push OK: ${memo.uuid}');
+        if (cleared == 0) {
+          _syncLog(
+            '[MemoProvider] Push kept dirty: ${memo.uuid} changed during upload',
+          );
+        }
       } catch (e) {
         _syncLog('[MemoProvider] Push failed for ${memo.uuid}: $e');
       }
@@ -2251,7 +2298,7 @@ class MemoProvider extends ChangeNotifier {
     RemoteMemo payload, {
     required int sortIndex,
   }) async {
-    final now = DateTime.now().toUtc();
+    final now = nextMemoTimestamp(null, DateTime.now().toUtc());
     final suffix = await _localizedConflictSuffix();
     final title = payload.memo.title.trim();
     // The copy gets new block ids; the unknown parts of the payload are
@@ -2583,8 +2630,239 @@ class MemoProvider extends ChangeNotifier {
     _scheduleSync();
   }
 
+  // -------------------------------------------------------------------------
+  // Local backup (.kmbak)
+  // -------------------------------------------------------------------------
+
+  /// Builds a `.kmbak` with every note: active, archived and in the trash.
+  ///
+  /// The file is written by [BackupService]; this method only gathers the
+  /// data. Images are read from the attachments folder, and a missing file is
+  /// left out instead of failing the whole backup.
+  Future<Uint8List> buildBackupFile({
+    required bool includeImages,
+    String? passphrase,
+  }) async {
+    final memos = await _db.select(_db.memos).get();
+    final blocks = await _db.getAllBlocks();
+    final links = await _db.select(_db.memoTags).get();
+    final tags = await _db.allTags();
+
+    final blocksByMemo = <String, List<Block>>{};
+    for (final block in blocks) {
+      (blocksByMemo[block.memoUuid] ??= <Block>[]).add(block);
+    }
+    final tagsByMemo = <String, List<String>>{};
+    for (final link in links) {
+      (tagsByMemo[link.memoUuid] ??= <String>[]).add(link.tagId);
+    }
+
+    final notes = <RemoteMemo>[
+      for (final memo in memos)
+        RemoteMemo(
+          memo: memo,
+          blocks: blocksByMemo[memo.uuid] ?? const <Block>[],
+          tags: tagsByMemo[memo.uuid] ?? const <String>[],
+          deletedAt: memo.deletedAt,
+        ),
+    ];
+
+    final images = <String, Uint8List>{};
+    if (includeImages) {
+      final service = _attachmentServiceFactory();
+      for (final memo in memos) {
+        for (final path in attachmentPathsFromJson(memo.imageAttachments)) {
+          if (path.isEmpty || images.containsKey(path)) continue;
+          try {
+            images[path] = await service.readStored(path);
+          } catch (_) {
+            // The note keeps the path; the copy simply lacks that file.
+          }
+        }
+      }
+    }
+
+    final cleaned = passphrase?.trim() ?? '';
+    return BackupService.build(
+      notes: notes,
+      tags: tags,
+      images: images,
+      passphrase: cleaned.isEmpty ? null : passphrase,
+    );
+  }
+
+  /// Writes a decoded `.kmbak` into the database.
+  ///
+  /// [replace] deletes the notes on this device first. The tombstones stay
+  /// either way: they are what stops an old remote copy of a deleted note from
+  /// coming back on the next sync. A note whose uuid already exists (merge
+  /// mode, or a file that repeats a uuid) is stored as a new note with a
+  /// localized "(Imported)" suffix, so nothing is overwritten.
+  Future<BackupImportSummary> importBackup(
+    BackupData data, {
+    required bool replace,
+  }) async {
+    final suffix = await _localizedSuffix(_importedSuffixes);
+    final now = DateTime.now().toUtc();
+
+    // Tags first: the notes reference them by uuid.
+    final localTags = await _db.allTags();
+    final byKey = <String, Tag>{for (final tag in localTags) tag.key: tag};
+    final localIds = <String>{for (final tag in localTags) tag.id};
+    final idMap = <String, String>{};
+    var tagsAdded = 0;
+    for (final tag in data.tags) {
+      if (tag.deletedAt != null) continue;
+      final local = byKey[tag.key];
+      if (local != null) {
+        idMap[tag.id] = local.id;
+        continue;
+      }
+      var id = tag.id;
+      if (localIds.contains(id)) {
+        id = _uuid.v4();
+      }
+      try {
+        await _db.insertTag(
+          id: id,
+          name: tag.name,
+          key: tag.key,
+          color: tag.color,
+          createdAt: tag.createdAt,
+          changedAt: tag.changedAt,
+        );
+      } catch (_) {
+        // A key that slipped between the check and the insert: keep the notes,
+        // they simply lose this tag.
+        continue;
+      }
+      localIds.add(id);
+      idMap[tag.id] = id;
+      tagsAdded++;
+    }
+
+    if (replace) {
+      // Notes and their blocks only. Attachments are swept by the usual
+      // cleanup, and the tombstones must stay.
+      await _db.transaction(() async {
+        await _db.delete(_db.blocks).go();
+        await _db.delete(_db.memos).go();
+      });
+      _memos = [];
+    }
+
+    final usedUuids = <String>{
+      for (final memo in await _db.select(_db.memos).get()) memo.uuid,
+    };
+    var sortIndex = nextTopSortIndex();
+    var imported = 0;
+    var copies = 0;
+
+    for (final note in data.notes) {
+      final collision = usedUuids.contains(note.memo.uuid);
+      final uuid = collision ? _uuid.v4() : note.memo.uuid;
+      usedUuids.add(uuid);
+
+      final blockIds = <String, String>{
+        for (final block in note.blocks) block.uuid: _uuid.v4(),
+      };
+      final memo = note.memo.copyWith(
+        uuid: uuid,
+        title: collision
+            ? _suffixedTitle(note.memo.title, suffix)
+            : note.memo.title,
+        updatedAt: note.memo.updatedAt,
+        isSynced: false,
+        isPinned: collision ? false : note.memo.isPinned,
+        sortIndex: sortIndex--,
+        deletedAt: note.memo.isDeleted ? Value(now) : const Value(null),
+        remoteFileId: const Value(null),
+        remoteUpdatedAt: const Value(null),
+        remoteRevision: const Value(null),
+        remoteExtras: Value(
+          collision
+              ? remapBlockExtras(note.memo.remoteExtras, blockIds)
+              : note.memo.remoteExtras,
+        ),
+      );
+      final blocks = <Block>[
+        for (final block in note.blocks)
+          Block(
+            id: 0,
+            uuid: collision ? blockIds[block.uuid]! : block.uuid,
+            memoUuid: uuid,
+            type: block.type,
+            content: block.content,
+            sortOrder: block.sortOrder,
+            isDeleted: block.isDeleted,
+          ),
+      ];
+      await _db.saveMemoWithBlocks(
+        memo,
+        blocks,
+        replaceBlocks: true,
+        writeSyncBookkeeping: true,
+      );
+
+      final tagIds = <String>{
+        for (final id in note.tags)
+          if (idMap[id] != null && localIds.contains(idMap[id])) idMap[id]!,
+      };
+      await _db.setMemoTags(uuid, tagIds);
+
+      imported++;
+      if (collision) copies++;
+    }
+
+    var imagesWritten = 0;
+    if (data.images.isNotEmpty) {
+      final service = _attachmentServiceFactory();
+      for (final entry in data.images.entries) {
+        try {
+          await service.storeDownloaded(
+            relativePath: entry.key,
+            bytes: entry.value,
+          );
+          imagesWritten++;
+        } catch (_) {
+          // The note keeps the reference and shows the missing-image marker.
+        }
+      }
+    }
+
+    // The imported files have no attachment_sync rows yet; the backfill adds
+    // them, so the next cycle uploads them like any other image.
+    await _db.backfillAttachmentRows();
+    _memos = await _db.watchAllMemos().first;
+    await _refreshTagsCache();
+    await refreshWidget();
+    _scheduleSync();
+    notifyListeners();
+
+    return BackupImportSummary(
+      notes: imported,
+      copies: copies,
+      images: imagesWritten,
+      tags: tagsAdded,
+    );
+  }
+
+  String _suffixedTitle(String title, String suffix) {
+    final trimmed = title.trim();
+    return trimmed.isEmpty ? suffix : '$trimmed $suffix';
+  }
+
   /// Suffix used when duplicating a note or when saving a conflict copy,
   /// localized by the saved language preference (the provider has no context).
+  static const Map<String, String> _importedSuffixes = {
+    'pt': '(Importada)',
+    'en': '(Imported)',
+    'fr': '(Importée)',
+    'de': '(Importierte)',
+    'it': '(Importata)',
+    'es': '(Importada)',
+  };
+
   static const Map<String, String> _copySuffixes = {
     'pt': '(Cópia)',
     'en': '(Copy)',

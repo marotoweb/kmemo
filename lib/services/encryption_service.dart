@@ -119,6 +119,59 @@ class EncryptionService {
 
   static const int _attachmentIvLength = 16;
 
+  /// Key for [passphrase], shared by the sync session and the backup files.
+  ///
+  /// An empty passphrase is refused: it would derive a key of 32 spaces and
+  /// produce a file that nothing can open, because "no passphrase" is what an
+  /// empty value means everywhere else.
+  static enc.Encrypter encrypterFor(String passphrase) {
+    if (passphrase.trim().isEmpty) {
+      throw ArgumentError.value(passphrase, 'passphrase', 'must not be empty');
+    }
+    final key = enc.Key.fromUtf8(passphrase.padRight(32).substring(0, 32));
+    return enc.Encrypter(enc.AES(key));
+  }
+
+  /// Encrypts [data] with [passphrase] outside the sync session.
+  ///
+  /// A local backup can be protected even when the sync is off or not
+  /// configured, so it must not depend on the passphrase enabled in
+  /// [EncryptionService.instance].
+  static List<int> encryptBytesWith(String passphrase, List<int> data) {
+    final encrypter = encrypterFor(passphrase);
+    final iv = enc.IV.fromSecureRandom(_attachmentIvLength);
+    final encrypted = encrypter.encryptBytes(data, iv: iv);
+    return <int>[...attachmentMagic, ...iv.bytes, ...encrypted.bytes];
+  }
+
+  /// Decrypts a `KMEMO1` file with [passphrase].
+  ///
+  /// Returns [data] untouched when it is not encrypted, and null when the
+  /// passphrase is wrong or the data is corrupt.
+  static List<int>? tryDecryptBytesWith(String passphrase, List<int> data) {
+    if (!looksEncryptedBytes(data)) return data;
+    try {
+      final encrypter = encrypterFor(passphrase);
+      final iv = enc.IV(
+        Uint8List.fromList(
+          data.sublist(
+            attachmentMagic.length,
+            attachmentMagic.length + _attachmentIvLength,
+          ),
+        ),
+      );
+      final ciphertext = enc.Encrypted(
+        Uint8List.fromList(
+          data.sublist(attachmentMagic.length + _attachmentIvLength),
+        ),
+      );
+      return encrypter.decryptBytes(ciphertext, iv: iv);
+    } catch (e) {
+      debugPrint('[EncryptionService] Failed to decrypt with a passphrase: $e');
+      return null;
+    }
+  }
+
   /// Whether [data] carries the header written by [encryptBytes].
   static bool looksEncryptedBytes(List<int> data) {
     if (data.length <= attachmentMagic.length + _attachmentIvLength) {

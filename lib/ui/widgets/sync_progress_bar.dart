@@ -47,27 +47,31 @@ class SyncProgressBar extends StatelessWidget {
                 border: Border.all(color: scheme.outlineVariant),
               ),
               child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                _WavyLine(
-                  value: total > 0 ? (done / total).clamp(0.0, 1.0) : null,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '$done / $total',
-                  // Theme colour, not a fixed grey: over the translucent card
-                  // a hardcoded grey is unreadable in the light theme.
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: scheme.onSurfaceVariant,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  _WavyLine(
+                    value: total > 0 ? (done / total).clamp(0.0, 1.0) : null,
+                  ),
+                  // A task without a known total (a local backup) shows the wave
+                  // alone: a "0 / 0" line would look like a stalled counter.
+                  if (total > 0) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '$done / $total',
+                      // Theme colour, not a fixed grey: over the translucent card
+                      // a hardcoded grey is unreadable in the light theme.
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -210,7 +214,8 @@ class _WavePainter extends CustomPainter {
   ) {
     if (x1 <= x0) return;
     double yAt(double x) =>
-        centerY + _amplitude * math.sin((x / _wavelength) * 2 * math.pi + shift);
+        centerY +
+        _amplitude * math.sin((x / _wavelength) * 2 * math.pi + shift);
     // Start on the wave itself: starting at the centre line leaves a short
     // straight stroke at the left end of the bar.
     final path = Path()..moveTo(x0, yAt(x0));
