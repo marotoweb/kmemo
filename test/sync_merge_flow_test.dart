@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -1440,6 +1441,51 @@ void main() {
     expect(payload.tags, contains(tagId));
     final stored = await tester.runAsync(() => _stored(h.db, uuid));
     expect(stored!.isSynced, isTrue);
+  });
+
+  testWidgets('the sync start line records the app version', (tester) async {
+    final lines = <String>[];
+    final previousDebugPrint = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {
+      if (message != null) lines.add(message);
+    };
+    late bool logsVersion;
+    try {
+      late AppDatabase db;
+      late _FakeRemote remote;
+      late MemoProvider provider;
+      await tester.runAsync(() async {
+        db = AppDatabase.forTesting(NativeDatabase.memory());
+        remote = _FakeRemote();
+        provider = MemoProvider(
+          db,
+          storage: remote,
+          appVersion: '0.5.0-beta2+30',
+        );
+      });
+      addTearDown(() async {
+        provider.dispose();
+        await db.close();
+      });
+      await tester.runAsync(() async {
+        await provider.createNewMemo();
+        await provider.performSync(force: true);
+      });
+      logsVersion = lines.any(
+        (line) =>
+            line.contains('sync start:') &&
+            line.contains('app=0.5.0-beta2+30'),
+      );
+    } finally {
+      // The binding checks foundation debug variables before tearDown runs.
+      debugPrint = previousDebugPrint;
+    }
+
+    expect(
+      logsVersion,
+      isTrue,
+      reason: 'every sync start must name the app version that produced it',
+    );
   });
 }
 

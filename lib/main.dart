@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'database/database.dart';
@@ -77,12 +78,28 @@ void main() async {
   final storage = isWebDav ? webdavStorage : kdriveStorage;
   debugPrint('[main] sync backend: ${storage.storageName}');
 
+  // The sync log persists across updates: record the version that produced
+  // each cycle, loaded here so the sync itself never waits on a platform call.
+  var appVersion = 'unknown';
+  try {
+    final info = await PackageInfo.fromPlatform();
+    final version = info.version.trim();
+    final build = info.buildNumber.trim();
+    appVersion = build.isEmpty ? version : '$version+$build';
+  } catch (e) {
+    debugPrint('[main] app version unavailable: $e');
+  }
+
   runApp(
     MultiProvider(
       providers: [
         Provider<AppDatabase>.value(value: database),
         ChangeNotifierProvider(
-          create: (_) => MemoProvider(database, storage: storage),
+          create: (_) => MemoProvider(
+            database,
+            storage: storage,
+            appVersion: appVersion,
+          ),
         ),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         Provider<KDriveStorage>.value(value: kdriveStorage),

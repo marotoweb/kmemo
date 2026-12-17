@@ -131,16 +131,24 @@ class MemoProvider extends ChangeNotifier {
   /// [attachmentServiceFactory] builds the service that reads and writes the
   /// image files. Production never passes it; the tests use it to give each
   /// simulated device its own folder.
+  ///
+  /// [appVersion] is the `version+build` label recorded in every `sync start`
+  /// line. The log persists across app updates, so the version is read once at
+  /// startup and stored here instead of loading asynchronously during a cycle.
   MemoProvider(
     this._db, {
     StorageRepository? storage,
     ImageAttachmentService Function()? attachmentServiceFactory,
+    this.appVersion = 'unknown',
   }) : _storage = storage,
        _attachmentServiceFactory =
            attachmentServiceFactory ?? (() => ImageAttachmentService()) {
     _loadSortPreferences();
     _listenToMemos();
   }
+
+  /// Version and build number that produced the sync log entries.
+  final String appVersion;
 
   final ImageAttachmentService Function() _attachmentServiceFactory;
 
@@ -1146,6 +1154,7 @@ class MemoProvider extends ChangeNotifier {
 
     _syncLog(
       '[MemoProvider] sync start: ${localMemos.length} notes, '
+      'app=$appVersion, '
       'encryption=${storage.encryptionEnabled}, '
       'passphrase=${EncryptionService.instance.isEnabled ? 'loaded' : 'missing'}',
     );
