@@ -6,8 +6,6 @@ These terms explain how kMemo is provided. kMemo is a local notes app for
 Android and Linux developed by Roberto Cc ("the developer"), and the source code
 is available at <https://github.com/marotoweb/kmemo>.
 
-kMemo is not directed at children.
-
 ## Local app
 
 kMemo runs on your device. The developer does not operate a server for the app.

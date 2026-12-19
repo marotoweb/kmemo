@@ -6,8 +6,6 @@ Estes termos explicam como o kMemo é disponibilizado. O kMemo é uma aplicaçã
 de notas local para Android e Linux, desenvolvida por Roberto Cc ("o autor"),
 e o código-fonte está disponível em <https://github.com/marotoweb/kmemo>.
 
-O kMemo não se destina a crianças.
-
 ## Aplicação local
 
 O kMemo funciona no teu dispositivo. O autor não opera um servidor para a
