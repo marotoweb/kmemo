@@ -168,6 +168,20 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 - **Local data is not encrypted at rest.** The SQLite database, the images in the app folder and the widget payload are plain files protected by the app sandbox and the device's disk encryption. The passphrase protects what leaves the device, not the local files. This is deliberate: the list opens, the search works and the widget updates without a passphrase, and background sync runs unattended. A copy of the app's data folder or a system backup can read the notes.
 - **Destination folder:** Notes are stored inside a specific folder (not at the root), navigable hierarchically. The "Private" folder (id=5) is used as the effective root, since the kDrive API does not allow writing to the root (id=1).
 
+### Resolving a conflict
+
+When both devices edit the same note before either one syncs, the note on the device that syncs later keeps its title and the other version arrives as a separate note with "(Conflict)" added to the title. Both versions are kept.
+
+1. Sync both devices so both show the original note and the "(Conflict)" copy.
+2. Open the original note and the copy.
+3. Copy any of the title, paragraphs or checklist items you want from the copy into the original. If the copy is the version to keep, copy all of those into the original.
+4. Delete the "(Conflict)" copy. It goes to the trash and the original remains the note shared by all devices.
+5. Sync once more from one device and wait for the other device to receive the result.
+
+Keep the original note and delete the copy. If you delete the original and keep the copy, the note gets a new identity and does not replace the original on the other devices.
+
+To avoid a conflict, sync before you start editing a note on another device. Pull the note list down, or use the sync button on the home screen, to fetch changes made elsewhere. A conflict still happens when both devices edit the same note before either one syncs. In that case both versions are kept and the steps above apply.
+
 ### Configuration
 
 1. Go to **Settings → Sync → Remote storage**.
@@ -377,6 +391,7 @@ kMemo does not collect, receive or share personal data. There is no account,
 analytics, advertising or crash reporting, and local data is not encrypted at
 rest.
 
+- [Resolving a conflict (English)](https://marotoweb.github.io/kmemo/conflicts.html) · [Resolver um conflito (Português)](https://marotoweb.github.io/kmemo/conflicts.pt.html)
 - [Privacy policy (English)](https://marotoweb.github.io/kmemo/privacy.html) · [Política de privacidade (Português)](https://marotoweb.github.io/kmemo/privacy.pt.html)
 - [Terms and conditions (English)](https://marotoweb.github.io/kmemo/terms.html) · [Termos e condições (Português)](https://marotoweb.github.io/kmemo/terms.pt.html)
 
