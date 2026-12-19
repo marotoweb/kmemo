@@ -1,5 +1,11 @@
 # Frequently asked questions
 
+## Contents
+
+- [What happens when a note is edited on two devices?](#what-happens-when-a-note-is-edited-on-two-devices)
+- [How do I resolve a conflict?](#how-do-i-resolve-a-conflict)
+- [How can I avoid a conflict?](#how-can-i-avoid-a-conflict)
+
 ## What happens when a note is edited on two devices?
 
 When the same note is edited on two devices before either one synchronizes,
