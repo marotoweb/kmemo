@@ -1,14 +1,13 @@
 # Política de Privacidade do kMemo
 
-_Última atualização: 16 de dezembro de 2026_
+_Última atualização: 19 de dezembro de 2026_
 
 O kMemo não recolhe, recebe, vende nem partilha os teus dados pessoais. Não há
-conta, análises de utilização, publicidade nem relatórios de erros. As tuas
+conta, análises de utilização, publicidade nem relatórios de erros, e as tuas
 notas, imagens, etiquetas e definições ficam no teu dispositivo.
 
 Não há cookies, pixels de rastreio nem SDKs de terceiros, e a aplicação não tem
-web view. O autor não guarda qualquer cópia dos teus dados, por isso não há nada
-para reter, transferir ou perder do lado dele.
+web view.
 
 ## Dados guardados no dispositivo
 
@@ -20,9 +19,7 @@ sistema, quando disponível.
 
 Os dados locais não estão encriptados em repouso. A encriptação opcional protege
 apenas as cópias sincronizadas com um servidor remoto. Quem tiver acesso ao
-dispositivo ou aos seus ficheiros consegue ler as notas. Podes apagar tudo com
-"Eliminar todos os dados da aplicação", nas definições, ou desinstalando a
-aplicação.
+dispositivo ou aos seus ficheiros consegue ler as notas.
 
 ## Ligações à rede que inicias
 
@@ -34,8 +31,8 @@ O kMemo só se liga à rede quando escolhes uma funcionalidade:
   escolheste: o kDrive da Infomaniak ou um servidor WebDAV que indiques. O
   fornecedor vê o teu endereço IP e as credenciais que configuraste. Se
   definires uma frase-passe, os dados são encriptados no dispositivo antes do
-  envio; a frase-passe nunca é enviada. O autor da aplicação não recebe nenhum
-  destes dados. Ao kDrive aplica-se a política de privacidade da Infomaniak.
+  envio; a frase-passe nunca é enviada. Ao kDrive aplica-se a política de
+  privacidade da Infomaniak.
 - **Pré-visualizações de links.** Os metadados e a imagem de um link só são
   obtidos quando escolhes pré-visualizar ou abrir o link. O site recebe o teu
   endereço IP e o user agent `kMemo`. As pré-visualizações ficam em cache no
@@ -56,8 +53,9 @@ Internet; as imagens são escolhidas através da galeria ou da câmara do sistem
 
 Como o autor da aplicação não recebe os teus dados, não há nada guardado do lado
 dele para consultar, corrigir ou apagar. Podes remover os dados do dispositivo a
-qualquer momento nas definições ou desinstalando a aplicação, e apagar as
-cópias sincronizadas no servidor que configuraste.
+qualquer momento com "Eliminar todos os dados da aplicação", nas definições, ou
+desinstalando a aplicação, e apagar as cópias sincronizadas no servidor que
+configuraste.
 
 ## Crianças
 

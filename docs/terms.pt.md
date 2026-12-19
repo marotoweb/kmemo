@@ -1,20 +1,19 @@
 # Termos e Condições do kMemo
 
-_Em vigor a 16 de dezembro de 2026_
+_Em vigor a 19 de dezembro de 2026_
 
 Estes termos explicam como o kMemo é disponibilizado. O kMemo é uma aplicação
-de notas local para Android e Linux, desenvolvida por Roberto Cc ("o autor").
-Não tem conta nem serviço operado pelo autor. O código-fonte está disponível em
-<https://github.com/marotoweb/kmemo>.
+de notas local para Android e Linux, desenvolvida por Roberto Cc ("o autor"),
+e o código-fonte está disponível em <https://github.com/marotoweb/kmemo>.
 
 O kMemo não se destina a crianças.
 
-## Aplicação local e sem serviço
+## Aplicação local
 
-O kMemo funciona no teu dispositivo. As notas, imagens, etiquetas e definições
-ficam guardadas no dispositivo e são sincronizadas apenas com o servidor que
-configurares. O autor não opera um servidor para a aplicação nem recebe os teus
-dados.
+O kMemo funciona no teu dispositivo. O autor não opera um servidor para a
+aplicação. A [Política de Privacidade](https://marotoweb.github.io/kmemo/privacy.pt.html)
+descreve os dados guardados no dispositivo e as ligações à rede que podes
+iniciar.
 
 ## Licença
 
@@ -29,15 +28,11 @@ autor reserva esses elementos; não os uses de forma que sugira que a aplicaçã
 
 ## O teu conteúdo
 
-As tuas notas e o restante conteúdo são teus. O autor não recebe nem guarda
-cópias. És responsável pelo conteúdo que guardas, partilhas ou sincronizas e
-por manter cópias de segurança.
+As tuas notas e o restante conteúdo são teus. És responsável pelo conteúdo que
+guardas, partilhas ou sincronizas e por manter cópias de segurança.
 
 ## Utilização da rede e custos
 
-A aplicação só usa a rede para as funcionalidades que escolhes: sincronização
-com o servidor que configuraste, pré-visualizações de links, verificação de
-atualizações, feedback e ligações ao código-fonte, e exportações ou partilha.
 Aplicam-se os termos do teu operador de telecomunicações ou da Internet, e os
 custos de dados são teus. O autor não é responsável por interrupções causadas
 pela tua ligação ou pelo teu fornecedor.
