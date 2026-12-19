@@ -391,7 +391,7 @@ kMemo does not collect, receive or share personal data. There is no account,
 analytics, advertising or crash reporting, and local data is not encrypted at
 rest.
 
-- [Resolving a conflict](https://marotoweb.github.io/kmemo/conflicts.html)
+- [Frequently asked questions](https://marotoweb.github.io/kmemo/faq.html)
 - [Privacy policy](https://marotoweb.github.io/kmemo/privacy.html)
 - [Terms and conditions](https://marotoweb.github.io/kmemo/terms.html)
 
