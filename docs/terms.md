@@ -58,8 +58,9 @@ repository history. The updated terms apply from the date shown.
 
 ## Governing law and contact
 
-These terms are governed by Portuguese law, without affecting any mandatory
-consumer rights you have where you live.
+These terms are governed by Portuguese law, without affecting the mandatory
+consumer protection rules of the country where you have your habitual
+residence.
 
 Questions about these terms: open an issue at
 <https://github.com/marotoweb/kmemo/issues> or write to <kmemo@ik.me>.

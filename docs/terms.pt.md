@@ -62,8 +62,8 @@ a partir da data indicada.
 
 ## Lei aplicável e contacto
 
-Estes termos regem-se pela lei portuguesa, sem afetar os direitos obrigatórios
-do consumidor que tenhas no teu país.
+Estes termos regem-se pela lei portuguesa, sem prejuízo das normas imperativas
+de proteção do consumidor do país onde tens a tua residência habitual.
 
 Para dúvidas sobre estes termos: abre uma issue em
 <https://github.com/marotoweb/kmemo/issues> ou escreve para <kmemo@ik.me>.
