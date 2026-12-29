@@ -369,7 +369,7 @@ Two platform notes:
 ## 📥 Download & Distribution
 
 - **GitHub Releases:** the signed APKs and the Linux AppImage are on the [Releases page](https://github.com/marotoweb/kmemo/releases/latest).
-- **F-Droid:** kMemo is on F-Droid (app id `com.marotoweb.kmemo`). The recipe was merged on 17 November 2026 ([merge request !55141](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55141)) and the app is listed at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/). The build is reproducible and the pipeline jobs pass.
+- **F-Droid:** kMemo is on F-Droid (app id `com.marotoweb.kmemo`), listed at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/). Because the build is reproducible, the signed APK distributed by F-Droid matches the one published on GitHub Releases.
 
 ---
 
