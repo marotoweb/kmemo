@@ -15,6 +15,8 @@
 
 **kMemo** is an offline-first note-taking app for Android and Linux, built with Flutter. A note is a set of independent text and checklist blocks, so ideas, tasks and long notes live in the same place and can be reorganised without fighting the editor. Everything is stored on your device; remote sync is optional and only runs when you configure it.
 
+> **Android installation note (from 2027):** Android devices with Google Play will block installs and updates of apps whose developer is not registered with Google. kMemo's signing keys are intentionally not registered: trust should come from reading and auditing the open-source code, not from handing identity documents to a store gatekeeper. You can still install and update kMemo via `adb install`, by enabling unverified apps in Android's developer settings (after a 24-hour waiting period), or on any Android system without Google Play services.
+
 ---
 
 ## 🚀 Key Features
