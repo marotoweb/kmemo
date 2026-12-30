@@ -52,6 +52,8 @@ void main() {
     await tester.pump();
 
     await tester.scrollUntilVisible(find.text('Licenses'), 300);
+    await tester.ensureVisible(find.text('Licenses'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Licenses'));
     await tester.pumpAndSettle();
 

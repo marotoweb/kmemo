@@ -24,6 +24,7 @@ import 'backup_settings_screen.dart';
 import 'general_settings_screen.dart';
 import 'licenses_screen.dart';
 import 'notes_settings_screen.dart';
+import 'onboarding_screen.dart';
 import 'sync_section_screen.dart';
 import '../widgets/settings_widgets.dart';
 import 'package:kmemo/l10n/app_localizations.dart';
@@ -405,6 +406,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsCard(
             child: Column(
               children: [
+                ListTile(
+                  title: Text(l10n.howItWorks),
+                  subtitle: Text(
+                    l10n.howItWorksSubtitle,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OnboardingScreen(firstRun: false),
+                    ),
+                  ),
+                ),
+                Divider(
+                  height: 1,
+                  color: isDarkMode
+                      ? Colors.grey.shade800
+                      : Colors.grey.shade300,
+                ),
                 // The version is the subtitle of the update check on purpose:
                 // a separate row repeated the same number.
                 ListTile(

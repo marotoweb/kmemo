@@ -17,6 +17,7 @@ import 'services/image_attachment_service.dart';
 import 'services/link_preview_service.dart';
 import 'ui/screens/archive_screen.dart';
 import 'ui/screens/home_screen.dart';
+import 'ui/screens/onboarding_screen.dart';
 import 'ui/screens/settings_screen.dart';
 import 'ui/screens/tags_screen.dart';
 import 'ui/screens/trash_screen.dart';
@@ -56,6 +57,8 @@ void main() async {
   // Only the selected backend is initialised: it is the one that loads the
   // encryption passphrase into EncryptionService (both backends share it).
   final prefs = await SharedPreferences.getInstance();
+  final onboardingSeenVersion = onboardingSeenVersionFromPrefs(prefs);
+  final showOnboarding = shouldShowOnboarding(onboardingSeenVersion);
   final backend = prefs.getString(kSyncBackendKey) ?? kSyncBackendKDrive;
   final isWebDav = backend == kSyncBackendWebDav;
   // Both backends load their configuration (so the settings screens can show
@@ -105,13 +108,23 @@ void main() async {
         Provider<KDriveStorage>.value(value: kdriveStorage),
         Provider<WebDAVStorage>.value(value: webdavStorage),
       ],
-      child: const KMemoApp(),
+      child: KMemoApp(
+        showOnboarding: showOnboarding,
+        onboardingSeenVersion: onboardingSeenVersion,
+      ),
     ),
   );
 }
 
 class KMemoApp extends StatelessWidget {
-  const KMemoApp({super.key});
+  const KMemoApp({
+    super.key,
+    this.showOnboarding = false,
+    this.onboardingSeenVersion = 0,
+  });
+
+  final bool showOnboarding;
+  final int onboardingSeenVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +207,9 @@ class KMemoApp extends StatelessWidget {
         AppSection.trash.route: (_) => const TrashScreen(),
         AppSection.settings.route: (_) => const SettingsScreen(),
       },
-      home: HomeScreen(),
+      home: showOnboarding
+          ? OnboardingScreen(newerThanVersion: onboardingSeenVersion)
+          : const HomeScreen(),
     );
   }
 }

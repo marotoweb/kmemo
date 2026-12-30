@@ -488,6 +488,94 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noActiveNotes => 'Keine aktiven Notizen';
 
   @override
+  String get onboardingWelcomeTitle => 'Willkommen bei kMemo';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'Deine Notizen bleiben auf diesem Gerät. Die Synchronisierung mit kDrive oder WebDAV ist optional, aber ohne Sicherung oder Synchronisierung werden sie beim Deinstallieren der App gelöscht.';
+
+  @override
+  String get onboardingCreateTitle => 'Notizen erstellen und teilen';
+
+  @override
+  String get onboardingCreateBody =>
+      'Schreibe Text und Aufgabenlisten und füge Bilder hinzu. Alles wird automatisch gespeichert.';
+
+  @override
+  String get onboardingShareBody =>
+      'Teile Notizen und Bilder mit anderen Anwendungen und teile Texte und Bilder mit kMemo.';
+
+  @override
+  String get onboardingShareBodyDesktop =>
+      'Unter Linux kopiert Senden den Notiztext in die Zwischenablage. Geteilte Inhalte empfangen und das Widget nutzen sind nur unter Android verfügbar.';
+
+  @override
+  String get onboardingOrganizeTitle => 'Organisieren und anpassen';
+
+  @override
+  String get onboardingOrganizeBody =>
+      'Filtere Notizen nach Etikett und wähle für jede eine Farbe oder ein Hintergrundbild.';
+
+  @override
+  String get onboardingWidgetTitle => 'Notizen auf dem Startbildschirm';
+
+  @override
+  String get onboardingWidgetBody =>
+      'Füge unter Android das kMemo-Widget zum Startbildschirm hinzu. Damit öffnest du eine Notiz oder erstellst mit einem Tippen eine neue.';
+
+  @override
+  String get onboardingProtectTitle => 'Notizen schützen';
+
+  @override
+  String get onboardingProtectBody =>
+      'Bei aktiver Synchronisierung werden Änderungen automatisch gesendet. Um sofort alles zu synchronisieren, tippe auf das Cloud-Symbol oder ziehe die Liste nach unten. Du kannst auch „Beim Öffnen der App synchronisieren“ einschalten.';
+
+  @override
+  String get onboardingBackupBody =>
+      'Du kannst die Ende-zu-Ende-Verschlüsselung mit einer Passphrase einschalten: Notizen werden geschützt, bevor sie das Gerät verlassen. Für eine vollständige Sicherung exportierst du eine .kmbak-Datei mit Notizen, Etiketten und Bildern, die du bei Bedarf mit einer Passphrase schützt.';
+
+  @override
+  String get onboardingFeedbackTitle => 'Sag uns, was du denkst';
+
+  @override
+  String get onboardingFeedbackBody =>
+      'Hast du eine Idee, einen Fehler entdeckt oder möchtest du einen Kommentar hinterlassen? Unter Einstellungen → Feedback senden kannst du uns schreiben. Deine Vorschläge helfen, kMemo zu verbessern.';
+
+  @override
+  String get onboardingSkip => 'Überspringen';
+
+  @override
+  String get onboardingNext => 'Weiter';
+
+  @override
+  String get onboardingContinue => 'Fortfahren';
+
+  @override
+  String get onboardingStart => 'Schreiben starten';
+
+  @override
+  String get onboardingClose => 'Schließen';
+
+  @override
+  String get onboardingBack => 'Zurück';
+
+  @override
+  String get howItWorks => 'So funktioniert kMemo';
+
+  @override
+  String get howItWorksSubtitle => 'Die wichtigsten Funktionen ansehen';
+
+  @override
+  String get emptyHomeTitle => 'Noch keine Notizen';
+
+  @override
+  String get emptyHomeBody =>
+      'Tippe auf Neue Notiz, um die erste zu schreiben.';
+
+  @override
+  String get newNote => 'Neue Notiz';
+
+  @override
   String get voiceRecording => 'Sprachaufnahme';
 
   @override

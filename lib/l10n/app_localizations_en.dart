@@ -486,6 +486,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noActiveNotes => 'No active notes';
 
   @override
+  String get onboardingWelcomeTitle => 'Welcome to kMemo';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'Your notes stay on this device. Sync with kDrive or WebDAV is optional, but without a backup or sync, uninstalling the app deletes them.';
+
+  @override
+  String get onboardingCreateTitle => 'Create and share notes';
+
+  @override
+  String get onboardingCreateBody =>
+      'Write text and task lists and add images. Everything is saved automatically.';
+
+  @override
+  String get onboardingShareBody =>
+      'Share notes and images with other applications and share text and images to kMemo.';
+
+  @override
+  String get onboardingShareBodyDesktop =>
+      'On Linux, Send copies the note text to the clipboard. Receiving shared content and using the widget are only available on Android.';
+
+  @override
+  String get onboardingOrganizeTitle => 'Organise and personalise';
+
+  @override
+  String get onboardingOrganizeBody =>
+      'Filter notes by tag and choose a colour or background image for each one.';
+
+  @override
+  String get onboardingWidgetTitle => 'Notes on the home screen';
+
+  @override
+  String get onboardingWidgetBody =>
+      'On Android, add the kMemo widget to your home screen. Then open a note or create a new one in one tap.';
+
+  @override
+  String get onboardingProtectTitle => 'Protect your notes';
+
+  @override
+  String get onboardingProtectBody =>
+      'When sync is on, changes are sent automatically. To sync everything now, tap the cloud icon or pull the list down. You can also turn on “Sync on app open”.';
+
+  @override
+  String get onboardingBackupBody =>
+      'You can turn on end-to-end encryption with a passphrase: notes are protected before they leave the device. For a complete backup, export a .kmbak file with notes, tags and images, protected with a passphrase if you want.';
+
+  @override
+  String get onboardingFeedbackTitle => 'Tell us what you think';
+
+  @override
+  String get onboardingFeedbackBody =>
+      'Have an idea, found a problem or want to leave a comment? Go to Settings → Send feedback to let us know. Your suggestions help improve kMemo.';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingContinue => 'Continue';
+
+  @override
+  String get onboardingStart => 'Start writing';
+
+  @override
+  String get onboardingClose => 'Close';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get howItWorks => 'How kMemo works';
+
+  @override
+  String get howItWorksSubtitle => 'Review the main features';
+
+  @override
+  String get emptyHomeTitle => 'No notes yet';
+
+  @override
+  String get emptyHomeBody => 'Tap New note to write your first one.';
+
+  @override
+  String get newNote => 'New note';
+
+  @override
   String get voiceRecording => 'Voice recording';
 
   @override

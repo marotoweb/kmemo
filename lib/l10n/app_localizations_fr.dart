@@ -487,6 +487,94 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noActiveNotes => 'Aucune note active';
 
   @override
+  String get onboardingWelcomeTitle => 'Bienvenue dans kMemo';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'Tes notes restent sur cet appareil. La synchronisation avec kDrive ou WebDAV est facultative, mais sans sauvegarde ni synchronisation, désinstaller l\'application les supprime.';
+
+  @override
+  String get onboardingCreateTitle => 'Créer et partager des notes';
+
+  @override
+  String get onboardingCreateBody =>
+      'Écris du texte et des listes de tâches et ajoute des images. Tout est enregistré automatiquement.';
+
+  @override
+  String get onboardingShareBody =>
+      'Partage des notes et des images avec d\'autres applications et partage des textes et des images vers kMemo.';
+
+  @override
+  String get onboardingShareBodyDesktop =>
+      'Sous Linux, Envoyer copie le texte de la note dans le presse-papiers. Recevoir du contenu partagé et utiliser le widget ne sont disponibles que sur Android.';
+
+  @override
+  String get onboardingOrganizeTitle => 'Organiser et personnaliser';
+
+  @override
+  String get onboardingOrganizeBody =>
+      'Filtre les notes par étiquette et choisis une couleur ou une image de fond pour chacune.';
+
+  @override
+  String get onboardingWidgetTitle => 'Notes sur l\'écran d\'accueil';
+
+  @override
+  String get onboardingWidgetBody =>
+      'Sur Android, ajoute le widget kMemo à l\'écran d\'accueil. Tu peux alors ouvrir une note ou en créer une nouvelle en un geste.';
+
+  @override
+  String get onboardingProtectTitle => 'Protéger tes notes';
+
+  @override
+  String get onboardingProtectBody =>
+      'Quand la synchronisation est active, les modifications sont envoyées automatiquement. Pour synchroniser immédiatement, touche l\'icône du nuage ou tire la liste vers le bas. Tu peux aussi activer “Synchroniser à l\'ouverture”.';
+
+  @override
+  String get onboardingBackupBody =>
+      'Tu peux activer le chiffrement de bout en bout avec une phrase secrète : les notes sont protégées avant de quitter l\'appareil. Pour une sauvegarde complète, exporte un fichier .kmbak avec les notes, les étiquettes et les images, protégé avec une phrase secrète si tu veux.';
+
+  @override
+  String get onboardingFeedbackTitle => 'Dis-nous ce que tu en penses';
+
+  @override
+  String get onboardingFeedbackBody =>
+      'Tu as une idée, un problème à signaler ou un commentaire à laisser ? Dans Paramètres → Envoyer un feedback, dis-nous tout. Tes suggestions aident à améliorer kMemo.';
+
+  @override
+  String get onboardingSkip => 'Ignorer';
+
+  @override
+  String get onboardingNext => 'Suivant';
+
+  @override
+  String get onboardingContinue => 'Continuer';
+
+  @override
+  String get onboardingStart => 'Commencer à écrire';
+
+  @override
+  String get onboardingClose => 'Fermer';
+
+  @override
+  String get onboardingBack => 'Retour';
+
+  @override
+  String get howItWorks => 'Comment fonctionne kMemo';
+
+  @override
+  String get howItWorksSubtitle => 'Revoir les fonctionnalités principales';
+
+  @override
+  String get emptyHomeTitle => 'Aucune note pour l\'instant';
+
+  @override
+  String get emptyHomeBody =>
+      'Appuie sur Nouvelle note pour écrire la première.';
+
+  @override
+  String get newNote => 'Nouvelle note';
+
+  @override
   String get voiceRecording => 'Enregistrement vocal';
 
   @override

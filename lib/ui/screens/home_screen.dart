@@ -1367,6 +1367,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// True when the library is empty and no search or tag filter is hiding notes.
+  bool _isFirstRunEmpty(MemoProvider provider) =>
+      provider.memos.isEmpty &&
+      _searchQuery.isEmpty &&
+      provider.activeTag == null;
+
   Widget _buildBody(
     MemoProvider provider,
     List<Memo> items,
@@ -1389,6 +1395,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } else {
         emptyMessage = l10n.noActiveNotes;
       }
+      final firstRunEmpty = _isFirstRunEmpty(provider);
       // The pull gesture needs a scrollable, and an empty list has none: a
       // full-height scroll view keeps "pull to sync" working while there are
       // no notes, which is exactly when the user wants to fetch them.
@@ -1400,25 +1407,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      emptyMessage,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: isDarkMode ? Colors.white38 : Colors.black45,
+                child: firstRunEmpty
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.edit_note_outlined,
+                            size: 72,
+                            color: isDarkMode ? Colors.white24 : Colors.black26,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.emptyHomeTitle,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.emptyHomeBody,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isDarkMode
+                                  ? Colors.white54
+                                  : Colors.black54,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            emptyMessage,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isDarkMode
+                                  ? Colors.white38
+                                  : Colors.black45,
+                            ),
+                          ),
+                          if (filtering) ...[
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: () => _applyTagFilter(provider, null),
+                              child: Text(l10n.allNotes),
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                    if (filtering) ...[
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: () => _applyTagFilter(provider, null),
-                        child: Text(l10n.allNotes),
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ),
           ),
@@ -1545,6 +1581,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _stopSyncProgress() {
     if (!mounted) return;
     setState(() => _isSyncing = false);
+  }
+
+  /// Creates a note and opens it, inheriting the active tag filter.
+  Future<void> _createNote(MemoProvider provider) async {
+    final newMemo = await provider.createNewMemo();
+    final activeTag = provider.activeTag;
+    if (activeTag != null) {
+      await provider.setMemoTags(newMemo.uuid, [activeTag.id]);
+    }
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MemoDetailScreen(memo: newMemo, isNew: true),
+      ),
+    );
   }
 
   /// Runs a manual sync from the pull gesture or from the app bar button.
@@ -1844,32 +1896,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         final scaffoldMessenger = ScaffoldMessenger.of(context);
                         scaffoldMessenger.hideCurrentSnackBar();
 
-                        scaffoldMessenger
-                            .showSnackBar(
-                              buildAppSnackBar(
-                                context,
-                                message: uuidsToArchive.length > 1
-                                    ? AppLocalizations.of(
-                                        context,
-                                      )!.notesArchivedCount(
-                                        '${uuidsToArchive.length}',
-                                      )
-                                    : AppLocalizations.of(
-                                        context,
-                                      )!.noteArchived,
-                                duration: Duration(seconds: 8),
-                                actionLabel: AppLocalizations.of(context)!.undo,
-                                onAction: () async {
-                                  scaffoldMessenger.hideCurrentSnackBar();
-                                  for (var uuid in uuidsToArchive) {
-                                    await memoProvider.archiveMemoStatus(
-                                      uuid,
-                                      false,
-                                    );
-                                  }
-                                },
-                              ),
-                            );
+                        scaffoldMessenger.showSnackBar(
+                          buildAppSnackBar(
+                            context,
+                            message: uuidsToArchive.length > 1
+                                ? AppLocalizations.of(
+                                    context,
+                                  )!.notesArchivedCount(
+                                    '${uuidsToArchive.length}',
+                                  )
+                                : AppLocalizations.of(context)!.noteArchived,
+                            duration: Duration(seconds: 8),
+                            actionLabel: AppLocalizations.of(context)!.undo,
+                            onAction: () async {
+                              scaffoldMessenger.hideCurrentSnackBar();
+                              for (var uuid in uuidsToArchive) {
+                                await memoProvider.archiveMemoStatus(
+                                  uuid,
+                                  false,
+                                );
+                              }
+                            },
+                          ),
+                        );
                       } else if (value == 'delete') {
                         final uuidsToDelete = List<String>.from(_selectedUuids);
                         _clearSelection();
@@ -1881,28 +1930,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         final scaffoldMessenger = ScaffoldMessenger.of(context);
                         scaffoldMessenger.hideCurrentSnackBar();
 
-                        scaffoldMessenger
-                            .showSnackBar(
-                              buildAppSnackBar(
+                        scaffoldMessenger.showSnackBar(
+                          buildAppSnackBar(
+                            context,
+                            message: trashMessage(
+                              AppLocalizations.of(context)!,
+                              retentionDays: Provider.of<ThemeProvider>(
                                 context,
-                                message: trashMessage(
-                                  AppLocalizations.of(context)!,
-                                  retentionDays: Provider.of<ThemeProvider>(
-                                    context,
-                                    listen: false,
-                                  ).trashRetention.days,
-                                  count: uuidsToDelete.length,
-                                ),
-                                duration: Duration(seconds: 8),
-                                actionLabel: AppLocalizations.of(context)!.undo,
-                                onAction: () async {
-                                  scaffoldMessenger.hideCurrentSnackBar();
-                                  await memoProvider.restoreMultiple(
-                                    uuidsToDelete,
-                                  );
-                                },
-                              ),
-                            );
+                                listen: false,
+                              ).trashRetention.days,
+                              count: uuidsToDelete.length,
+                            ),
+                            duration: Duration(seconds: 8),
+                            actionLabel: AppLocalizations.of(context)!.undo,
+                            onAction: () async {
+                              scaffoldMessenger.hideCurrentSnackBar();
+                              await memoProvider.restoreMultiple(uuidsToDelete);
+                            },
+                          ),
+                        );
                       } else if (value == 'copy') {
                         await memoProvider.duplicateMultiple(_selectedUuids);
                         _clearSelection();
@@ -2111,37 +2157,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // framework lifts that one when a SnackBar appears, and the button
             // has to stay put. The fixed offset leaves room for the progress
             // card underneath.
+            // On the empty home the "+" extends into a labelled action, so the
+            // empty state does not duplicate the primary button.
             if (!isSelectionMode)
               Positioned(
                 right: 16,
                 bottom: _kFabBottomOffset,
-                child: FloatingActionButton(
-                  backgroundColor: isDarkMode
-                      ? Color(0xFF3B2E1E)
-                      : Colors.amber,
-                  onPressed: () async {
-                    final newMemo = await provider.createNewMemo();
-                    // A note created while the home is filtered belongs to
-                    // the tag being viewed; it would vanish otherwise.
-                    final activeTag = provider.activeTag;
-                    if (activeTag != null) {
-                      await provider.setMemoTags(newMemo.uuid, [activeTag.id]);
-                    }
-                    if (context.mounted) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              MemoDetailScreen(memo: newMemo, isNew: true),
+                child: _isFirstRunEmpty(provider)
+                    ? FloatingActionButton.extended(
+                        backgroundColor: isDarkMode
+                            ? const Color(0xFF3B2E1E)
+                            : Colors.amber,
+                        foregroundColor: isDarkMode
+                            ? Colors.white70
+                            : Colors.black87,
+                        onPressed: () => _createNote(provider),
+                        icon: const Icon(Icons.add),
+                        label: Text(l10n.newNote),
+                      )
+                    : FloatingActionButton(
+                        backgroundColor: isDarkMode
+                            ? const Color(0xFF3B2E1E)
+                            : Colors.amber,
+                        onPressed: () => _createNote(provider),
+                        child: Icon(
+                          Icons.add,
+                          color: isDarkMode ? Colors.white70 : Colors.black87,
                         ),
-                      );
-                    }
-                  },
-                  child: Icon(
-                    Icons.add,
-                    color: isDarkMode ? Colors.white70 : Colors.black87,
-                  ),
-                ),
+                      ),
               ),
             // The card floats over the list so the notes underneath stay
             // visible: it is translucent on purpose.
