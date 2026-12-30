@@ -81,6 +81,16 @@ class SyncSectionScreen extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
+                  title: Text(l10n.syncOnOpen),
+                  subtitle: Text(
+                    l10n.syncOnOpenSubtitle,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  value: themeProvider.syncOnOpen,
+                  onChanged: (value) => themeProvider.setSyncOnOpen(value),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
                   title: Text(l10n.showLastSyncHint),
                   subtitle: Text(
                     l10n.showLastSyncHintSubtitle,

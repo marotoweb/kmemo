@@ -418,6 +418,8 @@
   "allDataDeleted": "Application data deleted.",
   "showLastSyncHint": "Show the last sync while pulling",
   "showLastSyncHintSubtitle": "Appears while you pull the list and disappears when you let go.",
+  "syncOnOpen": "Sync on app open",
+  "syncOnOpenSubtitle": "Syncs when the app starts or returns to the foreground. It does not ask for the passphrase.",
   "images": "IMAGES",
   "imageMaxSize": "Maximum image size",
   "imageMaxSizeSubtitle": "Larger images are scaled down before they are attached.",

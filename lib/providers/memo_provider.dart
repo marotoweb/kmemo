@@ -34,10 +34,15 @@ class MemoProvider extends ChangeNotifier {
   final _uuid = const Uuid();
   Timer? _syncDebounce;
   Timer? _widgetDebounce;
+  final Duration _syncDebounceDelay;
 
   /// Cycle in progress, if any. Concurrent calls join it instead of planning
   /// a second time from the same state (see [performSync]).
   Future<int>? _activeSync;
+
+  /// A local change arrived while a cycle was running. The automatic cycle in
+  /// progress may have planned before it, so another debounced cycle follows.
+  bool _localChangesDuringSync = false;
 
   /// Set when the last attempt was refused because encryption is on but the
   /// passphrase is not loaded. The automatic sync swallows the error, so
@@ -128,6 +133,9 @@ class MemoProvider extends ChangeNotifier {
   SyncPhase _syncPhase = SyncPhase.idle;
   SyncPhase get syncPhase => _syncPhase;
 
+  /// Whether a sync cycle is running, manual or automatic.
+  bool get isSyncing => _activeSync != null;
+
   /// [attachmentServiceFactory] builds the service that reads and writes the
   /// image files. Production never passes it; the tests use it to give each
   /// simulated device its own folder.
@@ -140,7 +148,9 @@ class MemoProvider extends ChangeNotifier {
     StorageRepository? storage,
     ImageAttachmentService Function()? attachmentServiceFactory,
     this.appVersion = 'unknown',
+    Duration syncDebounceDelay = const Duration(seconds: 3),
   }) : _storage = storage,
+       _syncDebounceDelay = syncDebounceDelay,
        _attachmentServiceFactory =
            attachmentServiceFactory ?? (() => ImageAttachmentService()) {
     _loadSortPreferences();
@@ -998,8 +1008,9 @@ class MemoProvider extends ChangeNotifier {
   void _scheduleSync() {
     final storage = _storage;
     if (storage == null || !storage.isConfigured) return;
+    if (_activeSync != null) _localChangesDuringSync = true;
     _syncDebounce?.cancel();
-    _syncDebounce = Timer(const Duration(seconds: 3), () async {
+    _syncDebounce = Timer(_syncDebounceDelay, () async {
       try {
         await performSync();
       } catch (_) {
@@ -1058,6 +1069,7 @@ class MemoProvider extends ChangeNotifier {
         ),
       );
     }
+    _localChangesDuringSync = false;
     late final Future<int> cycle;
     cycle =
         _performSyncOnce(
@@ -1067,9 +1079,17 @@ class MemoProvider extends ChangeNotifier {
           requestPassphrase: requestPassphrase,
           confirmDeleteRemote: confirmDeleteRemote,
         ).whenComplete(() {
-          if (identical(_activeSync, cycle)) _activeSync = null;
+          if (identical(_activeSync, cycle)) {
+            _activeSync = null;
+            notifyListeners();
+            if (_localChangesDuringSync) {
+              _localChangesDuringSync = false;
+              _scheduleSync();
+            }
+          }
         });
     _activeSync = cycle;
+    notifyListeners();
     return cycle;
   }
 

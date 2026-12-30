@@ -1,14 +1,13 @@
 # kMemo Privacy Policy
 
-_Last updated: 16 December 2026_
+_Last updated: 19 December 2026_
 
 kMemo does not collect, receive, sell or share your personal data. There is no
-account, no analytics, no advertising and no crash reporting. Your notes,
-images, tags and settings stay on your device.
+account, analytics, advertising or crash reporting, and your notes, images,
+tags and settings stay on your device.
 
 There are no cookies, tracking pixels or third-party SDKs, and the app has no
-web view. The developer keeps no copy of your data, so there is nothing to
-retain, transfer or lose on the developer's side.
+web view.
 
 ## Data kept on your device
 
@@ -19,8 +18,7 @@ passphrase are kept in the system's secure storage when it is available.
 
 Local data is not encrypted at rest. Optional encryption protects only the
 copies synchronized to a remote backend. Anyone with access to the device or
-its files can read your notes. You can delete everything with "Delete all app
-data" in Settings, or by uninstalling the app.
+its files can read your notes.
 
 ## Network connections you start
 
@@ -31,8 +29,8 @@ kMemo connects to the network only when you choose a feature:
   permanently deleted notes are sent to the destination you chose: Infomaniak
   kDrive or a WebDAV server you specify. The provider sees your IP address and
   the credentials you configured. If you set a passphrase, the data is encrypted
-  on the device before upload; the passphrase is never sent. The developer does
-  not receive any of this data. Infomaniak's privacy policy applies to kDrive.
+  on the device before upload; the passphrase is never sent. Infomaniak's
+  privacy policy applies to kDrive.
 - **Link previews.** A link's metadata and image are fetched only when you
   choose to preview or open it. The website receives your IP address and the
   `kMemo` user agent. Previews are cached on the device and are not
@@ -52,8 +50,8 @@ pictures are picked through the system's gallery or camera.
 
 Because the developer does not receive your data, there is nothing stored on
 the developer's side to access, correct or delete. You can remove the data on
-the device at any time in Settings or by uninstalling the app, and remove
-synchronized copies from the backend you configured.
+the device at any time with "Delete all app data" in Settings or by uninstalling
+the app, and remove synchronized copies from the backend you configured.
 
 ## Children
 

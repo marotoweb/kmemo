@@ -59,6 +59,17 @@ jobs:
       - name: Build the AppImage
         run: bash linux/package-appimage.sh
 
+      - name: Check the AppImage update information
+        run: |
+          set -euo pipefail
+          test -f build/appimage/kMemo-*-x86_64.AppImage.zsync
+          INFO=$(./build/appimage/kMemo-*-x86_64.AppImage --appimage-updateinformation)
+          echo "update information: $INFO"
+          case "$INFO" in
+            gh-releases-zsync\|marotoweb\|kmemo\|*) ;;
+            *) echo "unexpected update information"; exit 1 ;;
+          esac
+
       - name: Smoke test the AppImage
         # The runner has no display: a virtual one is enough to prove the
         # binary starts, loads the Flutter engine and keeps running.
@@ -84,6 +95,10 @@ jobs:
           fi
 
       - name: Upload the AppImage
+        # The build and smoke test are the gate; the artifact is for trying the
+        # build on a device. A full account storage quota must not turn a good
+        # build red.
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: kmemo-appimage
@@ -143,6 +158,9 @@ jobs:
           fi
 
       - name: Upload the APK
+        # The build and release identity check are the gate; see the AppImage
+        # upload above.
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: kmemo-apk-arm64

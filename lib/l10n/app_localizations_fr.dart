@@ -1252,6 +1252,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Apparaît pendant que tu tires la liste et disparaît quand tu relâches.';
 
   @override
+  String get syncOnOpen => 'Synchroniser à l\'ouverture';
+
+  @override
+  String get syncOnOpenSubtitle =>
+      'Synchronise quand l\'application démarre ou revient au premier plan. Ne demande pas la phrase secrète.';
+
+  @override
   String get images => 'IMAGES';
 
   @override

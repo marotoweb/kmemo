@@ -1250,6 +1250,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Aparece mientras tiras de la lista y desaparece al soltar.';
 
   @override
+  String get syncOnOpen => 'Sincronizar al abrir';
+
+  @override
+  String get syncOnOpenSubtitle =>
+      'Sincroniza al iniciar la aplicación o al volver al primer plano. No pide la frase de contraseña.';
+
+  @override
   String get images => 'IMÁGENES';
 
   @override

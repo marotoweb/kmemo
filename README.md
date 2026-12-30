@@ -2,10 +2,11 @@
 [![GitHub All Releases](https://img.shields.io/github/downloads/marotoweb/kmemo/total)](https://github.com/marotoweb/kmemo/releases)
 <a href="https://www.buymeacoffee.com/marotoweb" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="72" height="20"></a>
 
-<h1 align="center">
+<p align="center">
   <img src="assets/icon/icon_orangebg.png" width="60" alt="kMemo Icon">
-  kMemo
-</h1>
+</p>
+
+<h1 align="center">kMemo</h1>
 
 <p align="center">
   <a href="https://f-droid.org/packages/com.marotoweb.kmemo/">
@@ -33,7 +34,7 @@
 - **Tags:** create, rename, recolour and delete tags, with or without a colour, from the Tags page. Assign several to a note, filter the home by tag, and find notes by tag in the search; the chips show at the end of the note and the card. Tags sync through a small shared config, so renaming or recolouring one does not re-upload the notes.
 - **Remote sync (kDrive or WebDAV):** Upload and download notes to kDrive (Infomaniak) or to any WebDAV server, with optional client-side AES encryption.
 - **Local backup and restore (.kmbak):** Settings → Backup writes every note, the tags and optionally the images to one file, which can be protected with a passphrase, and reads it back on the same or another device. Importing adds the notes to the current ones (a repeated note becomes a copy) or replaces the notes on the device.
-- **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. Both report how many notes were synced or deleted. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings → Sync.
+- **Sync button and pull to sync:** the cloud button in the top bar runs a manual sync from the home screen on any platform, and pulling the note list down does the same on a touch screen. Both report how many notes were synced or deleted. While the list is held, a card shows the date and time of the last sync; the card can be turned off in Settings → Sync. "Sync on app open" (off by default) also fetches changes when the app starts or returns to the foreground, at most once a minute since the last sync; the cloud sync icon shows a spinner while a cycle runs.
 - **APP link:** Support for opening notes via APP link *kmemo://*
 - **Editor options:** automatic line wrapping in titles and list items, and optional strikethrough for checked checklist items (Settings → Editor and notes). The home screen widget respects these options in the preview.
 - **Images:** attach one or several from the camera or the gallery. The gallery takes a whole selection and asks the resize question once. Large images can be reduced to 1280 or 1920 pixels, and the size and the ask/resize/never behaviour live in Settings → Editor and notes. Every import is re-encoded to remove its metadata, stored with a thumbnail, and can be viewed full screen or removed.
@@ -48,7 +49,7 @@
 - **Link previews:** URLs in the note body are underlined; tapping a link opens a menu to preview (thumbnail, title, domain), open or edit the URL. Previews are only fetched on user action (no automatic requests), are cached locally, can be removed with an "Undo" option, and are also shown at the bottom of the home card.
 - **Export to the configured backend:** the note options menu exports a .docx (title, content and images) to the backend sync is configured with ("Copy to kDrive" or "Copy to WebDAV"). With no backend it reads "Copy to the cloud" and opens the sync Settings. The .docx is **not encrypted** even when note encryption is on: encryption protects the note payload, the document is a plain file. The confirmation says so, and the title becomes a safe file name.
 - **Share and export (single or multiple notes):** "Send" in the editor shares the note and its images. On the home screen, selecting several notes offers "Send" (grouped text) and the same backend-aware export (a single .docx). Both include the images. If no remote storage is configured, a warning links to the sync Settings.
-- **In-app update check:** Settings → "Check for updates" queries the latest GitHub release and notifies the user if a newer version is available, downloading the APK matching the device architecture.
+- **In-app update check:** Settings → "Check for updates" queries GitHub releases and reports a newer version, with the APK matching the device architecture. Stable builds only see stable releases; a beta build also sees newer betas and the next stable release.
 - **Danger zone:** at the end of the Settings page, two destructive actions, each behind a confirmation that explains what it does. "Delete all notes" removes every note from this device (archive and trash included) and leaves the server untouched, so notes already synced come back on the next sync. "Delete all app data" clears the notes, the sync configuration, the caches and the diagnostic logs, and puts every setting back to a fresh install.
 
 ---
@@ -167,6 +168,20 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 - **Optional encryption:** You can enable client-side AES encryption with a passphrase you define. Without that passphrase, encrypted data cannot be recovered.
 - **Local data is not encrypted at rest.** The SQLite database, the images in the app folder and the widget payload are plain files protected by the app sandbox and the device's disk encryption. The passphrase protects what leaves the device, not the local files. This is deliberate: the list opens, the search works and the widget updates without a passphrase, and background sync runs unattended. A copy of the app's data folder or a system backup can read the notes.
 - **Destination folder:** Notes are stored inside a specific folder (not at the root), navigable hierarchically. The "Private" folder (id=5) is used as the effective root, since the kDrive API does not allow writing to the root (id=1).
+
+### Resolving a conflict
+
+When both devices edit the same note before either one syncs, the note on the device that syncs later keeps its title and the other version arrives as a separate note with "(Conflict)" added to the title. Both versions are kept.
+
+1. Sync both devices so both show the original note and the "(Conflict)" copy.
+2. Open the original note and the copy.
+3. Copy any of the title, paragraphs or checklist items you want from the copy into the original. If the copy is the version to keep, copy all of those into the original.
+4. Delete the "(Conflict)" copy. It goes to the trash and the original remains the note shared by all devices.
+5. Sync once more from one device and wait for the other device to receive the result.
+
+Keep the original note and delete the copy. If you delete the original and keep the copy, the note gets a new identity and does not replace the original on the other devices.
+
+To avoid a conflict, sync before you start editing a note on another device. Pull the note list down, or use the sync button on the home screen, to fetch changes made elsewhere. Settings → Sync also has "Sync on app open" (off by default), which fetches changes when the app starts or returns to the foreground at most once a minute. A conflict still happens when both devices edit the same note before either one syncs. In that case both versions are kept and the steps above apply.
 
 ### Configuration
 
@@ -294,8 +309,10 @@ also needs `file` on the host.
 
 The script assembles an AppDir (bundle under `usr/bin`, `.desktop`, icon,
 `AppRun`) and runs `appimagetool`, which it downloads once to
-`~/.cache/kmemo/`. The result is `build/appimage/kMemo-<version>-x86_64.AppImage`
-(about 19 MB).
+`~/.cache/kmemo/`. The result is `build/appimage/kMemo-v<version>-x86_64.AppImage`
+and its `.zsync` file (about 19 MB). The AppImage carries update information
+for AppImageUpdate and similar tools; stable builds follow stable releases and
+beta builds follow both beta and stable releases.
 
 Notes and settings are stored outside the AppImage, in
 `~/.local/share/com.marotoweb.kmemo/`, so replacing the file with a newer
@@ -348,7 +365,7 @@ Two platform notes:
 | `lib/ui/screens/settings_screen.dart` | Settings index: the four category pages, report, about and danger zone |
 | `lib/ui/screens/general_settings_screen.dart` | Language, date and time formats, trash cleanup |
 | `lib/ui/screens/appearance_settings_screen.dart` | Theme and widget transparency |
-| `lib/ui/screens/sync_section_screen.dart` | Remote storage, sync log and the last-sync hint |
+| `lib/ui/screens/sync_section_screen.dart` | Remote storage, sync log, sync on app open and the last-sync hint |
 | `lib/ui/screens/sync_settings_screen.dart` | Sync configuration: kDrive or WebDAV, folder, encryption |
 | `lib/ui/screens/notes_settings_screen.dart` | Editor switches and the image options |
 | `lib/ui/widgets/memo_card.dart` | Home card: image strip, text preview and link preview |
@@ -377,8 +394,9 @@ kMemo does not collect, receive or share personal data. There is no account,
 analytics, advertising or crash reporting, and local data is not encrypted at
 rest.
 
-- [Privacy policy (English)](https://marotoweb.github.io/kmemo/privacy.html) · [Política de privacidade (Português)](https://marotoweb.github.io/kmemo/privacy.pt.html)
-- [Terms and conditions (English)](https://marotoweb.github.io/kmemo/terms.html) · [Termos e condições (Português)](https://marotoweb.github.io/kmemo/terms.pt.html)
+- [Frequently asked questions](https://marotoweb.github.io/kmemo/faq.html)
+- [Privacy policy](https://marotoweb.github.io/kmemo/privacy.html)
+- [Terms and conditions](https://marotoweb.github.io/kmemo/terms.html)
 
 ---
 

@@ -383,6 +383,8 @@
   "allDataDeleted": "Données de l'application supprimées.",
   "showLastSyncHint": "Afficher la dernière synchro en tirant",
   "showLastSyncHintSubtitle": "Apparaît pendant que tu tires la liste et disparaît quand tu relâches.",
+  "syncOnOpen": "Synchroniser à l'ouverture",
+  "syncOnOpenSubtitle": "Synchronise quand l'application démarre ou revient au premier plan. Ne demande pas la phrase secrète.",
   "images": "IMAGES",
   "imageMaxSize": "Taille maximale des images",
   "imageMaxSizeSubtitle": "Les images plus grandes sont réduites avant d'être jointes.",

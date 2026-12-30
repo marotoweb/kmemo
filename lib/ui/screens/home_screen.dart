@@ -16,6 +16,7 @@ import '../../database/database.dart';
 import '../../models/background_images.dart';
 import '../../models/home_sort.dart';
 import '../../models/note_palette.dart';
+import '../../models/sync_on_open.dart';
 import '../../models/tag_palette.dart';
 import '../../models/shared_text.dart';
 import '../../models/attachment_paths.dart';
@@ -70,6 +71,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     'com.marotoweb.kmemo/widget',
   );
   bool _isOpeningNote = false;
+
+  /// Moment of the last automatic sync-on-open attempt, kept in memory for
+  /// the throttle between app switches.
+  DateTime? _lastSyncOnOpenAttempt;
 
   // Bottom progress card while the confirmed replacement of remote copies
   // runs, identical to the one in the sync settings page.
@@ -161,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           await _checkWidgetLaunch();
         }
       }
+      await _syncOnOpen();
     });
     if (WidgetService.isSupported) _setupWidgetChannel();
   }
@@ -588,6 +594,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // The app can stay open for days, so the retention is applied again on
       // every return to the foreground.
       Provider.of<MemoProvider>(context, listen: false).purgeExpiredTrash();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncOnOpen();
+      });
+    }
+  }
+
+  /// Runs the optional background sync when the app opens or resumes.
+  ///
+  /// It stays silent: no SnackBar, no progress card and no passphrase prompt.
+  /// The setting is read after the stored preferences load, so a cold start
+  /// does not miss an enabled switch.
+  Future<void> _syncOnOpen() async {
+    if (!mounted) return;
+    final theme = context.read<ThemeProvider>();
+    await theme.preferencesReady;
+    if (!mounted) return;
+    final provider = context.read<MemoProvider>();
+    final route = ModalRoute.of(context);
+    final now = DateTime.now();
+    if (!shouldSyncOnOpen(
+      enabled: theme.syncOnOpen,
+      backendConfigured: provider.storage?.isConfigured ?? false,
+      homeVisible: route == null || route.isCurrent,
+      now: now,
+      lastAttempt: _lastSyncOnOpenAttempt,
+      lastSync: provider.storage?.lastSync,
+    )) {
+      return;
+    }
+    _lastSyncOnOpenAttempt = now;
+    try {
+      await provider.performSync();
+    } catch (_) {
+      // Automatic sync failures stay on the existing provider banners.
     }
   }
 
@@ -1352,7 +1392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // The pull gesture needs a scrollable, and an empty list has none: a
       // full-height scroll view keeps "pull to sync" working while there are
       // no notes, which is exactly when the user wants to fetch them.
-      return RefreshIndicator(
+      return RefreshIndicator.noSpinner(
         onRefresh: () => _syncFromPull(provider),
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -1390,7 +1430,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // can be dragged. Dropping in a date sort mode automatically switches to
     // the custom order (see _handleReorder).
     if (_isSearching) {
-      return RefreshIndicator(
+      return RefreshIndicator.noSpinner(
         onRefresh: () => _syncFromPull(provider),
         child: _contentWidth(
           Padding(
@@ -1413,7 +1453,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
-    return RefreshIndicator(
+    return RefreshIndicator.noSpinner(
       onRefresh: () => _syncFromPull(provider),
       child: _contentWidth(
         Padding(
@@ -1961,14 +2001,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   // search states.
                   IconButton(
                     tooltip: l10n.syncNowButton,
-                    icon: _isSyncing
+                    icon: (_isSyncing || provider.isSyncing)
                         ? const SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.cloud_sync_outlined),
-                    onPressed: _isSyncing
+                    onPressed: (_isSyncing || provider.isSyncing)
                         ? null
                         : () => _syncFromButton(provider),
                   ),

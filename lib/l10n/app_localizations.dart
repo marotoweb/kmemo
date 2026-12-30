@@ -2218,6 +2218,18 @@ abstract class AppLocalizations {
   /// **'Aparece enquanto puxas a lista e desaparece ao largar.'**
   String get showLastSyncHintSubtitle;
 
+  /// No description provided for @syncOnOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar ao abrir'**
+  String get syncOnOpen;
+
+  /// No description provided for @syncOnOpenSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincroniza quando a app arranca ou volta ao primeiro plano. Não pede a passphrase.'**
+  String get syncOnOpenSubtitle;
+
   /// No description provided for @images.
   ///
   /// In pt, this message translates to:
