@@ -946,6 +946,162 @@ abstract class AppLocalizations {
   /// **'Nenhuma nota ativa'**
   String get noActiveNotes;
 
+  /// No description provided for @onboardingWelcomeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bem-vindo ao kMemo'**
+  String get onboardingWelcomeTitle;
+
+  /// No description provided for @onboardingWelcomeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas ficam guardadas neste dispositivo. A sincronização com kDrive ou WebDAV é opcional, mas sem cópia de segurança nem sincronização, desinstalar a app apaga-as.'**
+  String get onboardingWelcomeBody;
+
+  /// No description provided for @onboardingCreateTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar e partilhar notas'**
+  String get onboardingCreateTitle;
+
+  /// No description provided for @onboardingCreateBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreve textos, adiciona imagens ou cria listas de tarefas. Tudo fica guardado automaticamente.'**
+  String get onboardingCreateBody;
+
+  /// No description provided for @onboardingShareBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Partilha notas e imagens com outras aplicações e partilha textos e imagens para o kMemo.'**
+  String get onboardingShareBody;
+
+  /// No description provided for @onboardingShareBodyDesktop.
+  ///
+  /// In pt, this message translates to:
+  /// **'No Linux, Enviar copia o texto da nota para a área de transferência. Receber conteúdo partilhado e usar o widget só estão disponíveis no Android.'**
+  String get onboardingShareBodyDesktop;
+
+  /// No description provided for @onboardingOrganizeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Organiza e personaliza'**
+  String get onboardingOrganizeTitle;
+
+  /// No description provided for @onboardingOrganizeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtra as notas por etiqueta e escolhe uma cor ou imagem de fundo para cada uma.'**
+  String get onboardingOrganizeBody;
+
+  /// No description provided for @onboardingWidgetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas no ecrã principal'**
+  String get onboardingWidgetTitle;
+
+  /// No description provided for @onboardingWidgetBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'No Android, adiciona o widget do kMemo ao ecrã principal. Assim abres uma nota ou crias uma nova num toque.'**
+  String get onboardingWidgetBody;
+
+  /// No description provided for @onboardingProtectTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Protege as notas'**
+  String get onboardingProtectTitle;
+
+  /// No description provided for @onboardingProtectBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com a sincronização ativa, as alterações são enviadas automaticamente. Para sincronizar tudo de imediato, toca no ícone da nuvem ou puxa a lista para baixo. Também podes ativar “Sincronizar ao abrir”.'**
+  String get onboardingProtectBody;
+
+  /// No description provided for @onboardingBackupBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Podes ativar a encriptação ponta a ponta com uma passphrase: as notas são protegidas antes de saírem do dispositivo. Para uma salvaguarda completa, exporta um ficheiro .kmbak com as notas, etiquetas e imagens, protegido com uma passphrase se quiseres.'**
+  String get onboardingBackupBody;
+
+  /// No description provided for @onboardingFeedbackTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diz-nos o que achas'**
+  String get onboardingFeedbackTitle;
+
+  /// No description provided for @onboardingFeedbackBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tens uma ideia, encontraste um problema ou queres deixar um comentário? Em Definições → Enviar feedback podes contar-nos. As tuas sugestões ajudam a melhorar o kMemo.'**
+  String get onboardingFeedbackBody;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Saltar'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seguinte'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingContinue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar'**
+  String get onboardingContinue;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar a escrever'**
+  String get onboardingStart;
+
+  /// No description provided for @onboardingClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get onboardingClose;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar'**
+  String get onboardingBack;
+
+  /// No description provided for @howItWorks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como funciona o kMemo'**
+  String get howItWorks;
+
+  /// No description provided for @howItWorksSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rever as funcionalidades principais'**
+  String get howItWorksSubtitle;
+
+  /// No description provided for @emptyHomeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não tens notas'**
+  String get emptyHomeTitle;
+
+  /// No description provided for @emptyHomeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toca em Nova nota para escrever a primeira.'**
+  String get emptyHomeBody;
+
+  /// No description provided for @newNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova nota'**
+  String get newNote;
+
   /// No description provided for @voiceRecording.
   ///
   /// In pt, this message translates to:

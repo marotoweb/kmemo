@@ -1,0 +1,4 @@
+kMemo 0.5.3
+
+- New first-run guide: short, skippable pages explain notes and images, tags and colours, sharing, the home screen widget, sync, end-to-end encryption and backups. Reopen it from Settings > How kMemo works.
+- The empty home expands the floating "+" into a New note button.

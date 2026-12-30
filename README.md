@@ -25,6 +25,7 @@
 - **Distraction-free writing:** a continuous editor with no borders between blocks, so the note reads as one page.
 - **Block-based structure:** Each note's content is made of independent blocks (text and checklists) that can be manipulated individually.
 - **Offline-first persistence:** every note lives in a local SQLite database (Drift). Nothing leaves the device unless you configure sync.
+- **First-run guide:** a short, skippable guide with visual examples of notes, images, tags, colours, sharing, remote sync, end-to-end encryption and the complete backup. The last page points to Settings → Send feedback for ideas and bug reports. It adapts to the platform: Android adds a page for the home screen widget and explains system sharing, while Linux explains that Send copies the note text to the clipboard and system sharing and the widget are Android-only. It appears once on first start, can be reopened from Settings → How kMemo works, and later guide versions show only their new pages. The empty home expands the floating "+" into a New note button.
 - **Light and dark themes:** the app follows the system theme, with its own note and card palettes in each.
 - **Reactive ecosystem:** Uses `Provider` combined with native Drift streams for real-time updates in the UI and the home screen widget.
 - **Home screen widget (4×3):** Native Android widget that shows the latest notes directly on the home screen, with a colored background per note, the note's image strip, text preview and checkbox icons for lists. It is limited to a preview of the first 30 notes; the full list is in the app. Background and card transparency can be adjusted in Settings → Appearance.
@@ -364,6 +365,7 @@ Two platform notes:
 | `lib/ui/screens/home_screen.dart` | Home screen with the note lists, search and sharing |
 | `lib/ui/screens/trash_screen.dart` | Trash (restore / permanently delete) |
 | `lib/ui/screens/archive_screen.dart` | Archived notes |
+| `lib/ui/screens/onboarding_screen.dart` | First-run guide and replayable feature overview |
 | `lib/ui/screens/settings_screen.dart` | Settings index: the four category pages, report, about and danger zone |
 | `lib/ui/screens/general_settings_screen.dart` | Language, date and time formats, trash cleanup |
 | `lib/ui/screens/appearance_settings_screen.dart` | Theme and widget transparency |

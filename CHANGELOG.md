@@ -7,6 +7,11 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
+## 0.5.3
+
+### ✨ New
+- [All] **First-run guide:** a short, skippable guide covers writing and sharing notes, tags and colours, sync, end-to-end encryption with a passphrase, and `.kmbak` backups. Android adds a page for the home screen widget; Linux explains that Send copies the note to the clipboard. The first page warns that uninstalling without a backup or sync deletes the notes, and the last page points to Settings → Send feedback for ideas and bug reports. The guide appears once, can be reopened from Settings → How kMemo works, and later versions show only their new pages. The empty home expands the floating "+" into a New note button.
+
 ## 0.5.2
 
 ### ✨ New

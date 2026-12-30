@@ -1,0 +1,4 @@
+kMemo 0.5.3
+
+- Novo guia inicial: páginas curtas que podes saltar explicam notas e imagens, etiquetas e cores, partilha, o widget do ecrã principal, sincronização, encriptação ponta a ponta e cópias de segurança. Podes revê-lo em Definições > Como funciona o kMemo.
+- No ecrã principal vazio, o botão "+" passa a "Nova nota".
