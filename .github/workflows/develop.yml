@@ -95,6 +95,10 @@ jobs:
           fi
 
       - name: Upload the AppImage
+        # The build and smoke test are the gate; the artifact is for trying the
+        # build on a device. A full account storage quota must not turn a good
+        # build red.
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: kmemo-appimage
@@ -154,6 +158,9 @@ jobs:
           fi
 
       - name: Upload the APK
+        # The build and release identity check are the gate; see the AppImage
+        # upload above.
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: kmemo-apk-arm64
