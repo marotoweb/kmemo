@@ -16,6 +16,7 @@ import '../../database/database.dart';
 import '../../models/background_images.dart';
 import '../../models/home_sort.dart';
 import '../../models/note_palette.dart';
+import '../../models/sync_on_open.dart';
 import '../../models/tag_palette.dart';
 import '../../models/shared_text.dart';
 import '../../models/attachment_paths.dart';
@@ -70,6 +71,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     'com.marotoweb.kmemo/widget',
   );
   bool _isOpeningNote = false;
+
+  /// Moment of the last automatic sync-on-open attempt, kept in memory for
+  /// the throttle between app switches.
+  DateTime? _lastSyncOnOpenAttempt;
 
   // Bottom progress card while the confirmed replacement of remote copies
   // runs, identical to the one in the sync settings page.
@@ -161,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           await _checkWidgetLaunch();
         }
       }
+      await _syncOnOpen();
     });
     if (WidgetService.isSupported) _setupWidgetChannel();
   }
@@ -588,6 +594,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // The app can stay open for days, so the retention is applied again on
       // every return to the foreground.
       Provider.of<MemoProvider>(context, listen: false).purgeExpiredTrash();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncOnOpen();
+      });
+    }
+  }
+
+  /// Runs the optional background sync when the app opens or resumes.
+  ///
+  /// It stays silent: no SnackBar, no progress card and no passphrase prompt.
+  /// The setting is read after the stored preferences load, so a cold start
+  /// does not miss an enabled switch.
+  Future<void> _syncOnOpen() async {
+    if (!mounted) return;
+    final theme = context.read<ThemeProvider>();
+    await theme.preferencesReady;
+    if (!mounted) return;
+    final provider = context.read<MemoProvider>();
+    final route = ModalRoute.of(context);
+    final now = DateTime.now();
+    if (!shouldSyncOnOpen(
+      enabled: theme.syncOnOpen,
+      backendConfigured: provider.storage?.isConfigured ?? false,
+      homeVisible: route == null || route.isCurrent,
+      now: now,
+      lastAttempt: _lastSyncOnOpenAttempt,
+    )) {
+      return;
+    }
+    _lastSyncOnOpenAttempt = now;
+    try {
+      await provider.performSync();
+    } catch (_) {
+      // Automatic sync failures stay on the existing provider banners.
     }
   }
 

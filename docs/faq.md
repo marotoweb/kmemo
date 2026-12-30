@@ -34,7 +34,8 @@ other devices.
 
 Synchronize before you start editing a note on another device. Pull the note
 list down, or use the sync button on the home screen, to fetch changes made
-elsewhere.
+elsewhere. Settings → Sync also has "Sync on app open" (off by default), which
+fetches changes when the app starts or returns to the foreground.
 
 A conflict still happens when both devices edit the same note before either one
 synchronizes. In that case both versions are kept and the steps above apply.

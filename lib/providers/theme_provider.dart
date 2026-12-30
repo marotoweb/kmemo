@@ -1,4 +1,6 @@
 // lib/providers/theme_provider.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,6 +44,9 @@ const String kTrashRetentionDaysKey = 'trash_retention_days';
 const String kDateFormatKey = 'date_format';
 const String kTimeFormatKey = 'time_format';
 
+/// SharedPreferences key of the "sync on app open" switch.
+const String kSyncOnOpenKey = 'sync_on_open';
+
 /// Days a note may stay in the trash when the preference was never set.
 const int kTrashRetentionDefaultDays = 30;
 
@@ -70,6 +75,7 @@ class ThemeProvider extends ChangeNotifier {
   double _widgetBgOpacity = 1.0;
   double _widgetCardOpacity = 1.0;
   bool _showLastSyncHint = true;
+  bool _syncOnOpen = false;
   int _imageMaxSide = 1920;
   ImageResizeMode _imageResizeMode = ImageResizeMode.ask;
   ImageOrphanRetention _imageOrphanRetention = ImageOrphanRetention.day;
@@ -85,6 +91,7 @@ class ThemeProvider extends ChangeNotifier {
   double get widgetBgOpacity => _widgetBgOpacity;
   double get widgetCardOpacity => _widgetCardOpacity;
   bool get showLastSyncHint => _showLastSyncHint;
+  bool get syncOnOpen => _syncOnOpen;
   int get imageMaxSide => _imageMaxSide;
   ImageResizeMode get imageResizeMode => _imageResizeMode;
   ImageOrphanRetention get imageOrphanRetention => _imageOrphanRetention;
@@ -92,9 +99,14 @@ class ThemeProvider extends ChangeNotifier {
   DateFormatChoice get dateFormat => _dateFormat;
   TimeFormatChoice get timeFormat => _timeFormat;
 
+  final Completer<void> _preferencesReady = Completer<void>();
+
   ThemeProvider() {
     _loadThemePreference();
   }
+
+  /// Completes after the stored preferences have been read into memory.
+  Future<void> get preferencesReady => _preferencesReady.future;
 
   bool _disposed = false;
 
@@ -114,6 +126,7 @@ class ThemeProvider extends ChangeNotifier {
     _widgetBgOpacity = prefs.getDouble('widget_bg_opacity') ?? 1.0;
     _widgetCardOpacity = prefs.getDouble('widget_card_opacity') ?? 1.0;
     _showLastSyncHint = prefs.getBool('show_last_sync_hint') ?? true;
+    _syncOnOpen = prefs.getBool(kSyncOnOpenKey) ?? false;
     _imageMaxSide = prefs.getInt('image_max_side') ?? 1920;
     _imageResizeMode = ImageResizeMode.values.firstWhere(
       (mode) => mode.name == prefs.getString('image_resize_mode'),
@@ -150,6 +163,7 @@ class ThemeProvider extends ChangeNotifier {
     // The preferences load asynchronously: a provider disposed before they
     // arrive (a test, or a screen that replaced it) must not throw.
     if (!_disposed) notifyListeners();
+    if (!_preferencesReady.isCompleted) _preferencesReady.complete();
   }
 
   /// Puts every setting back to the value of a fresh install.
@@ -166,6 +180,7 @@ class ThemeProvider extends ChangeNotifier {
     _widgetBgOpacity = 1.0;
     _widgetCardOpacity = 1.0;
     _showLastSyncHint = true;
+    _syncOnOpen = false;
     _imageMaxSide = 1920;
     _imageResizeMode = ImageResizeMode.ask;
     _imageOrphanRetention = ImageOrphanRetention.day;
@@ -278,6 +293,13 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('show_last_sync_hint', value);
+  }
+
+  Future<void> setSyncOnOpen(bool value) async {
+    _syncOnOpen = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kSyncOnOpenKey, value);
   }
 
   Future<void> setWidgetCardOpacity(double value) async {

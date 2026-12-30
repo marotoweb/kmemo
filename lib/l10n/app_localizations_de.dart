@@ -1252,6 +1252,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Erscheint, während du die Liste ziehst, und verschwindet beim Loslassen.';
 
   @override
+  String get syncOnOpen => 'Beim Öffnen der App synchronisieren';
+
+  @override
+  String get syncOnOpenSubtitle =>
+      'Synchronisiert beim Start oder bei der Rückkehr in den Vordergrund. Fragt nicht nach der Passphrase.';
+
+  @override
   String get images => 'BILDER';
 
   @override

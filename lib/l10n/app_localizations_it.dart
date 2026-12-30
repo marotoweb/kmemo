@@ -1252,6 +1252,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Compare mentre trascini la lista e scompare quando la rilasci.';
 
   @override
+  String get syncOnOpen => 'Sincronizza all\'apertura';
+
+  @override
+  String get syncOnOpenSubtitle =>
+      'Sincronizza all\'avvio o al ritorno in primo piano. Non chiede la passphrase.';
+
+  @override
   String get images => 'IMMAGINI';
 
   @override
