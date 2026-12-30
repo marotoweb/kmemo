@@ -7,6 +7,11 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
+## Unreleased
+
+### 🐛 Fixes
+- [All] **The update check follows the installed channel:** a stable build only sees stable releases, and a beta build sees newer betas and the next stable release, including a final version with the same number.
+
 ## 0.5.1
 
 ### 🐛 Fixes
