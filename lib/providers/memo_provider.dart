@@ -133,6 +133,9 @@ class MemoProvider extends ChangeNotifier {
   SyncPhase _syncPhase = SyncPhase.idle;
   SyncPhase get syncPhase => _syncPhase;
 
+  /// Whether a sync cycle is running, manual or automatic.
+  bool get isSyncing => _activeSync != null;
+
   /// [attachmentServiceFactory] builds the service that reads and writes the
   /// image files. Production never passes it; the tests use it to give each
   /// simulated device its own folder.
@@ -1078,6 +1081,7 @@ class MemoProvider extends ChangeNotifier {
         ).whenComplete(() {
           if (identical(_activeSync, cycle)) {
             _activeSync = null;
+            notifyListeners();
             if (_localChangesDuringSync) {
               _localChangesDuringSync = false;
               _scheduleSync();
@@ -1085,6 +1089,7 @@ class MemoProvider extends ChangeNotifier {
           }
         });
     _activeSync = cycle;
+    notifyListeners();
     return cycle;
   }
 

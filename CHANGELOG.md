@@ -10,12 +10,13 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.5.2
 
 ### ✨ New
-- [All] **Sync on app open:** Settings → Sync has an option, off by default, to fetch changes when the app starts or returns to the foreground. It runs in the background without asking for the passphrase.
+- [All] **Sync on app open:** Settings → Sync has an option, off by default, to fetch changes when the app starts or returns to the foreground. It runs in the background without asking for the passphrase, and the cloud sync icon in the home bar shows a spinner while a cycle runs.
 
 ### 🐛 Fixes
 - [All] **The update check follows the installed channel:** a stable build only sees stable releases, and a beta build sees newer betas and the next stable release, including a final version with the same number.
 - [Desktop] **AppImage updates with AppImageUpdate:** the AppImage carries update information and each release publishes a `.zsync` next to it. Stable builds follow stable releases and beta builds follow both beta and stable releases.
 - [All] **Edits made during a sync are uploaded next:** a change saved while a cycle is running stays marked for upload and starts another automatic cycle when it ends.
+- [All] **Pull to sync uses the home spinner:** pulling the list no longer draws a spinner over the notes; the sync icon in the app bar shows progress for every sync path.
 
 ## 0.5.1
 

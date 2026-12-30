@@ -12,6 +12,7 @@ import 'package:kmemo/providers/theme_provider.dart';
 import 'package:kmemo/services/kdrive_storage.dart';
 import 'package:kmemo/services/storage_repository.dart';
 import 'package:kmemo/ui/screens/sync_section_screen.dart';
+import 'package:kmemo/ui/widgets/sync_progress_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,6 +73,7 @@ class _CountingStorage extends StorageRepository {
 typedef _HomeHarness = ({
   _CountingStorage storage,
   ThemeProvider themeProvider,
+  MemoProvider provider,
 });
 
 Future<_HomeHarness> _pumpHome(
@@ -100,7 +102,7 @@ Future<_HomeHarness> _pumpHome(
     provider.dispose();
     await database.close();
   });
-  return (storage: storage, themeProvider: themeProvider);
+  return (storage: storage, themeProvider: themeProvider, provider: provider);
 }
 
 void main() {
@@ -238,6 +240,53 @@ void main() {
 
     expect(home.storage.listCalls, 1);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('the sync icon shows a spinner without the progress card', (
+    WidgetTester tester,
+  ) async {
+    final home = await _pumpHome(tester);
+    home.storage.listGate = Completer<void>();
+    await home.themeProvider.setSyncOnOpen(true);
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(home.storage.listCalls, 1);
+    expect(home.provider.isSyncing, isTrue);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SyncProgressBar), findsNothing);
+
+    home.storage.listGate!.complete();
+    home.storage.listGate = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(home.provider.isSyncing, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.cloud_sync_outlined), findsOneWidget);
+  });
+
+  testWidgets('pull to sync uses the app bar spinner, not a list overlay', (
+    WidgetTester tester,
+  ) async {
+    final home = await _pumpHome(tester);
+    home.storage.listGate = Completer<void>();
+
+    await tester.drag(find.byType(RefreshIndicator), const Offset(0, 320));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(home.provider.isSyncing, isTrue);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+
+    home.storage.listGate!.complete();
+    home.storage.listGate = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(home.provider.isSyncing, isFalse);
   });
 
   testWidgets('a local edit during a cycle schedules another cycle', (

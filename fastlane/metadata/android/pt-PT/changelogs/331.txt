@@ -1,5 +1,5 @@
 kMemo 0.5.2
 
-- Sincronizar ao abrir: opção em Definições > Sincronização, desligada por omissão, que procura alterações quando a app arranca ou volta ao primeiro plano.
+- Sincronizar ao abrir: opção em Definições > Sincronização, desligada por omissão, que procura alterações ao arrancar ou voltar ao primeiro plano. O ícone de sincronizar mostra um spinner também ao puxar.
 - A verificação de atualizações segue o canal instalado: estáveis recebem estáveis; betas recebem betas novas e a próxima versão estável.
 - Alterações feitas durante uma sincronização são enviadas automaticamente no fim do ciclo.

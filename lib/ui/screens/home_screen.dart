@@ -1391,7 +1391,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // The pull gesture needs a scrollable, and an empty list has none: a
       // full-height scroll view keeps "pull to sync" working while there are
       // no notes, which is exactly when the user wants to fetch them.
-      return RefreshIndicator(
+      return RefreshIndicator.noSpinner(
         onRefresh: () => _syncFromPull(provider),
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -1429,7 +1429,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // can be dragged. Dropping in a date sort mode automatically switches to
     // the custom order (see _handleReorder).
     if (_isSearching) {
-      return RefreshIndicator(
+      return RefreshIndicator.noSpinner(
         onRefresh: () => _syncFromPull(provider),
         child: _contentWidth(
           Padding(
@@ -1452,7 +1452,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
-    return RefreshIndicator(
+    return RefreshIndicator.noSpinner(
       onRefresh: () => _syncFromPull(provider),
       child: _contentWidth(
         Padding(
@@ -2000,14 +2000,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   // search states.
                   IconButton(
                     tooltip: l10n.syncNowButton,
-                    icon: _isSyncing
+                    icon: (_isSyncing || provider.isSyncing)
                         ? const SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.cloud_sync_outlined),
-                    onPressed: _isSyncing
+                    onPressed: (_isSyncing || provider.isSyncing)
                         ? null
                         : () => _syncFromButton(provider),
                   ),

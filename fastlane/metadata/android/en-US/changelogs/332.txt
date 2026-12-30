@@ -1,5 +1,5 @@
 kMemo 0.5.2
 
-- Sync on app open: an option in Settings > Sync, off by default, fetches changes when the app starts or returns to the foreground.
+- Sync on app open: an option in Settings > Sync, off by default, fetches changes when the app starts or returns to the foreground. The sync icon shows a spinner for every sync, including pull to sync.
 - The update check follows the installed channel: stable builds see stable releases, beta builds see newer betas and the next stable release.
 - Edits made during a sync are uploaded automatically when the cycle ends.
