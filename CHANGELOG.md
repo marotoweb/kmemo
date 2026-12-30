@@ -7,7 +7,7 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
-## Unreleased
+## 0.5.2
 
 ### ✨ New
 - [All] **Sync on app open:** Settings → Sync has an option, off by default, to fetch changes when the app starts or returns to the foreground. It runs in the background without asking for the passphrase.
