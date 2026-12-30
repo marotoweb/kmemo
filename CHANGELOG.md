@@ -10,7 +10,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## 0.5.2
 
 ### ✨ New
-- [All] **Sync on app open:** Settings → Sync has an option, off by default, to fetch changes when the app starts or returns to the foreground. It runs in the background without asking for the passphrase, and the cloud sync icon in the home bar shows a spinner while a cycle runs.
+- [All] **Sync on app open:** Settings → Sync has an option, off by default, to fetch changes when the app starts or returns to the foreground. It runs in the background without asking for the passphrase, waits at least one minute after the last sync before running again, and the cloud sync icon in the home bar shows a spinner while a cycle runs.
 
 ### 🐛 Fixes
 - [All] **The update check follows the installed channel:** a stable build only sees stable releases, and a beta build sees newer betas and the next stable release, including a final version with the same number.
