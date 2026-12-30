@@ -6,7 +6,7 @@
 # has to start it from there.
 #
 # Usage: linux/package-appimage.sh [--no-build]
-# Output: build/appimage/kMemo-<version>-x86_64.AppImage
+# Output: build/appimage/kMemo-v<version>-x86_64.AppImage and its .zsync file
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -54,7 +54,7 @@ appimagetool() {
   fi
 }
 
-APPDIR="build/appimage/kMemo.AppDir"
+APPDIR="$(pwd)/build/appimage/kMemo.AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" \
   "$APPDIR/usr/share/applications" \
@@ -110,14 +110,34 @@ exec "$HERE/usr/bin/kmemo" "$@"
 APPRUN
 chmod +x "$APPDIR/AppRun"
 
-OUT="build/appimage/kMemo-$VERSION-x86_64.AppImage"
-# Write next to the final name and rename at the end: overwriting an AppImage
-# that is currently running fails with "Text file busy", while replacing the
-# directory entry is fine.
-STAGED="$OUT.tmp"
-rm -f "$STAGED"
-ARCH=x86_64 appimagetool --no-appstream "$APPDIR" "$STAGED"
+# Beta builds follow beta and stable releases; stable builds follow stable ones.
+if [[ "$VERSION" == *-* ]]; then
+  UPDATE_CHANNEL="latest-all"
+else
+  UPDATE_CHANNEL="latest"
+fi
+UPDATE_INFO="gh-releases-zsync|marotoweb|kmemo|${UPDATE_CHANNEL}|kMemo-*-x86_64.AppImage.zsync"
+
+OUT="build/appimage/kMemo-v$VERSION-x86_64.AppImage"
+# Build inside a staging directory with the final file name: appimagetool
+# writes the .zsync file in the current directory and uses the destination file
+# name inside it. Replacing the directory entry at the end also keeps a running
+# AppImage from failing with "Text file busy".
+STAGE_DIR="build/appimage/.stage"
+rm -rf "$STAGE_DIR"
+mkdir -p "$STAGE_DIR"
+STAGED_NAME="$(basename "$OUT")"
+STAGED="$STAGE_DIR/$STAGED_NAME"
+(cd "$STAGE_DIR" && ARCH=x86_64 appimagetool --no-appstream \
+  -u "$UPDATE_INFO" "$APPDIR" "$STAGED_NAME")
+if [ ! -f "$STAGED" ] || [ ! -f "$STAGED.zsync" ]; then
+  echo "appimagetool did not create the AppImage and its .zsync file" >&2
+  exit 1
+fi
 mv -f "$STAGED" "$OUT"
+mv -f "$STAGED.zsync" "$OUT.zsync"
+rmdir "$STAGE_DIR"
 
 echo
 echo "built $OUT"
+echo "built $OUT.zsync"

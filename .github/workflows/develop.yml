@@ -59,6 +59,17 @@ jobs:
       - name: Build the AppImage
         run: bash linux/package-appimage.sh
 
+      - name: Check the AppImage update information
+        run: |
+          set -euo pipefail
+          test -f build/appimage/kMemo-*-x86_64.AppImage.zsync
+          INFO=$(./build/appimage/kMemo-*-x86_64.AppImage --appimage-updateinformation)
+          echo "update information: $INFO"
+          case "$INFO" in
+            gh-releases-zsync\|marotoweb\|kmemo\|*) ;;
+            *) echo "unexpected update information"; exit 1 ;;
+          esac
+
       - name: Smoke test the AppImage
         # The runner has no display: a virtual one is enough to prove the
         # binary starts, loads the Flutter engine and keeps running.

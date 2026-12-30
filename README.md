@@ -2,10 +2,11 @@
 [![GitHub All Releases](https://img.shields.io/github/downloads/marotoweb/kmemo/total)](https://github.com/marotoweb/kmemo/releases)
 <a href="https://www.buymeacoffee.com/marotoweb" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" width="72" height="20"></a>
 
-<h1 align="center">
+<p align="center">
   <img src="assets/icon/icon_orangebg.png" width="60" alt="kMemo Icon">
-  kMemo
-</h1>
+</p>
+
+<h1 align="center">kMemo</h1>
 
 <p align="center">
   <a href="https://f-droid.org/packages/com.marotoweb.kmemo/">
@@ -308,8 +309,10 @@ also needs `file` on the host.
 
 The script assembles an AppDir (bundle under `usr/bin`, `.desktop`, icon,
 `AppRun`) and runs `appimagetool`, which it downloads once to
-`~/.cache/kmemo/`. The result is `build/appimage/kMemo-<version>-x86_64.AppImage`
-(about 19 MB).
+`~/.cache/kmemo/`. The result is `build/appimage/kMemo-v<version>-x86_64.AppImage`
+and its `.zsync` file (about 19 MB). The AppImage carries update information
+for AppImageUpdate and similar tools; stable builds follow stable releases and
+beta builds follow both beta and stable releases.
 
 Notes and settings are stored outside the AppImage, in
 `~/.local/share/com.marotoweb.kmemo/`, so replacing the file with a newer

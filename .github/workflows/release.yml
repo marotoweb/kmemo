@@ -90,9 +90,6 @@ jobs:
           # No --no-build: the workflow has no Flutter bundle yet, so the
           # script runs "flutter build linux --release" itself.
           bash linux/package-appimage.sh
-          VERSION="$(sed -n 's/^version:[[:space:]]*\([^+ ]*\).*/\1/p' pubspec.yaml | head -1)"
-          mv "build/appimage/kMemo-${VERSION}-x86_64.AppImage" \
-             "kMemo-${{ github.ref_name }}-x86_64.AppImage"
 
       - name: Extract current release notes
         run: |
@@ -117,6 +114,7 @@ jobs:
           files: |
             kMemo-${{ github.ref_name }}-*.apk
             kMemo-${{ github.ref_name }}-x86_64.AppImage
+            kMemo-${{ github.ref_name }}-x86_64.AppImage.zsync
           name: "kMemo ${{ github.ref_name }}"
           tag_name: ${{ github.ref_name }}
           body: ${{ env.RELEASE_BODY }}

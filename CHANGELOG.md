@@ -11,6 +11,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 
 ### 🐛 Fixes
 - [All] **The update check follows the installed channel:** a stable build only sees stable releases, and a beta build sees newer betas and the next stable release, including a final version with the same number.
+- [Desktop] **AppImage updates with AppImageUpdate:** the AppImage carries update information and each release publishes a `.zsync` next to it. Stable builds follow stable releases and beta builds follow both beta and stable releases.
 
 ## 0.5.1
 
