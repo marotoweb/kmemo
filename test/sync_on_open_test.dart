@@ -20,6 +20,7 @@ class _CountingStorage extends StorageRepository {
   @override
   bool get isConfigured => true;
 
+  DateTime? lastSyncTime;
   int listCalls = 0;
   int uploads = 0;
   Completer<void>? listGate;
@@ -31,7 +32,7 @@ class _CountingStorage extends StorageRepository {
   String get storageName => 'WebDAV';
 
   @override
-  DateTime? get lastSync => null;
+  DateTime? get lastSync => lastSyncTime;
 
   @override
   Future<void> init() async {}
@@ -172,6 +173,41 @@ void main() {
         isTrue,
       );
     });
+
+    test('also respects the last completed sync from another path', () {
+      final lastSync = DateTime.utc(2026, 12, 30, 16, 24, 55);
+      expect(
+        shouldSyncOnOpen(
+          enabled: true,
+          backendConfigured: true,
+          homeVisible: true,
+          now: DateTime.utc(2026, 12, 30, 16, 25, 0),
+          lastSync: lastSync,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldSyncOnOpen(
+          enabled: true,
+          backendConfigured: true,
+          homeVisible: true,
+          now: DateTime.utc(2026, 12, 30, 16, 25, 55),
+          lastSync: lastSync,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldSyncOnOpen(
+          enabled: true,
+          backendConfigured: true,
+          homeVisible: true,
+          now: DateTime.utc(2026, 12, 30, 16, 25, 0),
+          lastAttempt: DateTime.utc(2026, 12, 30, 16, 24, 30),
+          lastSync: lastSync,
+        ),
+        isFalse,
+      );
+    });
   });
 
   testWidgets('the setting is off by default and persists when changed', (
@@ -240,6 +276,26 @@ void main() {
 
     expect(home.storage.listCalls, 1);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a recent sync on the backend skips a reopen cycle', (
+    WidgetTester tester,
+  ) async {
+    final home = await _pumpHome(tester);
+    home.storage.lastSyncTime = DateTime.now().subtract(
+      const Duration(seconds: 5),
+    );
+    await home.themeProvider.setSyncOnOpen(true);
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(home.storage.listCalls, 0);
+    expect(home.provider.isSyncing, isFalse);
   });
 
   testWidgets('the sync icon shows a spinner without the progress card', (

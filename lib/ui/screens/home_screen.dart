@@ -619,6 +619,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       homeVisible: route == null || route.isCurrent,
       now: now,
       lastAttempt: _lastSyncOnOpenAttempt,
+      lastSync: provider.storage?.lastSync,
     )) {
       return;
     }
