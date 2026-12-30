@@ -90,6 +90,8 @@ jobs:
           # No --no-build: the workflow has no Flutter bundle yet, so the
           # script runs "flutter build linux --release" itself.
           bash linux/package-appimage.sh
+          mv "build/appimage/kMemo-${{ github.ref_name }}-x86_64.AppImage" .
+          mv "build/appimage/kMemo-${{ github.ref_name }}-x86_64.AppImage.zsync" .
 
       - name: Extract current release notes
         run: |
