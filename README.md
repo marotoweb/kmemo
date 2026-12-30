@@ -16,6 +16,8 @@
 
 **kMemo** is an offline-first note-taking app for Android and Linux, built with Flutter. A note is a set of independent text and checklist blocks, so ideas, tasks and long notes live in the same place and can be reorganised without fighting the editor. Everything is stored on your device; remote sync is optional and only runs when you configure it.
 
+> **Android installation note (from 2027):** Android devices with Google Play will block installs and updates of apps whose developer is not registered with Google. kMemo's signing keys are intentionally not registered: trust should come from reading and auditing the open-source code, not from handing identity documents to a store gatekeeper. You can still install and update kMemo via `adb install`, by enabling unverified apps in Android's developer settings (after a 24-hour waiting period), or on any Android system without Google Play services.
+
 ---
 
 ## 🚀 Key Features
@@ -384,7 +386,7 @@ Two platform notes:
 ## 📥 Download & Distribution
 
 - **GitHub Releases:** the signed APKs and the Linux AppImage are on the [Releases page](https://github.com/marotoweb/kmemo/releases/latest).
-- **F-Droid:** kMemo is on F-Droid (app id `com.marotoweb.kmemo`). The recipe was merged on 17 November 2026 ([merge request !55141](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55141)) and the app is listed at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/). The build is reproducible and the pipeline jobs pass.
+- **F-Droid:** kMemo is on F-Droid (app id `com.marotoweb.kmemo`), listed at [f-droid.org/packages/com.marotoweb.kmemo](https://f-droid.org/packages/com.marotoweb.kmemo/). Because the build is reproducible, the signed APK distributed by F-Droid matches the one published on GitHub Releases.
 
 ---
 
