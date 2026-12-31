@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -33,12 +35,15 @@ class UpdateService {
 
   final http.Client? _client;
   final Future<String> Function() _versionProvider;
+  final TargetPlatform _platform;
 
   UpdateService({
     http.Client? client,
     Future<String> Function()? versionProvider,
+    TargetPlatform? platform,
   }) : _client = client,
-       _versionProvider = versionProvider ?? _platformVersion;
+       _versionProvider = versionProvider ?? _platformVersion,
+       _platform = platform ?? defaultTargetPlatform;
 
   static Future<String> _platformVersion() async =>
       (await PackageInfo.fromPlatform()).version;
@@ -100,7 +105,7 @@ class UpdateService {
           releaseUrl: '',
         );
       }
-      return _buildUpdateInfo(release, currentVersion);
+      return _buildUpdateInfo(release, currentVersion, _platform);
     } catch (e) {
       return UpdateInfo(
         currentVersion: currentVersion,
@@ -150,38 +155,31 @@ class UpdateService {
   static UpdateInfo _buildUpdateInfo(
     Map<String, dynamic> data,
     String currentVersion,
+    TargetPlatform platform,
   ) {
     final tagName = (data['tag_name'] as String? ?? '').trim();
     final latestVersion = _withoutV(tagName);
     final releaseNotes = (data['body'] as String? ?? '').trim();
     final releaseUrl = (data['html_url'] as String? ?? '').trim();
 
-    String downloadUrl = '';
-    final assets = data['assets'] as List<dynamic>? ?? const <dynamic>[];
-    // Prefer an APK matching the device ABI; fall back to arm64-v8a, then first .apk.
-    final apkAssets = assets
+    final assets = (data['assets'] as List<dynamic>? ?? const <dynamic>[])
         .whereType<Map<String, dynamic>>()
-        .where(
-          (a) => (a['name'] as String? ?? '').toLowerCase().endsWith('.apk'),
-        )
         .toList();
-    if (apkAssets.isNotEmpty) {
-      const preference = ['arm64-v8a', 'armeabi-v7a', 'x86_64'];
-      for (final abi in preference) {
-        for (final asset in apkAssets) {
-          final name = (asset['name'] as String? ?? '').toLowerCase();
-          if (name.contains(abi)) {
-            downloadUrl = (asset['browser_download_url'] as String? ?? '')
-                .trim();
-            break;
-          }
-        }
-        if (downloadUrl.isNotEmpty) break;
-      }
-      if (downloadUrl.isEmpty) {
-        downloadUrl = (apkAssets.first['browser_download_url'] as String? ?? '')
-            .trim();
-      }
+    final String downloadUrl;
+    if (platform == TargetPlatform.linux) {
+      downloadUrl = _assetUrl(
+        assets,
+        suffix: '.appimage',
+        preferred: const ['x86_64'],
+      );
+    } else if (platform == TargetPlatform.android) {
+      downloadUrl = _assetUrl(
+        assets,
+        suffix: '.apk',
+        preferred: const ['arm64-v8a', 'armeabi-v7a', 'x86_64'],
+      );
+    } else {
+      downloadUrl = '';
     }
 
     final hasUpdate = compareVersions(latestVersion, currentVersion) > 0;
@@ -194,6 +192,34 @@ class UpdateService {
       downloadUrl: downloadUrl,
       releaseUrl: releaseUrl,
     );
+  }
+
+  /// Returns the download URL of the first release asset with [suffix].
+  ///
+  /// An asset whose name contains an entry of [preferred] wins over the first
+  /// match, so a Linux download never falls back to an Android APK and an
+  /// x86_64 AppImage wins when several architectures are published.
+  static String _assetUrl(
+    List<Map<String, dynamic>> assets, {
+    required String suffix,
+    required List<String> preferred,
+  }) {
+    final matches = assets
+        .where(
+          (asset) =>
+              (asset['name'] as String? ?? '').toLowerCase().endsWith(suffix),
+        )
+        .toList();
+    if (matches.isEmpty) return '';
+    for (final tag in preferred) {
+      for (final asset in matches) {
+        final name = (asset['name'] as String? ?? '').toLowerCase();
+        if (name.contains(tag)) {
+          return (asset['browser_download_url'] as String? ?? '').trim();
+        }
+      }
+    }
+    return (matches.first['browser_download_url'] as String? ?? '').trim();
   }
 
   /// Removes the platform tags from the release notes.

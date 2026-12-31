@@ -149,6 +149,7 @@
   "noActiveNotes": "Aucune note active",
   "onboardingWelcomeTitle": "Bienvenue dans kMemo",
   "onboardingWelcomeBody": "Tes notes restent sur cet appareil. La synchronisation avec kDrive ou WebDAV est facultative, mais sans sauvegarde ni synchronisation, désinstaller l'application les supprime.",
+  "onboardingWelcomeBodyDesktop": "Tes notes restent sur cet appareil. La synchronisation avec kDrive ou WebDAV est facultative et, sous Linux, désinstaller l'application ne les supprime pas.",
   "onboardingCreateTitle": "Créer et partager des notes",
   "onboardingCreateBody": "Écris du texte et des listes de tâches et ajoute des images. Tout est enregistré automatiquement.",
   "onboardingShareBody": "Partage des notes et des images avec d'autres applications et partage des textes et des images vers kMemo.",

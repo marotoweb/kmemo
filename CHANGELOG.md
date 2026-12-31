@@ -7,6 +7,12 @@ the `[Android]` and `[All]` entries only, never from `[Desktop]` or `[CI]`.
 
 Sections before 0.3.0 predate the tags and are kept as they were released.
 
+## Unreleased
+
+### 🐛 Fixes
+- [Desktop] **Linux onboarding matches app removal:** the first-run guide says uninstalling the app does not delete the notes.
+- [Desktop] **Download the AppImage on Linux:** the update check downloads the `.AppImage` instead of the Android APK.
+
 ## 0.5.3
 
 ### ✨ New

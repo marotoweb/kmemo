@@ -493,6 +493,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'As notas ficam guardadas neste dispositivo. A sincronização com kDrive ou WebDAV é opcional, mas sem cópia de segurança nem sincronização, desinstalar a app apaga-as.';
 
   @override
+  String get onboardingWelcomeBodyDesktop =>
+      'As notas ficam guardadas neste dispositivo. A sincronização com kDrive ou WebDAV é opcional e, no Linux, desinstalar a aplicação não apaga as notas.';
+
+  @override
   String get onboardingCreateTitle => 'Criar e partilhar notas';
 
   @override

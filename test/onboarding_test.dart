@@ -71,8 +71,7 @@ void main() {
     expect(
       find.text(
         'Your notes stay on this device. Sync with kDrive or WebDAV is '
-        'optional, but without a backup or sync, uninstalling the app deletes '
-        'them.',
+        'optional, and on Linux uninstalling the app does not delete them.',
       ),
       findsOneWidget,
     );
@@ -165,6 +164,13 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(
+      find.text(
+        'Your notes stay on this device. Sync with kDrive or WebDAV is '
+        'optional, and on Linux uninstalling the app does not delete them.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -172,6 +178,28 @@ void main() {
       find.text(
         'On Linux, Send copies the note text to the clipboard. Receiving '
         'shared content and using the widget are only available on Android.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the Android guide warns that uninstalling deletes the notes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OnboardingScreen(firstRun: false, includeWidgetSlide: true),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text(
+        'Your notes stay on this device. Sync with kDrive or WebDAV is '
+        'optional, but without a backup or sync, uninstalling the app deletes '
+        'them.',
       ),
       findsOneWidget,
     );

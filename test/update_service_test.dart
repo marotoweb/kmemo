@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -230,11 +231,76 @@ void main() {
       final service = UpdateService(
         client: client,
         versionProvider: () async => '0.5.1',
+        platform: TargetPlatform.android,
       );
 
       final info = await service.checkForUpdate();
 
       expect(info.downloadUrl, 'https://example.test/arm64.apk');
+    });
+
+    test('matches the AppImage on Linux instead of the APK', () async {
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode(
+            _release(
+              'v0.5.3',
+              assets: [
+                {
+                  'name': 'kMemo-v0.5.3-arm64-v8a.apk',
+                  'browser_download_url': 'https://example.test/arm64.apk',
+                },
+                {
+                  'name': 'kMemo-v0.5.3-x86_64.AppImage.zsync',
+                  'browser_download_url': 'https://example.test/app.zsync',
+                },
+                {
+                  'name': 'kMemo-v0.5.3-x86_64.AppImage',
+                  'browser_download_url': 'https://example.test/app.AppImage',
+                },
+              ],
+            ),
+          ),
+          200,
+        );
+      });
+      final service = UpdateService(
+        client: client,
+        versionProvider: () async => '0.5.2',
+        platform: TargetPlatform.linux,
+      );
+
+      final info = await service.checkForUpdate();
+
+      expect(info.downloadUrl, 'https://example.test/app.AppImage');
+    });
+
+    test('Linux does not offer the Android APK', () async {
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode(
+            _release(
+              'v0.5.3',
+              assets: [
+                {
+                  'name': 'kMemo-v0.5.3-arm64-v8a.apk',
+                  'browser_download_url': 'https://example.test/arm64.apk',
+                },
+              ],
+            ),
+          ),
+          200,
+        );
+      });
+      final service = UpdateService(
+        client: client,
+        versionProvider: () async => '0.5.2',
+        platform: TargetPlatform.linux,
+      );
+
+      final info = await service.checkForUpdate();
+
+      expect(info.downloadUrl, isEmpty);
     });
   });
 

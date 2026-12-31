@@ -495,6 +495,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Notizen bleiben auf diesem Gerät. Die Synchronisierung mit kDrive oder WebDAV ist optional, aber ohne Sicherung oder Synchronisierung werden sie beim Deinstallieren der App gelöscht.';
 
   @override
+  String get onboardingWelcomeBodyDesktop =>
+      'Deine Notizen bleiben auf diesem Gerät. Die Synchronisierung mit kDrive oder WebDAV ist optional, und unter Linux werden sie beim Deinstallieren der App nicht gelöscht.';
+
+  @override
   String get onboardingCreateTitle => 'Notizen erstellen und teilen';
 
   @override

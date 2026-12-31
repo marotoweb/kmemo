@@ -493,6 +493,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your notes stay on this device. Sync with kDrive or WebDAV is optional, but without a backup or sync, uninstalling the app deletes them.';
 
   @override
+  String get onboardingWelcomeBodyDesktop =>
+      'Your notes stay on this device. Sync with kDrive or WebDAV is optional, and on Linux uninstalling the app does not delete them.';
+
+  @override
   String get onboardingCreateTitle => 'Create and share notes';
 
   @override

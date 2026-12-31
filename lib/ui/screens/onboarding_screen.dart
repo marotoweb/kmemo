@@ -120,7 +120,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _OnboardingSlide(
         version: 1,
         title: l10n.onboardingWelcomeTitle,
-        body: l10n.onboardingWelcomeBody,
+        body: isAndroid
+            ? l10n.onboardingWelcomeBody
+            : l10n.onboardingWelcomeBodyDesktop,
         visual: const _WelcomeVisual(),
       ),
       _OnboardingSlide(

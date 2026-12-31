@@ -494,6 +494,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tes notes restent sur cet appareil. La synchronisation avec kDrive ou WebDAV est facultative, mais sans sauvegarde ni synchronisation, désinstaller l\'application les supprime.';
 
   @override
+  String get onboardingWelcomeBodyDesktop =>
+      'Tes notes restent sur cet appareil. La synchronisation avec kDrive ou WebDAV est facultative et, sous Linux, désinstaller l\'application ne les supprime pas.';
+
+  @override
   String get onboardingCreateTitle => 'Créer et partager des notes';
 
   @override

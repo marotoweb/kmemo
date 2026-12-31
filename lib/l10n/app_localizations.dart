@@ -958,6 +958,12 @@ abstract class AppLocalizations {
   /// **'As notas ficam guardadas neste dispositivo. A sincronização com kDrive ou WebDAV é opcional, mas sem cópia de segurança nem sincronização, desinstalar a app apaga-as.'**
   String get onboardingWelcomeBody;
 
+  /// No description provided for @onboardingWelcomeBodyDesktop.
+  ///
+  /// In pt, this message translates to:
+  /// **'As notas ficam guardadas neste dispositivo. A sincronização com kDrive ou WebDAV é opcional e, no Linux, desinstalar a aplicação não apaga as notas.'**
+  String get onboardingWelcomeBodyDesktop;
+
   /// No description provided for @onboardingCreateTitle.
   ///
   /// In pt, this message translates to:

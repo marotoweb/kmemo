@@ -52,7 +52,7 @@
 - **Link previews:** URLs in the note body are underlined; tapping a link opens a menu to preview (thumbnail, title, domain), open or edit the URL. Previews are only fetched on user action (no automatic requests), are cached locally, can be removed with an "Undo" option, and are also shown at the bottom of the home card.
 - **Export to the configured backend:** the note options menu exports a .docx (title, content and images) to the backend sync is configured with ("Copy to kDrive" or "Copy to WebDAV"). With no backend it reads "Copy to the cloud" and opens the sync Settings. The .docx is **not encrypted** even when note encryption is on: encryption protects the note payload, the document is a plain file. The confirmation says so, and the title becomes a safe file name.
 - **Share and export (single or multiple notes):** "Send" in the editor shares the note and its images. On the home screen, selecting several notes offers "Send" (grouped text) and the same backend-aware export (a single .docx). Both include the images. If no remote storage is configured, a warning links to the sync Settings.
-- **In-app update check:** Settings → "Check for updates" queries GitHub releases and reports a newer version, with the APK matching the device architecture. Stable builds only see stable releases; a beta build also sees newer betas and the next stable release.
+- **In-app update check:** Settings → "Check for updates" queries GitHub releases and reports a newer version, with the APK matching the device architecture on Android and the `.AppImage` on Linux. Stable builds only see stable releases; a beta build also sees newer betas and the next stable release.
 - **Danger zone:** at the end of the Settings page, two destructive actions, each behind a confirmation that explains what it does. "Delete all notes" removes every note from this device (archive and trash included) and leaves the server untouched, so notes already synced come back on the next sync. "Delete all app data" clears the notes, the sync configuration, the caches and the diagnostic logs, and puts every setting back to a fresh install.
 
 ---
@@ -162,7 +162,7 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 
 ### How it works
 
-- **Offline-first:** all notes are stored locally in SQLite. Uninstalling the app deletes them unless a sync is configured or a `.kmbak` backup exists. Sync is an asynchronous layer that does not block the UI and lets you keep a copy on a server you control.
+- **Offline-first:** all notes are stored locally in SQLite. Uninstalling the app deletes them on Android unless a sync is configured or a `.kmbak` backup exists; on Linux, removing the app leaves the notes in place. Sync is an asynchronous layer that does not block the UI and lets you keep a copy on a server you control.
 - **Push:** Created, edited, archived or deleted notes are sent to kDrive, and a permanent deletion is published as a tombstone so the other devices remove their copy.
 - **Images:** the files travel next to the notes, encrypted like them when a passphrase is set.
 - **Pull:** Notes that exist in kDrive but not on the device are downloaded automatically.
