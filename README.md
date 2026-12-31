@@ -162,7 +162,7 @@ Since version 0.1.3+, kMemo supports remote note sync through **kDrive**, Infoma
 
 ### How it works
 
-- **Offline-first:** all notes are stored locally in SQLite. Uninstalling the app deletes them on Android unless a sync is configured or a `.kmbak` backup exists; on Linux, removing the app leaves the notes in place. Sync is an asynchronous layer that does not block the UI and lets you keep a copy on a server you control.
+- **Offline-first:** all notes are stored locally in SQLite. Uninstalling the app deletes them on Android unless a sync is configured or a `.kmbak` backup exists; on Linux, the app stores them in `~/.local/share/com.marotoweb.kmemo/` and removing the app leaves them in place. To erase them on Linux, use Settings → Danger zone → "Delete all app data". Sync is an asynchronous layer that does not block the UI and lets you keep a copy on a server you control.
 - **Push:** Created, edited, archived or deleted notes are sent to kDrive, and a permanent deletion is published as a tombstone so the other devices remove their copy.
 - **Images:** the files travel next to the notes, encrypted like them when a passphrase is set.
 - **Pull:** Notes that exist in kDrive but not on the device are downloaded automatically.
