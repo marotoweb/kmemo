@@ -883,14 +883,17 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
               //   title: Text(AppLocalizations.of(context)!.recordAudioNote),
               //   onTap: () => Navigator.pop(ctx),
               // ),
-              ListTile(
-                leading: Icon(Icons.link_outlined),
-                title: Text(AppLocalizations.of(context)!.addLinkLower),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _promptLinkInsertion();
-                },
-              ),
+              // Links are inserted into the text body, which checklist mode
+              // does not have.
+              if (!_isChecklistMode)
+                ListTile(
+                  leading: Icon(Icons.link_outlined),
+                  title: Text(AppLocalizations.of(context)!.addLinkLower),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _promptLinkInsertion();
+                  },
+                ),
               ListTile(
                 leading: Icon(Icons.check_box_outlined),
                 title: Text(AppLocalizations.of(context)!.toggleCheckboxes),

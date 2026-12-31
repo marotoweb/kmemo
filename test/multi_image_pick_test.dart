@@ -144,6 +144,7 @@ void main() {
     // Gallery, with both files.
     await tester.tap(find.byIcon(Icons.add_box_outlined));
     await tester.pumpAndSettle();
+    expect(find.text('Add link'), findsOneWidget);
     await tester.tap(find.text('Add images from the gallery'));
     await tester.pump();
 
@@ -268,6 +269,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.add_box_outlined));
     await tester.pumpAndSettle();
+    expect(find.text('Add link'), findsNothing);
     await tester.tap(find.text('Add images from the gallery'));
     await tester.pump();
 
