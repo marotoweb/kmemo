@@ -302,6 +302,9 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
     if (_titleController.text != _originalTitle) return true;
     if (_currentMemo.colorIndex != _originalColorIndex) return true;
     if (_currentMemo.bgImageIndex != _originalBgImageIndex) return true;
+    if (jsonEncode(_imageAttachments) != _originalImageAttachments) return true;
+    if (jsonEncode(_audioAttachments) != _originalAudioAttachments) return true;
+    if (jsonEncode(_linksValues) != _originalLinkAttachments) return true;
     if (_isChecklistMode) {
       if (_listControllers.length != _originalChecklists.length) return true;
       for (int i = 0; i < _listControllers.length; i++) {
@@ -317,9 +320,6 @@ class _MemoDetailScreenState extends State<MemoDetailScreen> {
       return false;
     }
     if (_textNoteController.text != _originalText) return true;
-    if (jsonEncode(_imageAttachments) != _originalImageAttachments) return true;
-    if (jsonEncode(_audioAttachments) != _originalAudioAttachments) return true;
-    if (jsonEncode(_linksValues) != _originalLinkAttachments) return true;
     return false;
   }
 

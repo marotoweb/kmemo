@@ -10,6 +10,7 @@ Sections before 0.3.0 predate the tags and are kept as they were released.
 ## Unreleased
 
 ### 🐛 Fixes
+- [All] **Checklist images are saved:** images added to a checklist note stay in the note after leaving and reopening it.
 - [Desktop] **Linux onboarding matches app removal:** the first-run guide says uninstalling the app does not delete the notes.
 - [Desktop] **Download the AppImage on Linux:** the update check downloads the `.AppImage` instead of the Android APK.
 

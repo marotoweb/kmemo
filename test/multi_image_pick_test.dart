@@ -176,4 +176,123 @@ void main() {
       expect(probe!.width, lessThanOrEqualTo(20));
     }
   });
+
+  testWidgets('an image added to a checklist note survives reopening', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final dir = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('kmemo_checklist_image'),
+    );
+    addTearDown(() => dir!.delete(recursive: true));
+    final imagePath = await tester.runAsync(
+      () => _writeJpeg(dir!, 'checklist.jpg'),
+    );
+
+    late AppDatabase db;
+    late MemoProvider provider;
+    late ThemeProvider themeProvider;
+    late ImageAttachmentService images;
+    late Memo memo;
+    await tester.runAsync(() async {
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      final now = DateTime.now().toUtc();
+      memo = Memo(
+        uuid: 'memo-checklist-image',
+        title: 'Lista',
+        createdAt: now,
+        updatedAt: now,
+        isSynced: false,
+        colorIndex: 0,
+        bgImageIndex: -1,
+        imageAttachments: '[]',
+        audioAttachments: '[]',
+        linkAttachments: '[]',
+        isArchived: false,
+        isDeleted: false,
+        isPinned: false,
+        sortIndex: 0,
+      );
+      await db.saveMemoWithBlocks(memo, [
+        Block(
+          id: 0,
+          uuid: 'checklist-item',
+          memoUuid: memo.uuid,
+          type: BlockType.checklist,
+          content: const {'text': 'tarefa', 'checked': false},
+          sortOrder: 0,
+          isDeleted: false,
+        ),
+      ], writeSyncBookkeeping: true);
+      provider = MemoProvider(db);
+      themeProvider = ThemeProvider();
+      images = ImageAttachmentService(baseDir: dir!.path);
+    });
+    addTearDown(() async {
+      provider.dispose();
+      themeProvider.dispose();
+      await db.close();
+    });
+
+    Future<void> pumpEditor(Memo current) async {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<AppDatabase>.value(value: db),
+            ChangeNotifierProvider<MemoProvider>.value(value: provider),
+            ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MemoDetailScreen(
+              memo: current,
+              mediaPicker: _FakePicker([imagePath!]),
+              imageAttachmentService: images,
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpEditor(memo);
+
+    await tester.tap(find.byIcon(Icons.add_box_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add images from the gallery'));
+    await tester.pump();
+
+    late Memo storedRow;
+    for (var i = 0; i < 200; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      storedRow = (await tester.runAsync(
+        () => (db.select(
+          db.memos,
+        )..where((t) => t.uuid.equals(memo.uuid))).getSingle(),
+      ))!;
+      if (attachmentPathsFromJson(storedRow.imageAttachments).isNotEmpty) {
+        break;
+      }
+    }
+    expect(attachmentPathsFromJson(storedRow.imageAttachments), hasLength(1));
+
+    // Leave the editor and open the stored note again.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await pumpEditor(storedRow);
+
+    expect(find.byType(Image), findsWidgets);
+  });
 }
